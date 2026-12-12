@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="Falcore: a personal training panel that coaches one runner against their own baseline">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#04102e"/>
+      <stop offset="0.55" stop-color="#05060c"/>
+      <stop offset="1" stop-color="#160a2c"/>
+    </linearGradient>
+    <radialGradient id="glowBlue" cx="0.12" cy="0.05" r="0.6">
+      <stop offset="0" stop-color="#0a5cff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#0a5cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="0.95" cy="1" r="0.55">
+      <stop offset="0" stop-color="#8b3dff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#8b3dff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3aa0ff"/>
+      <stop offset="0.6" stop-color="#5ee0c8"/>
+      <stop offset="1" stop-color="#34d058"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34d0a0" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#34d0a0" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#b9c7ff"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="420" fill="url(#bg)"/>
+  <rect width="1280" height="420" fill="url(#glowBlue)"/>
+  <rect width="1280" height="420" fill="url(#glowViolet)"/>
+
+  <!-- Grid -->
+  <g stroke="#ffffff" stroke-opacity="0.06">
+    <line x1="700" y1="150" x2="1220" y2="150"/><line x1="700" y1="210" x2="1220" y2="210"/>
+    <line x1="700" y1="270" x2="1220" y2="270"/><line x1="700" y1="330" x2="1220" y2="330"/>
+  </g>
+  <text x="1220" y="140" text-anchor="end" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="1.5" fill="#7ee89b">FASTER</text>
+
+  <!-- Pace at a fixed heart rate, getting faster week after week -->
+  <path d="M700 330 C 760 318, 800 322, 850 300 S 940 286, 990 262 S 1080 236, 1130 214 S 1190 196, 1220 188 L1220 360 L700 360 Z" fill="url(#area)"/>
+  <path d="M700 330 C 760 318, 800 322, 850 300 S 940 286, 990 262 S 1080 236, 1130 214 S 1190 196, 1220 188" fill="none" stroke="url(#line)" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#0b1020" stroke-width="3">
+    <circle cx="850" cy="300" r="7" stroke="#4cc0ff"/>
+    <circle cx="990" cy="262" r="7" stroke="#5ee0c8"/>
+    <circle cx="1130" cy="214" r="7" stroke="#46d87a"/>
+    <circle cx="1220" cy="188" r="9" stroke="#34d058" fill="#34d058"/>
+  </g>
+  <text x="700" y="392" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#8a93b8">pace at a fixed heart rate · faster at the same heart rate = the base is growing</text>
+
+  <!-- Wordmark -->
+  <text x="72" y="190" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="112" font-weight="800" letter-spacing="-3" fill="url(#word)">Falcore</text>
+  <text x="76" y="242" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="600" fill="#e6eaff">Train against your own baseline.</text>
+  <text x="76" y="282" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="18" fill="#9aa3c7">Garmin, gym, sleep and an AI coach that never invents a number.</text>
+
+  <!-- Chips -->
+  <g font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600">
+    <rect x="76" y="318" width="132" height="36" rx="18" fill="#0a5cff" fill-opacity="0.18" stroke="#3a7bff" stroke-opacity="0.6"/>
+    <text x="142" y="341" text-anchor="middle" fill="#9cc0ff">VDOT goals</text>
+    <rect x="220" y="318" width="150" height="36" rx="18" fill="#34d058" fill-opacity="0.14" stroke="#34d058" stroke-opacity="0.55"/>
+    <text x="295" y="341" text-anchor="middle" fill="#8ff0a8">Zone 2 first</text>
+    <rect x="382" y="318" width="164" height="36" rx="18" fill="#8b3dff" fill-opacity="0.16" stroke="#a26bff" stroke-opacity="0.6"/>
+    <text x="464" y="341" text-anchor="middle" fill="#cdb2ff">$5/month cap</text>
+  </g>
+</svg>
