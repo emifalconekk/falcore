@@ -1,28 +1,89 @@
-# falcone-panel
+<p align="center">
+  <img src="docs/banner.svg" alt="Falcore: train against your own baseline" width="100%">
+</p>
 
-A personal training panel for one runner: running from Garmin, gym from openGym, sleep and weight, with an AI coach that explains and proposes but never invents a number.
+<p align="center">
+  <a href="https://github.com/emifalconekk/falcore/actions/workflows/ci.yml"><img src="https://github.com/emifalconekk/falcore/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/emifalconekk/falcore/actions/workflows/deploy.yml"><img src="https://github.com/emifalconekk/falcore/actions/workflows/deploy.yml/badge.svg" alt="Deploy"></a>
+  <img src="https://img.shields.io/badge/React_19-PWA-0a84ff?logo=react&logoColor=white" alt="React 19 PWA">
+  <img src="https://img.shields.io/badge/Cloudflare-Workers_%2B_D1-f38020?logo=cloudflare&logoColor=white" alt="Cloudflare Workers and D1">
+  <img src="https://img.shields.io/badge/Claude-Sonnet_5.5-d97757?logo=anthropic&logoColor=white" alt="Claude Sonnet 5.5">
+  <img src="https://img.shields.io/badge/license-MIT-34d058" alt="MIT license">
+</p>
 
-It runs as an installable web app (PWA) on an iPhone, backed by a Cloudflare Worker and a D1 database.
+<p align="center">
+  <b>One runner. One phone. Every number computed, never guessed.</b><br>
+  Garmin runs, openGym lifts, sleep and recovery in one installable app,<br>
+  with an AI coach that explains the data and proposes changes, but never invents a figure.
+</p>
+
+---
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screens/today.png" width="200" alt="Today screen"><br><sub><b>Today</b> · the run, street or treadmill</sub></td>
+    <td align="center"><img src="docs/screens/calendar.png" width="200" alt="Calendar screen"><br><sub><b>Calendar</b> · the plan, week by week</sub></td>
+    <td align="center"><img src="docs/screens/progress.png" width="200" alt="Progress screen"><br><sub><b>Progress</b> · VDOT and pace at a fixed HR</sub></td>
+    <td align="center"><img src="docs/screens/sleep.png" width="200" alt="Sleep screen"><br><sub><b>Sleep</b> · last night and the schedule</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>All data in the screenshots is invented.</sub></p>
+
+## Why it exists
+
+Garmin Connect shows everything and decides nothing. Falcore takes the same data and answers three questions every morning:
+
+1. **What do I run today?** Street and treadmill versions, sent to the watch in one tap, at the best hour of the forecast.
+2. **Am I getting fitter?** VDOT against each race goal, and pace at a fixed heart rate: if it drops month after month, the aerobic base is growing.
+3. **Did I recover?** Sleep, HRV, resting HR and Body Battery, each read against your own normal range, not a population average.
+
+## The rule that shapes everything
+
+> **If code can calculate it, code calculates it. The AI only explains, talks and proposes.**
+
+```mermaid
+flowchart LR
+    G[Garmin watch] --> S
+    O[openGym] --> S
+    W[Weather forecast] --> S
+    S[Sync every 30 min<br/>Cloudflare cron] --> C[packages/core<br/>pure TypeScript, tested]
+    C --> D[(D1)]
+    D --> A[PWA on the iPhone]
+    D --> T[Typed tools]
+    T --> M[Claude coach]
+    M -->|explains and proposes| A
+```
+
+VDOT, Daniels paces, training load and the plan's rules live in `packages/core`, with unit tests. The coach reads them through typed tools (`get_days`, `get_plan`, `get_activities`) and cannot change the plan by itself.
+
+## What's inside
+
+| Screen | What it does |
+|---|---|
+| **Today** | The run in street and treadmill versions, best hour by forecast, one tap to the Garmin watch, VDOT gauge per goal |
+| **Calendar** | The plan week by week; move a run and get the reason when a day breaks a rule |
+| **Coach** | Free chat, a talk per run, and a summary every Sunday |
+| **Progress** | VDOT trend, race predictions, Daniels paces, pace at a fixed HR, weekly km, load |
+| **Sleep** | Score, stages, HRV and resting HR, plus a bedtime plan that moves 20 minutes every 3 days |
+| **Gym** | Sessions from openGym; progression stays in openGym, never prescribed here |
+
+## Built to cost almost nothing
+
+- **Cloudflare free tier:** Workers, D1 and KV. Each table is copied to KV once a day.
+- **Hard AI budget:** Claude Sonnet 5.5, switching to Haiku 5.5 from 4 USD and stopping at 5 USD a month.
+- **Works offline:** the last data stays on the phone when the API is down.
 
 ## Stack
 
 | Piece | Choice |
 |---|---|
-| App | React + Vite + TypeScript, installable PWA |
+| App | React 19 + Vite + TypeScript, installable PWA |
 | API | Cloudflare Workers + Hono |
-| Data | Cloudflare D1 (SQLite) |
+| Data | Cloudflare D1 (SQLite) + daily KV backups |
 | Calculations | `packages/core`, pure TypeScript with tests |
-| AI | Claude (Anthropic SDK) with typed tools, monthly cost cap |
-| CI/CD | GitHub Actions: lint, typecheck, unit and screen tests, deploy to Cloudflare |
-
-## What it does
-
-- **Today:** the day's run in street and treadmill versions, sent to the watch in one tap; VDOT against each goal; sleep, HRV, resting HR, Body Battery; gym day; calories.
-- **Calendar:** the plan week by week; move a run and get the reason when a day breaks a rule.
-- **Coach:** chat about anything, an analysis after every run, a summary every Sunday. It reads the data through tools and can't change the plan by itself.
-- **Sleep and Progress:** sleep schedule and streaks; VDOT shape, predictions, Daniels paces, pace at fixed HR, weekly km, load.
-
-Every 30 minutes a cron pulls Garmin, openGym and the forecast. Each table is copied to KV once a day.
+| AI | Claude (Anthropic SDK) with typed tools and a monthly cost cap |
+| CI/CD | GitHub Actions: lint, typecheck, unit and screen tests (Playwright), deploy to Cloudflare |
 
 ## Personal data stays out of this repo
 

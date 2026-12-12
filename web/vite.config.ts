@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Panel Falcone',
-        short_name: 'Panel',
+        name: 'Falcore',
+        short_name: 'Falcore',
         lang: 'es',
         display: 'standalone',
         start_url: '/',

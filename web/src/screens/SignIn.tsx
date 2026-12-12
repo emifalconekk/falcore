@@ -16,7 +16,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     }
   }
   return (
-    <Screen title="Panel">
+    <Screen title="Falcore">
       <form className="card" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <div className="kicker"><Icon name="db" small />Entrar en este dispositivo</div>
         <input className="input" type="password" autoComplete="current-password" aria-label="Código" placeholder="Código" value={code} onChange={(e) => setCode(e.target.value)} />

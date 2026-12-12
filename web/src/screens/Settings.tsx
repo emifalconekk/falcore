@@ -89,7 +89,7 @@ export function Settings() {
           <div className="mut3">{data.aiConfigured ? 'Pasa al modelo más barato desde US$ 4 en el mes.' : 'Falta la clave de la IA: las charlas quedan apagadas.'}</div>
         </div>
       )}
-      <div className="mut3" style={{ textAlign: 'center', margin: '8px 0 24px' }}>Panel Falcone · {shortDate(new Date().toISOString().slice(0, 10))}</div>
+      <div className="mut3" style={{ textAlign: 'center', margin: '8px 0 24px' }}>Falcore · {shortDate(new Date().toISOString().slice(0, 10))}</div>
     </Screen>
   );
 }

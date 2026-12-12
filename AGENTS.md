@@ -1,4 +1,4 @@
-# AGENTS.md · falcone-panel
+# AGENTS.md · Falcore
 
 Personal training panel: running (Garmin), gym (openGym), sleep and weight, with an AI coach. One user, on an iPhone, as a PWA.
 
