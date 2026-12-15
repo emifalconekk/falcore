@@ -37,6 +37,39 @@ test.describe('Today cards open a sheet', () => {
   });
 });
 
+test.describe('the sheets bring what the card does not show', () => {
+  async function open(page: Page, card: string, sheet: string) {
+    await mockApi(page);
+    await page.goto('/');
+    await page.getByRole('button', { name: card, exact: true }).click();
+    return page.getByRole('dialog', { name: sheet });
+  }
+
+  test('HRV: two weeks, nights in range and the change against last week', async ({ page }) => {
+    const sheet = await open(page, 'HRV', 'HRV de hoy');
+    await expect(sheet.getByRole('img', { name: /HRV de las últimas 2 semanas/ })).toBeVisible();
+    await expect(sheet.getByText('14 de 14')).toBeVisible();
+    await expect(sheet.getByText('+7 ms')).toBeVisible();
+  });
+
+  test('resting HR: two weeks and the lowest day', async ({ page }) => {
+    const sheet = await open(page, 'FC en reposo', 'FC en reposo de hoy');
+    await expect(sheet.getByRole('img', { name: /FC en reposo de las últimas 2 semanas/ })).toBeVisible();
+    await expect(sheet.getByText('48 lpm', { exact: true })).toBeVisible();
+  });
+
+  test('Body Battery: what it charged overnight and its lowest', async ({ page }) => {
+    const sheet = await open(page, 'Body Battery', 'Body Battery de hoy');
+    await expect(sheet.getByText('+68')).toBeVisible();
+    await expect(sheet.getByRole('img', { name: /Body Battery de las últimas 2 semanas/ })).toBeVisible();
+  });
+
+  test('Sleep: two weeks of scores and when you fell asleep', async ({ page }) => {
+    const sheet = await open(page, 'Sueño', 'Sueño de anoche');
+    await expect(sheet.getByText('23:50 a 01:30')).toBeVisible();
+  });
+});
+
 test.describe('the sheet', () => {
   async function openSleep(page: Page) {
     await mockApi(page);
@@ -78,6 +111,22 @@ test.describe('the sheet', () => {
     await page.mouse.move(box.x + box.width / 2, box.y + 250, { steps: 8 });
     await page.mouse.up();
     await expect(sheet).toBeHidden();
+  });
+
+  test('opens at half height and grows when dragged up', async ({ page }) => {
+    const sheet = await openSleep(page);
+    const handle = sheet.getByTestId('sheet-grab');
+    await handle.hover();
+    const before = (await sheet.boundingBox())!.height;
+    const viewport = page.viewportSize()!.height;
+    expect(before).toBeLessThan(viewport * 0.65);
+    const box = (await handle.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y - 250, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => (await sheet.boundingBox())!.height).toBeGreaterThan(before + 100);
+    await expect(sheet).toBeVisible();
   });
 
   test('a deep link opens it over Today', async ({ page }) => {
