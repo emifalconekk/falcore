@@ -17,3 +17,9 @@ describe('openingFor', () => {
     expect(openingFor(3)).toBeNull();
   });
 });
+
+describe('openingFor the optional cards', () => {
+  it.each(['calories', 'week', 'lastRun', 'race', 'weight'])('opens a chat about %s', (topic) => {
+    expect(openingFor(topic)?.text).toMatch(/\?$/);
+  });
+});
