@@ -32,8 +32,8 @@ test('data colors do not follow the season', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2030-12-15T15:00:00Z'));
   await mockApi(page);
   await page.goto('/');
-  const sleepBlue = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--blue').trim());
-  expect(sleepBlue).toBe('#0a84ff');
+  const runBlue = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--blue').trim());
+  expect(runBlue).toBe('#0a84ff');
 });
 
 test('Today underlines its title with the season accent, other screens do not', async ({ page }) => {
