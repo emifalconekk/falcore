@@ -53,7 +53,7 @@ function trend(d: DayRow): DayTrend {
     date: d.date,
     sleepScore: d.sleep_score,
     sleepHours: d.sleep_seconds ? d.sleep_seconds / 3600 : null,
-    bedtime: d.sleep_start,
+    bedtime: d.sleep_start?.slice(11, 16) ?? null,
     hrv: d.hrv_last_night,
     hrvLow: d.hrv_balanced_low,
     hrvHigh: d.hrv_balanced_high,
