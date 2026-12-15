@@ -31,3 +31,8 @@ export function weekTotals(days: { status: 'planned' | 'done' | 'missed' | null;
     planned: days.filter((d) => d.status !== null).length,
   };
 }
+
+/** The closest race goal from today on, if any. */
+export function nextRace<G extends { kind: string; date: string | null }>(goals: G[], today: string): G | null {
+  return goals.filter((g) => g.kind === 'race' && g.date !== null && g.date >= today).sort((a, b) => a.date!.localeCompare(b.date!))[0] ?? null;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageSplit, daysUntil, kgChange, weekTotals } from '../src/today-insights';
+import { averageSplit, daysUntil, kgChange, nextRace, weekTotals } from '../src/today-insights';
 
 describe('daysUntil', () => {
   it('counts whole days, zero on the day itself', () => {
@@ -40,5 +40,16 @@ describe('weekTotals', () => {
       { status: 'planned' as const, km: 0 }, { status: null, km: 3.5 },
     ];
     expect(weekTotals(days)).toEqual({ km: 11.5, done: 1, planned: 3 });
+  });
+});
+
+describe('nextRace', () => {
+  const race = (id: number, date: string | null) => ({ id, kind: 'race' as const, date });
+  it('is the closest race from today on', () => {
+    expect(nextRace([race(1, '2030-09-01'), race(2, '2030-03-01'), race(3, '2030-05-01'), { id: 4, kind: 'wake' as const, date: null }], '2030-03-06')?.id).toBe(3);
+  });
+  it('counts a race today, and is null without one ahead', () => {
+    expect(nextRace([race(1, '2030-03-06')], '2030-03-06')?.id).toBe(1);
+    expect(nextRace([race(1, '2030-03-01'), race(2, null)], '2030-03-06')).toBeNull();
   });
 });
