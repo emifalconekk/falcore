@@ -3,7 +3,7 @@ import type { ActivityView } from '@panel/core';
 import { useApi } from '../lib/api';
 import { num, pace, shortDate } from '../lib/format';
 import { Icon } from '../ui/Icon';
-import { Empty, Screen } from '../ui/Screen';
+import { Pending, Screen } from '../ui/Screen';
 
 function Row({ a }: { a: ActivityView }) {
   const detail = [a.distanceKm !== null && `${num(a.distanceKm, 1)} km`, a.paceSecPerKm !== null && pace(a.paceSecPerKm), a.avgHr !== null && `${a.avgHr} lpm`].filter(Boolean).join(' · ');
@@ -18,12 +18,12 @@ function Row({ a }: { a: ActivityView }) {
 }
 
 export function Activities() {
-  const { data, error } = useApi<ActivityView[]>('/activities');
+  const { data, error, reload } = useApi<ActivityView[]>('/activities');
   const runs = data?.filter((a) => a.sport === 'run') ?? [];
   const other = data?.filter((a) => a.sport !== 'run') ?? [];
   return (
-    <Screen title="Actividades" back>
-      {!data ? <Empty>{error ? 'Sin conexión.' : 'Cargando…'}</Empty> : (
+    <Screen title="Actividades" back="/progreso">
+      {!data ? <Pending error={error} onRetry={reload} /> : (
         <>
           <div className="grphead"><span>Running</span><span>{runs.length}</span></div>
           <div className="card list">{runs.length ? runs.map((a) => <Row key={a.id} a={a} />) : <div className="act mut">Sin corridas.</div>}</div>

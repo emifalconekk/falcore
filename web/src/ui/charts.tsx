@@ -39,14 +39,14 @@ export function Gauge({ value, min, max, marks = [], text }: { value: number; mi
   );
 }
 
-/** A value inside a band (HRV balanced range). */
-export function RangeBar({ value, low, high, color = '#30d158' }: { value: number; low: number; high: number; color?: string }) {
+/** A value inside a band (HRV balanced range). `span` is the drawing width, so a wide card keeps the same marks size. */
+export function RangeBar({ value, low, high, color = '#30d158', span = 140 }: { value: number; low: number; high: number; color?: string; span?: number }) {
   const lo = Math.min(low, value) - 10;
   const hi = Math.max(high, value) + 10;
-  const x = (v: number) => ((v - lo) / (hi - lo)) * 140;
+  const x = (v: number) => ((v - lo) / (hi - lo)) * span;
   return (
-    <svg viewBox="0 0 140 34" style={{ width: '100%', marginTop: 10 }} aria-hidden="true">
-      <rect x="0" y="12" width="140" height="8" rx="4" fill="rgba(255,255,255,.08)" />
+    <svg viewBox={`0 0 ${span} 34`} style={{ width: '100%', marginTop: 10 }} aria-hidden="true">
+      <rect x="0" y="12" width={span} height="8" rx="4" fill="rgba(255,255,255,.08)" />
       <rect x={x(low)} y="12" width={x(high) - x(low)} height="8" rx="4" fill="rgba(48,209,88,.45)" />
       <circle cx={x(value)} cy="16" r="6" fill="#fff" stroke={color} strokeWidth="2.5" />
       <text x={x(low)} y="32" fontSize="9" fill="rgba(235,235,245,.45)">{low}</text>

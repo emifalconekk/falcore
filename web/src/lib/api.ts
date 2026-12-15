@@ -35,7 +35,7 @@ export function useApi<T>(path: string | null): State<T> & { reload: () => void 
   useEffect(() => {
     if (!path) return;
     let alive = true;
-    setState((s) => ({ ...s, data: s.data ?? cached(), loading: true }));
+    setState((s) => ({ ...s, data: s.data ?? cached(), error: null, loading: true }));
     api<T>(path)
       .then((data) => {
         localStorage.setItem(CACHE_PREFIX + path, JSON.stringify(data));

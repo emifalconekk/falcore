@@ -2,14 +2,14 @@ import type { SleepView } from '@panel/core';
 import { useApi } from '../lib/api';
 import { hoursMinutes, num, weekdayShort } from '../lib/format';
 import { Bars, Ring, StageBar } from '../ui/charts';
+import { SCORE_COLOR } from '../ui/colors';
 import { Icon } from '../ui/Icon';
-import { Empty, Screen } from '../ui/Screen';
+import { Pending, Screen } from '../ui/Screen';
 
-const SCORE_COLOR = (s: number) => (s >= 80 ? '#30d158' : s >= 60 ? '#ffb340' : '#ff453a');
 
 export function Sleep() {
-  const { data, error } = useApi<SleepView>('/sleep');
-  if (!data) return <Screen title="Sueño"><Empty>{error ? 'Sin conexión y sin datos guardados.' : 'Cargando…'}</Empty></Screen>;
+  const { data, error, reload } = useApi<SleepView>('/sleep');
+  if (!data) return <Screen title="Sueño"><Pending error={error} onRetry={reload} /></Screen>;
   const n = data.lastNight;
   return (
     <Screen title="Sueño">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Route, Routes } from 'react-router';
 import { api } from './lib/api';
+import { useScreenScroll } from './lib/scroll';
 import { SignIn } from './screens/SignIn';
 import { Activities } from './screens/Activities';
 import { Calendar } from './screens/Calendar';
@@ -37,6 +38,11 @@ export function App() {
       </>
     );
   }
+  return <SignedInApp />;
+}
+
+function SignedInApp() {
+  useScreenScroll();
   return (
     <ToastProvider>
       <div className="glow" aria-hidden="true"><i /><i /><i /></div>

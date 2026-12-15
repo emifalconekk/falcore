@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiError, useApi } from '../lib/api';
 import { Icon } from '../ui/Icon';
-import { Empty, Screen } from '../ui/Screen';
+import { Empty, Pending, Screen } from '../ui/Screen';
+
+/** The box grows with the text up to five lines, then scrolls. */
+function grow(box: HTMLTextAreaElement) {
+  box.style.height = 'auto';
+  box.style.height = `${Math.min(box.scrollHeight, 124)}px`;
+}
 
 type Message = { id: number; role: 'user' | 'assistant'; text: string; at: string };
 type ThreadData = { id: string; title: string; messages: Message[] };
@@ -22,7 +28,7 @@ export function NewThread() {
       .then(({ id }) => navigate(`/chat/${id}`, { replace: true }))
       .catch((e: unknown) => setError(e instanceof ApiError && e.status === 503 ? 'La IA todavía no está conectada.' : 'No se pudo abrir la charla.'));
   }, [navigate, params, week]);
-  return <Screen title="Charla" back><Empty>{error ?? 'Abriendo…'}</Empty></Screen>;
+  return <Screen title="Charla" back="/chat"><Empty>{error ?? 'Abriendo…'}</Empty></Screen>;
 }
 
 export function Thread() {
@@ -56,8 +62,8 @@ export function Thread() {
   }
 
   return (
-    <Screen title={data?.title ?? 'Charla'} back>
-      {!data && <Empty>{error ? 'Sin conexión.' : 'Cargando…'}</Empty>}
+    <Screen title={data?.title ?? 'Charla'} back="/chat">
+      {!data && <Pending error={error} onRetry={reload} />}
       <div className="chatlog">
         {data?.messages.map((m) => (
           <div key={m.id} className={m.role === 'user' ? 'bub me' : 'bub bot'} style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
@@ -65,14 +71,14 @@ export function Thread() {
         {pending && (
           <>
             <div className="bub me">{pending}</div>
-            <div className="bub bot" aria-label="El coach está escribiendo">…</div>
+            <div className="bub bot typing" role="status" aria-label="El coach está escribiendo"><i /><i /><i /></div>
           </>
         )}
         {failed && <div className="err" role="alert">{failed}</div>}
         <div ref={end} />
       </div>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-        <textarea rows={1} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Escribí o dictá" aria-label="Mensaje" />
+        <textarea rows={1} value={draft} onChange={(e) => { setDraft(e.target.value); grow(e.currentTarget); }} placeholder="Escribí o dictá" aria-label="Mensaje" />
         <button type="submit" className="btn icon pri" aria-label="Enviar" disabled={!draft.trim() || Boolean(pending)}><Icon name="send" /></button>
       </form>
     </Screen>
