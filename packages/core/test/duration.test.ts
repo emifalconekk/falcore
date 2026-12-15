@@ -18,3 +18,15 @@ describe('formatDuration', () => {
     expect(formatDuration(6484)).toBe('1:48:04');
   });
 });
+
+describe('parseDuration from the number pad', () => {
+  it('reads 3 to 5 digits without the colon', () => {
+    expect(parseDuration('930')).toBe(570);
+    expect(parseDuration('2100')).toBe(1260);
+    expect(parseDuration('14804')).toBe(6484);
+  });
+
+  it.each(['2160', '16000', '123456'])('rejects %j', (text) => {
+    expect(parseDuration(text)).toBeNull();
+  });
+});

@@ -2,18 +2,18 @@ import { Link } from 'react-router';
 import { useApi } from '../lib/api';
 import { shortDate } from '../lib/format';
 import { Icon } from '../ui/Icon';
-import { Empty, Screen } from '../ui/Screen';
+import { Empty, Pending, Screen } from '../ui/Screen';
 
 export type ThreadSummary = { id: string; title: string; kind: 'free' | 'run' | 'week' | 'session'; updatedAt: string; preview: string | null };
 
 const ICON = { free: 'chat', run: 'run', week: 'spark', session: 'cal' } as const;
 
 export function Chats() {
-  const { data, error } = useApi<ThreadSummary[]>('/threads');
+  const { data, error, reload } = useApi<ThreadSummary[]>('/threads');
   const action = <Link to="/chat/nueva" className="chip" aria-label="Nueva charla"><Icon name="edit" small />Nueva</Link>;
   return (
     <Screen title="Charlas" action={action}>
-      {!data ? <Empty>{error ? 'Sin conexión.' : 'Cargando…'}</Empty> : data.length === 0 ? (
+      {!data ? <Pending error={error} onRetry={reload} /> : data.length === 0 ? (
         <Empty>Todavía no hay charlas. Cada corrida nueva trae su análisis acá.</Empty>
       ) : (
         <div className="card list">

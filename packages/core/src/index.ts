@@ -1,6 +1,8 @@
 export { bestRunWindow, type HourForecast } from './best-hour';
 export { calorieGoal, shouldSuggestWalk, type CaloriePhase } from './calories';
 export { formatDuration, parseDuration } from './duration';
+export { bedtimeSpread, nightsInRange, weekChange } from './trends';
+export { bodyBatteryLevel, hrvStatus, restingHrStatus, type BodyBatteryLevel, type HrvStatus, type RestingHrStatus } from './readings';
 export { loadSeries, type DailyLoad, type LoadPoint } from './load';
 export { longRunCapKm, type RunDistance } from './long-run';
 export { sleepSchedule, type SleepSchedule } from './sleep-plan';
@@ -12,3 +14,5 @@ export { addDays, mondayOf, sessionsFromWeeks, stepsFor, watchName, weekdayOf, t
 export type * from './api';
 export { checkMove, type MoveCheck, type WeekRun } from './move';
 export * from './watch';
+export { DEFAULT_TODAY_CARDS, loadZone, TODAY_CARDS, validTodayCards, type TodayCard } from './today-cards';
+export { averageSplit, daysUntil, kgChange, nextRace, weekTotals } from './today-insights';

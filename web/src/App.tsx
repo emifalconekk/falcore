@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router';
+import { Route, Routes, useLocation } from 'react-router';
 import { api } from './lib/api';
+import { useScreenMotion } from './lib/motion';
+import { useScreenScroll } from './lib/scroll';
 import { SignIn } from './screens/SignIn';
 import { Activities } from './screens/Activities';
 import { Calendar } from './screens/Calendar';
@@ -37,10 +39,19 @@ export function App() {
       </>
     );
   }
+  return <SignedInApp />;
+}
+
+function SignedInApp() {
+  useScreenScroll();
+  const { pathname } = useLocation();
+  const motion = useScreenMotion();
   return (
     <ToastProvider>
       <div className="glow" aria-hidden="true"><i /><i /><i /></div>
       <main>
+        {/* A new key per screen replays its entrance animation. */}
+        <div key={pathname} className={motion}>
         <Routes>
           <Route path="/" element={<Today />} />
           <Route path="/calendario" element={<Calendar />} />
@@ -55,6 +66,7 @@ export function App() {
           <Route path="/actividades" element={<Activities />} />
           <Route path="*" element={<Today />} />
         </Routes>
+        </div>
       </main>
       <TabBar />
     </ToastProvider>

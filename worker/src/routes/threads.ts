@@ -1,3 +1,4 @@
+import { openingFor } from '../coach/topics';
 import { Hono } from 'hono';
 import { coachClient } from '../coach/client';
 import { CoachUnavailable, coachReply } from '../coach/reply';
@@ -37,9 +38,9 @@ export const threads = new Hono<AppEnv>()
         title = session.title;
         opening = `Quiero hablar de la sesión planificada ${session.id} del ${session.date}: "${session.title}".`;
       }
-    } else if (body.request === 'caminata') {
-      title = 'Caminata';
-      opening = 'Me faltan calorías para la meta de hoy. Armame una caminata suave que no me canse para mañana.';
+    } else {
+      const topic = openingFor(body.request);
+      if (topic) ({ title, text: opening } = topic);
     }
     const id = await createThread(c.env.DB, 'own', title);
     if (opening) {

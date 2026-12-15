@@ -15,15 +15,53 @@ const goals = [
 
 export const today = {
   date: TODAY, isSunday: false, sync: { lastAt: new Date().toISOString(), hasToday: true },
-  widgets: { sleepScore: 74, sleepHours: 6.5, bodyBattery: 70, restingHr: 52, restingHrBaseline: 51, hrv: 60, hrvWeekly: 58, hrvRange: [50, 70], vdot: 40.2, loadRatio: 1.1 },
+  widgets: { sleepScore: 74, sleepHours: 6.5, bodyBattery: 70, restingHr: 52, restingHrBaseline: 51, hrv: 60, hrvWeekly: 58, hrvRange: [50, 70], vdot: 40.2, loadRatio: 1.1, steps: 8400 },
   run: session, gym: { name: 'Push', done: false }, bestHour: { time: '20:00', tempC: 21 },
   calories: { burned: 1500, goal: 2400, suggestWalk: true }, goals, weeklySummary: null,
+  // Two weeks: HRV climbs 52 → 65 inside 50–70, resting HR dips to 48 on day 10.
+  week: [
+    { date: '2030-03-04', kind: 'easy', status: 'done', km: 8 }, { date: '2030-03-05', kind: null, status: null, km: 0 },
+    { date: TODAY, kind: 'quality', status: 'planned', km: 0 }, { date: '2030-03-07', kind: null, status: null, km: 5 },
+    { date: '2030-03-08', kind: null, status: null, km: 0 }, { date: '2030-03-09', kind: 'long', status: 'planned', km: 0 },
+    { date: '2030-03-10', kind: null, status: null, km: 0 },
+  ],
+  lastRun: { id: 'a0', date: '2030-03-05', name: 'Rodaje suave', km: 8, durationSec: 2880, paceSecPerKm: 360, avgHr: 141, load: 80, aerobicTe: 3.1, vdot: 40.5 },
+  weight: [{ date: '2030-01-20', kg: 80 }, { date: '2030-02-03', kg: 79.2 }, { date: '2030-02-20', kg: 78.4 }, { date: '2030-03-05', kg: 77.5 }],
+  history: Array.from({ length: 14 }, (_, i) => ({
+    date: new Date(Date.UTC(2030, 2, 6 - 13 + i)).toISOString().slice(0, 10),
+    sleepScore: i % 2 ? 66 : 84, sleepHours: 6.5 + (i % 3) * 0.4, bedtime: ['00:40', '23:50', '01:30'][i % 3]!,
+    hrv: 52 + i, hrvLow: 50, hrvHigh: 70, restingHr: i === 10 ? 48 : 52, batteryHigh: i === 13 ? 70 : 70 + (i % 4) * 5, batteryLow: 15 + (i % 3) * 5, batteryCharged: i === 13 ? 68 : i % 2 ? 50 : 70, steps: 6000 + i * 200,
+    // Even nights sleep well (score 84) and charge 70; odd ones score 66 and charge 50.
+    deepHours: 1.2, remHours: 1.6, lightHours: 3.7, awakeHours: 0.3, wake: '07:30', calories: 2200 + (i % 4) * 100, caloriesActive: 500, hrvWeekly: 55 + i * 0.5,
+  })),
 };
 
 const calendar = Array.from({ length: 35 }, (_, i) => {
   const date = new Date(Date.UTC(2030, 2, 6 + i - 16)).toISOString().slice(0, 10);
   return { date, run: date === TODAY ? session : null, gym: null, done: { runs: [], gym: false } };
 });
+
+export const sleep = {
+  lastNight: { date: TODAY, score: 74, hours: 6.5, stages: { deep: 1.2, light: 3.7, rem: 1.4, awake: 0.2 }, start: '00:40', end: '07:10', hrv: 60, restingHr: 52 },
+  week: [], averages: { score: 76, hours: 6.8, hrv: 58, bedtime: '00:35', wake: '07:20' },
+  schedule: { wake: '08:00', bedtime: '00:30', phoneDown: '00:00', reachedGoal: false },
+  streaks: { wake: 3, score: 1 }, hrvByScore: { good: null, poor: null },
+};
+
+export const progress = {
+  running: {
+    vdot: 40.2, vdotSeries: [{ date: '2030-02-20', vdot: 39.6 }, { date: TODAY, vdot: 40.2 }], load: [], predictions: [{ label: '5K', seconds: 1440 }],
+    paces: [], paceAt145: [], kmPerWeek: [{ weekStart: '2030-02-25', km: 18 }, { weekStart: '2030-03-04', km: 9 }], longRunCapKm: null,
+  },
+  gym: { streak: 2, perWeek: [], recent: [] },
+  goals,
+};
+
+/** Thirty runs, so the list scrolls; the twentieth has a chat. */
+export const activities = Array.from({ length: 30 }, (_, i) => ({
+  id: `a${i}`, date: new Date(Date.UTC(2030, 2, 5 - i)).toISOString().slice(0, 10), sport: 'run', surface: 'street', name: `Rodaje ${i + 1}`,
+  distanceKm: 8, durationMin: 48, paceSecPerKm: 360, avgHr: 140, load: 80, threadId: i === 19 ? 't9' : null,
+}));
 
 type Handler = (route: Route, body: unknown) => unknown;
 
@@ -35,8 +73,13 @@ export async function mockApi(page: Page, overrides: Record<string, Handler> = {
     'GET /today': () => today,
     'GET /calendar': () => calendar,
     'GET /goals': () => goals,
-    'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0.42, aiConfigured: true }),
+    'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0.42, aiConfigured: true, todayCards: null }),
+    'PUT /settings/today-cards': () => ({ ok: true }),
     'GET /memory': () => [],
+    'GET /sleep': () => sleep,
+    'GET /progress': () => progress,
+    'GET /activities': () => activities,
+    'GET /threads/t9': () => ({ id: 't9', title: 'Rodaje 20', messages: [] }),
     'GET /threads': () => threads.map((t) => ({ id: t.id, title: t.title, kind: 'free', updatedAt: `${TODAY}T10:00:00Z`, preview: null })),
     'POST /threads': () => {
       threads.push({ id: 't1', title: 'Charla', messages: [] });

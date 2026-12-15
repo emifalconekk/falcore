@@ -7,11 +7,12 @@ import {
   shouldSuggestWalk,
   weekdayOf,
   type HourForecast,
+  type DayTrend,
   type TodayView,
 } from '@panel/core';
 import { readProfile, readSetting } from '../db/profile';
 import { activitiesBetween, allGoals, daysBetween, gymBetween, lastSyncAt, planBetween, threadIdFor } from '../db/queries';
-import type { ActivityRow, DayRow } from '../db/rows';
+import type { ActivityRow, DayRow, PlanRow } from '../db/rows';
 import { currentVdot, goalView, sessionView } from './shared';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
@@ -42,13 +43,65 @@ function widgets(day: DayRow | undefined, lastWeek: DayRow[], vdot: number | nul
     hrvRange: day?.hrv_balanced_low && day.hrv_balanced_high ? [day.hrv_balanced_low, day.hrv_balanced_high] : null,
     vdot,
     loadRatio,
+    steps: day?.steps ?? null,
+  };
+}
+
+const TREND_DAYS = 14;
+const WEIGHT_DAYS = 120;
+
+const hours = (seconds: number | null) => (seconds === null ? null : seconds / 3600);
+
+function weekOf(monday: string, plan: PlanRow[], runs: ActivityRow[]): TodayView['week'] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(monday, i);
+    const planned = plan.find((p) => p.date === date);
+    const meters = runs.filter((r) => r.date === date && r.sport === 'run').reduce((sum, r) => sum + (r.distance_m ?? 0), 0);
+    return { date, kind: planned?.kind ?? null, status: planned?.status ?? null, km: Math.round(meters / 100) / 10 };
+  });
+}
+
+function lastRunOf(runs: ActivityRow[]): TodayView['lastRun'] {
+  const r = runs.filter((a) => a.sport === 'run' && a.distance_m).at(-1);
+  if (!r) return null;
+  const km = r.distance_m! / 1000;
+  return {
+    id: r.id, date: r.date, name: r.name, km: Math.round(km * 100) / 100, durationSec: r.duration_s ?? 0,
+    paceSecPerKm: r.duration_s ? Math.round(r.duration_s / km) : null,
+    avgHr: r.avg_hr, load: r.training_load, aerobicTe: r.aerobic_te, vdot: r.effective_vdot,
+  };
+}
+
+function trend(d: DayRow): DayTrend {
+  return {
+    date: d.date,
+    sleepScore: d.sleep_score,
+    sleepHours: d.sleep_seconds ? d.sleep_seconds / 3600 : null,
+    bedtime: d.sleep_start?.slice(11, 16) ?? null,
+    hrv: d.hrv_last_night,
+    hrvLow: d.hrv_balanced_low,
+    hrvHigh: d.hrv_balanced_high,
+    restingHr: d.resting_hr,
+    batteryHigh: d.body_battery_high,
+    batteryLow: d.body_battery_low,
+    batteryCharged: d.body_battery_charged,
+    steps: d.steps,
+    deepHours: hours(d.deep_seconds),
+    remHours: hours(d.rem_seconds),
+    lightHours: hours(d.light_seconds),
+    awakeHours: hours(d.awake_seconds),
+    wake: d.sleep_end?.slice(11, 16) ?? null,
+    calories: d.calories_total,
+    caloriesActive: d.calories_active,
+    hrvWeekly: d.hrv_weekly,
   };
 }
 
 export async function buildToday(db: D1Database, today: string): Promise<TodayView> {
   const profile = await readProfile(db);
   const tomorrow = addDays(today, 1);
-  const [days, runs, gym, plan, goals, syncAt, forecast] = await Promise.all([
+  const weekStart = mondayOf(today);
+  const [days, runs, gym, plan, goals, syncAt, forecast, weekPlan, weights] = await Promise.all([
     daysBetween(db, addDays(today, -28), today),
     activitiesBetween(db, addDays(today, -60), today),
     gymBetween(db, today, today),
@@ -56,6 +109,8 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
     allGoals(db),
     lastSyncAt(db),
     readSetting<HourForecast[]>(db, 'forecast'),
+    planBetween(db, weekStart, addDays(weekStart, 6)),
+    db.prepare('SELECT date, kg FROM weights WHERE date BETWEEN ? AND ? ORDER BY date').bind(addDays(today, -WEIGHT_DAYS), today).all<{ date: string; kg: number }>(),
   ]);
   const day = days.find((d) => d.date === today);
   const vdot = currentVdot(runs, today, profile);
@@ -67,7 +122,6 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
   const tomorrowIsHard = plan.some((p) => p.date === tomorrow && HARD_KINDS.has(p.kind));
   const isSunday = weekdayOf(today) === 0;
   const best = runRow ? bestRunWindow((forecast ?? []).filter((h) => h.time.startsWith(today))) : null;
-  const weekStart = mondayOf(today);
 
   return {
     date: today,
@@ -80,5 +134,9 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
     calories: { burned, goal, suggestWalk: burned !== null && shouldSuggestWalk({ burned, goal, tomorrowIsHard }) },
     goals: goals.map((g) => goalView(g, vdot)),
     weeklySummary: isSunday ? { weekStart, threadId: await threadIdFor(db, 'week', weekStart) } : null,
+    history: days.filter((d) => d.date > addDays(today, -TREND_DAYS)).map(trend),
+    week: weekOf(weekStart, weekPlan, runs),
+    lastRun: lastRunOf(runs),
+    weight: weights.results,
   };
 }
