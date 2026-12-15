@@ -2,7 +2,7 @@
 // The card shows the number; the sheet shows what it means and where it is going.
 import type { ReactNode } from 'react';
 import {
-  bedtimeSpread, bodyBatteryLevel, hrvStatus, nightsInRange, raceTimeForVdot, restingHrStatus, weekChange,
+  bedtimeSpread, bodyBatteryLevel, hrvStatus, loadZone, nightsInRange, raceTimeForVdot, restingHrStatus, weekChange,
   type DayTrend, type GoalView, type SleepView, type TodayView,
 } from '@panel/core';
 import { useApi } from '../lib/api';
@@ -169,6 +169,49 @@ function BatteryDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   );
 }
 
+/** Name, color and meaning of each load zone (acute:chronic ratio). */
+export const LOAD_READING = {
+  low: ['Bajando', '#64d2ff', 'Esta semana cargaste menos que en las últimas cuatro. Bien para descargar; si dura mucho, perdés forma.'],
+  steady: ['En zona', '#30d158', 'Estás cargando parecido a lo que venís haciendo: es el rango donde se progresa con menos riesgo.'],
+  high: ['Subiendo rápido', '#ff9f0a', 'Esta semana cargaste bastante más que en las últimas cuatro. Es cuando más aparecen las lesiones: no sumes más.'],
+} as const;
+
+function LoadDetail({ ratio }: { ratio: number | null }) {
+  if (ratio === null) return <p className="mut">Hacen falta unas semanas de corridas para calcular tu carga.</p>;
+  const [title, color, text] = LOAD_READING[loadZone(ratio)];
+  const at = (v: number) => `${Math.min(100, Math.max(0, ((v - 0.4) / 1.4) * 100))}%`;
+  return (
+    <>
+      <div className="big num" style={{ color }}>{num(ratio, 2)}</div>
+      <div className="load-scale" aria-hidden="true">
+        <span className="band" style={{ left: at(0.8), width: `calc(${at(1.3)} - ${at(0.8)})` }} />
+        <i style={{ left: at(ratio) }} />
+      </div>
+      <div className="load-ticks mut3 num" aria-hidden="true">
+        {[0.4, 0.8, 1.3, 1.8].map((v) => <span key={v} style={{ left: at(v) }}>{num(v, 1)}</span>)}
+      </div>
+      <Reading title={title}>{text}</Reading>
+      <p className="mut" style={{ fontSize: 13 }}>Es la carga de los últimos 7 días dividida por el promedio de los últimos 28. Entre 0,8 y 1,3 es la zona segura.</p>
+    </>
+  );
+}
+
+function StepsDetail({ steps, history }: { steps: number | null; history: DayTrend[] }) {
+  const past = history.slice(0, -1).map((d) => d.steps).filter((v): v is number => v !== null);
+  const average = past.length ? past.reduce((a, b) => a + b, 0) / past.length : null;
+  return (
+    <>
+      <div className="big num">{steps === null ? '—' : num(steps)}<small>pasos</small></div>
+      {average !== null && steps !== null && <div className="mut">Tu promedio de 2 semanas es {num(Math.round(average))}.</div>}
+      {history.some((d) => d.steps !== null) && (
+        <Section title="Últimas 2 semanas">
+          <Bars values={history.map((d) => d.steps ?? 0)} labels={history.map((d) => weekdayShort(d.date))} color="#ffd60a" />
+        </Section>
+      )}
+    </>
+  );
+}
+
 const RACES = [{ m: 5000, label: '5K' }, { m: 10000, label: '10K' }, { m: 21097.5, label: '21K' }];
 
 function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] }) {
@@ -206,6 +249,8 @@ export const TODAY_DETAILS = {
   hrv: { title: 'HRV de hoy', render: (d: TodayView) => <HrvDetail w={d.widgets} history={historyOf(d)} /> },
   fc: { title: 'FC en reposo de hoy', render: (d: TodayView) => <RestingHrDetail w={d.widgets} history={historyOf(d)} /> },
   battery: { title: 'Body Battery de hoy', render: (d: TodayView) => <BatteryDetail w={d.widgets} history={historyOf(d)} /> },
+  load: { title: 'Tu carga de entrenamiento', render: (d: TodayView) => <LoadDetail ratio={d.widgets.loadRatio} /> },
+  steps: { title: 'Pasos de hoy', render: (d: TodayView) => <StepsDetail steps={d.widgets.steps ?? null} history={historyOf(d)} /> },
   vdot: { title: 'Tu VDOT hoy', render: (d: TodayView) => (d.widgets.vdot === null ? null : <VdotDetail vdot={d.widgets.vdot} goals={d.goals} />) },
 } satisfies Record<string, { title: string; render: (d: TodayView) => ReactNode }>;
 

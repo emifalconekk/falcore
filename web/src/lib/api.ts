@@ -18,7 +18,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-const CACHE_PREFIX = 'panel:';
+export const CACHE_PREFIX = 'panel:';
 
 type State<T> = { data: T | null; error: string | null; loading: boolean; stale: boolean };
 

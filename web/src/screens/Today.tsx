@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { raceTimeForVdot, type GoalView, type TodayView } from '@panel/core';
+import { loadZone, raceTimeForVdot, type GoalView, type TodayCard, type TodayView } from '@panel/core';
 import { api, useApi } from '../lib/api';
 import { clock, hoursMinutes, longDate, num, sinceText } from '../lib/format';
 import { Gauge, RangeBar, Ring } from '../ui/charts';
@@ -10,7 +10,9 @@ import { Pending, Screen } from '../ui/Screen';
 import { SessionCard } from '../ui/SessionCard';
 import { Sheet, useSheetParam } from '../ui/Sheet';
 import { useToast } from '../ui/Toast';
-import { TODAY_DETAILS, type TodayDetail } from './TodayDetails';
+import { useTodayCards } from '../lib/todayCards';
+import { EditToday } from './EditToday';
+import { LOAD_READING, TODAY_DETAILS, type TodayDetail } from './TodayDetails';
 
 function SyncChip({ lastAt, onSynced }: { lastAt: string | null; onSynced: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -69,39 +71,103 @@ function VdotCard({ vdot, goals, onOpen }: { vdot: number; goals: GoalView[]; on
   );
 }
 
-function Tiles({ w, open }: { w: TodayView['widgets']; open: (key: TodayDetail) => void }) {
+type Open = (key: TodayDetail) => void;
+type W = TodayView['widgets'];
+
+function SleepTile({ w, open }: { w: W; open: Open }) {
   return (
-    <div className="grid2" style={{ marginBottom: 16 }}>
-      <DetailCard label="Sueño" icon="moon" onOpen={() => open('sueno')}>
-        {w.sleepScore !== null ? (
-          <div className="row" style={{ marginTop: 8, gap: 12 }}>
-            <Ring value={w.sleepScore} max={100} color={SCORE_COLOR(w.sleepScore)} label={String(w.sleepScore)} />
-            <div>
-              {w.sleepHours !== null && <div style={{ fontSize: 18, fontWeight: 800 }} className="num">{hoursMinutes(w.sleepHours)}</div>}
-              <div className="st" style={{ color: SCORE_COLOR(w.sleepScore) }}>{SCORE_LABEL(w.sleepScore)}</div>
-            </div>
+    <DetailCard label="Sueño" icon="moon" onOpen={() => open('sueno')}>
+      {w.sleepScore !== null ? (
+        <div className="row" style={{ marginTop: 8, gap: 12 }}>
+          <Ring value={w.sleepScore} max={100} color={SCORE_COLOR(w.sleepScore)} label={String(w.sleepScore)} />
+          <div>
+            {w.sleepHours !== null && <div style={{ fontSize: 18, fontWeight: 800 }} className="num">{hoursMinutes(w.sleepHours)}</div>}
+            <div className="st" style={{ color: SCORE_COLOR(w.sleepScore) }}>{SCORE_LABEL(w.sleepScore)}</div>
           </div>
-        ) : <div className="val">—</div>}
-      </DetailCard>
-      <DetailCard label="Body Battery" icon="bat" onOpen={() => open('battery')}>
-        <div className="val num">{w.bodyBattery ?? '—'}</div>
-        <div className="st mut">máximo de hoy</div>
-      </DetailCard>
-      <DetailCard label="HRV" icon="pulse" onOpen={() => open('hrv')}>
-        <div className="val num">{w.hrv ?? '—'}{w.hrv !== null && <small>ms</small>}</div>
-        {w.hrvWeekly !== null && <div className="st mut">7 días: {w.hrvWeekly}</div>}
-        {w.hrv !== null && w.hrvRange && <RangeBar value={w.hrv} low={w.hrvRange[0]} high={w.hrvRange[1]} />}
-      </DetailCard>
-      <DetailCard label="FC en reposo" icon="heart" onOpen={() => open('fc')}>
-        <div className="val num">{w.restingHr ?? '—'}{w.restingHr !== null && <small>lpm</small>}</div>
-        {w.restingHr !== null && w.restingHrBaseline !== null && (
-          <div className="st mut">
-            {Math.round(w.restingHr - w.restingHrBaseline) === 0 ? '= promedio 7 días' : `${w.restingHr > w.restingHrBaseline ? '+' : ''}${Math.round(w.restingHr - w.restingHrBaseline)} vs 7 días`}
-          </div>
-        )}
-      </DetailCard>
+        </div>
+      ) : <div className="val">—</div>}
+    </DetailCard>
+  );
+}
+
+const BatteryTile = ({ w, open }: { w: W; open: Open }) => (
+  <DetailCard label="Body Battery" icon="bat" onOpen={() => open('battery')}>
+    <div className="val num">{w.bodyBattery ?? '—'}</div>
+    <div className="st mut">máximo de hoy</div>
+  </DetailCard>
+);
+
+const HrvTile = ({ w, open }: { w: W; open: Open }) => (
+  <DetailCard label="HRV" icon="pulse" onOpen={() => open('hrv')}>
+    <div className="val num">{w.hrv ?? '—'}{w.hrv !== null && <small>ms</small>}</div>
+    {w.hrvWeekly !== null && <div className="st mut">7 días: {w.hrvWeekly}</div>}
+    {w.hrv !== null && w.hrvRange && <RangeBar value={w.hrv} low={w.hrvRange[0]} high={w.hrvRange[1]} />}
+  </DetailCard>
+);
+
+const RestingHrTile = ({ w, open }: { w: W; open: Open }) => (
+  <DetailCard label="FC en reposo" icon="heart" onOpen={() => open('fc')}>
+    <div className="val num">{w.restingHr ?? '—'}{w.restingHr !== null && <small>lpm</small>}</div>
+    {w.restingHr !== null && w.restingHrBaseline !== null && (
+      <div className="st mut">
+        {Math.round(w.restingHr - w.restingHrBaseline) === 0 ? '= promedio 7 días' : `${w.restingHr > w.restingHrBaseline ? '+' : ''}${Math.round(w.restingHr - w.restingHrBaseline)} vs 7 días`}
+      </div>
+    )}
+  </DetailCard>
+);
+
+const LoadTile = ({ w, open }: { w: W; open: Open }) => (
+  <DetailCard label="Carga" icon="chart" onOpen={() => open('load')}>
+    <div className="val num">{w.loadRatio === null ? '—' : num(w.loadRatio, 2)}</div>
+    <div className="st" style={{ color: w.loadRatio === null ? undefined : LOAD_READING[loadZone(w.loadRatio)][1] }}>
+      {w.loadRatio === null ? 'sin datos' : LOAD_READING[loadZone(w.loadRatio)][0]}
+    </div>
+  </DetailCard>
+);
+
+const StepsTile = ({ w, open }: { w: W; open: Open }) => (
+  <DetailCard label="Pasos" icon="road" onOpen={() => open('steps')}>
+    <div className="val num">{w.steps === null ? '—' : num(w.steps)}</div>
+    <div className="st mut">hasta ahora</div>
+  </DetailCard>
+);
+
+const TILES: Partial<Record<TodayCard, (p: { w: W; open: Open }) => ReactNode>> = {
+  sueno: SleepTile, battery: BatteryTile, hrv: HrvTile, fc: RestingHrTile, load: LoadTile, steps: StepsTile,
+};
+
+function Gym({ gym }: { gym: NonNullable<TodayView['gym']> }) {
+  return (
+    <div className="card">
+      <div className="kicker"><Icon name="gym" small />Gimnasio · {gym.name}
+        {gym.done && <span className="tag t-green" style={{ marginLeft: 'auto' }}>Hecho</span>}
+      </div>
+      <div className="mut">La rutina y los pesos están en openGym.</div>
     </div>
   );
+}
+
+/** Wide cards stand alone; consecutive small tiles share a two-column row. */
+function Cards({ cards, data, open }: { cards: TodayCard[]; data: TodayView; open: Open }) {
+  const wide = (c: TodayCard): ReactNode => {
+    switch (c) {
+      case 'run': return data.run ? <SessionCard session={data.run} kicker="Running · hoy" bestHour={data.bestHour} /> : <div className="card mut">Hoy no hay corrida en el plan.</div>;
+      case 'vdot': return data.widgets.vdot !== null && <VdotCard vdot={data.widgets.vdot} goals={data.goals} onOpen={() => open('vdot')} />;
+      case 'gym': return data.gym && <Gym gym={data.gym} />;
+      case 'calories': return <Calories c={data.calories} />;
+      default: return null;
+    }
+  };
+  const groups: (TodayCard | TodayCard[])[] = [];
+  for (const c of cards) {
+    const last = groups.at(-1);
+    if (!TILES[c]) groups.push(c);
+    else if (Array.isArray(last)) last.push(c);
+    else groups.push([c]);
+  }
+  return groups.map((g) => Array.isArray(g)
+    ? <div key={g.join()} className="grid2" style={{ marginBottom: 16 }}>{g.map((c) => { const Tile = TILES[c]!; return <Tile key={c} w={data.widgets} open={open} />; })}</div>
+    : <div key={g} style={{ display: 'contents' }}>{wide(g)}</div>);
 }
 
 function Calories({ c }: { c: TodayView['calories'] }) {
@@ -130,6 +196,7 @@ export function Today() {
   const { data, error, reload } = useApi<TodayView>('/today');
   const [detail, openDetail, closeDetail] = useSheetParam();
   const navigate = useNavigate();
+  const [cards, setCards] = useTodayCards();
 
   const actions = (
     <div className="row" style={{ gap: 4 }}>
@@ -157,20 +224,18 @@ export function Today() {
           <div className="mut">Cumplimiento, rachas, cómo venís y una cosa a cuidar. Podés charlarlo.</div>
         </button>
       )}
-      {data.run ? <SessionCard session={data.run} kicker="Running · hoy" bestHour={data.bestHour} /> : <div className="card mut">Hoy no hay corrida en el plan.</div>}
-      {data.widgets.vdot !== null && <VdotCard vdot={data.widgets.vdot} goals={data.goals} onOpen={() => openDetail('vdot')} />}
-      <Tiles w={data.widgets} open={openDetail} />
-      {data.gym && (
-        <div className="card">
-          <div className="kicker"><Icon name="gym" small />Gimnasio · {data.gym.name}
-            {data.gym.done && <span className="tag t-green" style={{ marginLeft: 'auto' }}>Hecho</span>}
-          </div>
-          <div className="mut">La rutina y los pesos están en openGym.</div>
-        </div>
-      )}
-      <Calories c={data.calories} />
+      <Cards cards={cards} data={data} open={openDetail} />
+      <div className="edit-open">
+        <button type="button" className="chip" aria-haspopup="dialog" onClick={() => openDetail('editar')}><Icon name="edit" small />Editar Hoy</button>
+      </div>
       <Sheet open={shown !== null} title={shown?.title ?? ''} onClose={closeDetail}>
         {shown?.render(data)}
+        <div className="btns">
+          <button type="button" className="btn" onClick={() => navigate(`/chat/nueva?pedido=${detail}`)}><Icon name="chat" small />Chatear sobre esto</button>
+        </div>
+      </Sheet>
+      <Sheet open={detail === 'editar'} title="Editar Hoy" onClose={closeDetail}>
+        <EditToday cards={cards} onChange={setCards} />
       </Sheet>
     </Screen>
   );
