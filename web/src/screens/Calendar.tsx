@@ -1,20 +1,32 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { addDays, mondayOf, type CalendarDay } from '@panel/core';
 import { api, ApiError, useApi } from '../lib/api';
 import { longDate, monthName, weekdayShort } from '../lib/format';
 import { Icon } from '../ui/Icon';
-import { Empty, Screen } from '../ui/Screen';
+import { Empty, Pending, Screen } from '../ui/Screen';
 import { SessionCard } from '../ui/SessionCard';
 import { Sheet } from '../ui/Sheet';
 import { useToast } from '../ui/Toast';
 
 const today = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
 
+/** The same status the dots show, in words, for screen readers (never color alone). */
+function statusWords(day: CalendarDay | undefined): string {
+  if (!day) return '';
+  const ran = day.done.runs.length > 0;
+  const words: string[] = [];
+  if (day.run) words.push(ran ? 'corrida hecha' : day.date < today() ? 'corrida salteada' : 'corrida planificada');
+  else if (ran) words.push('corrida extra');
+  if (day.gym || day.done.gym) words.push(day.done.gym ? 'gimnasio hecho' : 'gimnasio planificado');
+  return words.map((w) => `, ${w}`).join('');
+}
+
 function Dot({ day }: { day: CalendarDay }) {
   const ran = day.done.runs.length > 0;
   const color = day.run ? (ran ? '#30d158' : day.date < today() ? '#ff453a' : '#0a84ff') : ran ? '#64d2ff' : null;
   return (
-    <span style={{ display: 'flex', gap: 3, justifyContent: 'center', minHeight: 6 }}>
+    <span style={{ display: 'flex', gap: 3, justifyContent: 'center', minHeight: 6 }} aria-hidden="true">
       {color && <i style={{ width: 6, height: 6, borderRadius: 3, background: color }} />}
       {(day.gym || day.done.gym) && <i style={{ width: 6, height: 6, borderRadius: 3, background: day.done.gym ? '#bf5af2' : 'rgba(191,90,242,.4)' }} />}
     </span>
@@ -22,8 +34,11 @@ function Dot({ day }: { day: CalendarDay }) {
 }
 
 export function Calendar() {
-  const [monday, setMonday] = useState(() => mondayOf(today()));
-  const [selected, setSelected] = useState(today());
+  // The selected day lives in the address, so coming back from a chat keeps it.
+  const [params, setParams] = useSearchParams();
+  const selected = /^\d{4}-\d{2}-\d{2}$/.test(params.get('dia') ?? '') ? params.get('dia')! : today();
+  const setSelected = (date: string) => setParams(date === today() ? {} : { dia: date }, { replace: true });
+  const [monday, setMonday] = useState(() => mondayOf(selected));
   const [moving, setMoving] = useState(false);
   const toast = useToast();
   const from = addDays(monday, -7);
@@ -54,8 +69,8 @@ export function Calendar() {
 
   const nav = (
     <div className="row" style={{ gap: 6 }}>
-      <button type="button" className="chip" aria-label="Semanas anteriores" onClick={() => setMonday(addDays(monday, -28))}><Icon name="chev" small style={{ transform: 'rotate(180deg)' }} /></button>
-      <button type="button" className="chip" aria-label="Semanas siguientes" onClick={() => setMonday(addDays(monday, 28))}><Icon name="chev" small /></button>
+      <button type="button" className="chip icon" aria-label="Semanas anteriores" onClick={() => setMonday(addDays(monday, -28))}><Icon name="chev" small style={{ transform: 'rotate(180deg)' }} /></button>
+      <button type="button" className="chip icon" aria-label="Semanas siguientes" onClick={() => setMonday(addDays(monday, 28))}><Icon name="chev" small /></button>
     </div>
   );
 
@@ -69,7 +84,7 @@ export function Calendar() {
               const d = byDate.get(date);
               const cls = ['calday', date === selected ? 'sel' : '', date === today() ? 'now' : ''].filter(Boolean).join(' ');
               return (
-                <button type="button" key={date} className={cls} onClick={() => setSelected(date)} aria-label={longDate(date)} aria-pressed={date === selected}>
+                <button type="button" key={date} className={cls} onClick={() => setSelected(date)} aria-label={`${longDate(date)}${statusWords(d)}`} aria-pressed={date === selected}>
                   <b>{Number(date.slice(8))}</b>
                   {d && <Dot day={d} />}
                 </button>
@@ -86,7 +101,7 @@ export function Calendar() {
       </div>
 
       <div className="grphead"><span>{longDate(selected)}</span></div>
-      {!data && <Empty>{error ? 'Sin conexión.' : 'Cargando…'}</Empty>}
+      {!data && <Pending error={error} onRetry={reload} />}
       {day?.run && (
         <>
           <SessionCard session={day.run} kicker="Running" />
@@ -99,10 +114,10 @@ export function Calendar() {
         <div className="card" key={r.id}><div className="kicker"><Icon name="run" small />Corrida extra</div><div className="h2">{r.name}</div></div>
       ))}
       {day?.gym && <div className="card"><div className="kicker"><Icon name="gym" small />Gimnasio · {day.gym}{day.done.gym && <span className="tag t-green" style={{ marginLeft: 'auto' }}>Hecho</span>}</div></div>}
-      {day && !day.run && !day.gym && day.done.runs.length === 0 && <Empty>Día libre.</Empty>}
+      {data && (!day || (!day.run && !day.gym && day.done.runs.length === 0)) && <Empty>Día libre.</Empty>}
 
-      <Sheet open={moving} title="Mover a otro día de la semana" onClose={() => setMoving(false)}>
-        <div className="mut" style={{ marginBottom: 12 }}>Si un día no puede, te digo por qué.</div>
+      <Sheet open={moving} title="Mover a otro día" onClose={() => setMoving(false)}>
+        <div className="mut" style={{ marginBottom: 12 }}>Elegí un día de esta semana. Si no se puede, te digo por qué.</div>
         <div className="calrow">
           {Array.from({ length: 7 }, (_, i) => addDays(mondayOf(selected), i)).map((date) => (
             <button type="button" key={date} className="calday" disabled={date === selected} onClick={() => move(date)} aria-label={`Mover al ${longDate(date)}`}>

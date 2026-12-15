@@ -5,6 +5,7 @@ import { api, useApi } from '../lib/api';
 import { num, shortDate } from '../lib/format';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
+import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
 
 type SettingsData = { caloriePhase: 'maintain' | 'cut' | 'bulk'; aiUsdThisMonth: number; aiConfigured: boolean };
@@ -13,20 +14,23 @@ const PHASES = [
   { id: 'maintain', label: 'Mantener' },
   { id: 'bulk', label: 'Volumen' },
 ] as const;
+const SAVE_FAILED = 'No se pudo guardar. Probá de nuevo.';
 
 function CaloriePhase({ value, onChange }: { value: SettingsData['caloriePhase']; onChange: () => void }) {
   const toast = useToast();
-  async function set(phase: string) {
-    await api('/settings/calorie-phase', { method: 'PUT', body: JSON.stringify({ phase }) });
-    onChange();
-    toast('Fase guardada.');
+  async function set(phase: SettingsData['caloriePhase']) {
+    try {
+      await api('/settings/calorie-phase', { method: 'PUT', body: JSON.stringify({ phase }) });
+      onChange();
+      toast('Fase guardada.');
+    } catch {
+      toast(SAVE_FAILED);
+    }
   }
   return (
     <div className="card">
       <div className="kicker"><Icon name="flame" small />Fase de calorías</div>
-      <div className="seg" role="radiogroup" aria-label="Fase de calorías">
-        {PHASES.map((p) => <span key={p.id} role="radio" aria-checked={value === p.id} className={value === p.id ? 'on' : undefined} onClick={() => set(p.id)}>{p.label}</span>)}
-      </div>
+      <Segmented kind="radio" label="Fase de calorías" value={value} onChange={set} options={PHASES.map((p) => ({ value: p.id, label: p.label }))} />
       <div className="mut3" style={{ marginTop: 8 }}>Mantener usa tu promedio de 28 días; bajar suma 300 de gasto; volumen no pone meta.</div>
     </div>
   );
@@ -38,15 +42,23 @@ function Memory() {
   const toast = useToast();
   async function add() {
     if (!text.trim()) return;
-    await api('/memory', { method: 'POST', body: JSON.stringify({ category: 'general', text: text.trim() }) });
-    setText('');
-    reload();
+    try {
+      await api('/memory', { method: 'POST', body: JSON.stringify({ category: 'general', text: text.trim() }) });
+      setText('');
+      reload();
+    } catch {
+      toast(SAVE_FAILED);
+    }
   }
   async function remove(item: MemoryItem) {
-    await api(`/memory/${item.id}`, { method: 'DELETE' });
+    try {
+      await api(`/memory/${item.id}`, { method: 'DELETE' });
+    } catch {
+      return toast('No se pudo borrar. Probá de nuevo.');
+    }
     reload();
     toast('Borrado.', async () => {
-      await api('/memory', { method: 'POST', body: JSON.stringify({ category: item.category, text: item.text }) });
+      await api('/memory', { method: 'POST', body: JSON.stringify({ category: item.category, text: item.text }) }).catch(() => toast(SAVE_FAILED));
       reload();
     });
   }
@@ -56,7 +68,7 @@ function Memory() {
       {(data ?? []).map((m) => (
         <div className="row goal" key={m.id} style={{ justifyContent: 'space-between' }}>
           <div><div>{m.text}</div><div className="mut3">{m.source === 'ai' ? 'Lo anotó el coach' : 'Lo anotaste vos'}</div></div>
-          <button type="button" className="chip" aria-label={`Borrar: ${m.text}`} onClick={() => remove(m)}><Icon name="trash" small /></button>
+          <button type="button" className="chip icon danger" aria-label={`Borrar: ${m.text}`} onClick={() => remove(m)}><Icon name="trash" small /></button>
         </div>
       ))}
       {data?.length === 0 && <div className="mut">Todavía nada. Lo va llenando el coach cuando charlan.</div>}
@@ -72,7 +84,7 @@ export function Settings() {
   const { data, reload } = useApi<SettingsData>('/settings');
   const { data: goals } = useApi<GoalView[]>('/goals');
   return (
-    <Screen title="Ajustes" back>
+    <Screen title="Ajustes" back="/">
       <div className="card list">
         <Link to="/ajustes/metas" className="act linkcard">
           <div className="aico"><Icon name="flag" /></div>

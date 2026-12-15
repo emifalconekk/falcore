@@ -4,6 +4,7 @@ import { api, ApiError, useApi } from '../lib/api';
 import { clock, num, shortDate } from '../lib/format';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
+import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
 
 const DISTANCES = [
@@ -23,7 +24,7 @@ export function Goals() {
 
   async function add() {
     const targetSec = parseDuration(time);
-    if (targetSec === null || !date) return setError('Poné un tiempo como 21:00 y una fecha.');
+    if (targetSec === null || !date) return setError('Poné un tiempo como 21:00 (o 2100) y una fecha.');
     try {
       await api('/goals', { method: 'POST', body: JSON.stringify({ kind: 'race', distanceM: distance, targetSec, date, surface }) });
       setTime('');
@@ -36,13 +37,21 @@ export function Goals() {
   }
 
   async function remove(g: GoalView) {
-    await api(`/goals/${g.id}`, { method: 'DELETE' });
+    try {
+      await api(`/goals/${g.id}`, { method: 'DELETE' });
+    } catch {
+      return toast('No se pudo borrar. Probá de nuevo.');
+    }
     reload();
-    toast('Meta borrada.');
+    toast('Meta borrada.', async () => {
+      const again = { kind: g.kind, distanceM: g.distanceM, targetSec: g.targetSec, date: g.date, surface: g.surface, wakeTime: g.wakeTime };
+      await api('/goals', { method: 'POST', body: JSON.stringify(again) }).catch(() => toast('No se pudo recuperar la meta.'));
+      reload();
+    });
   }
 
   return (
-    <Screen title="Metas" back>
+    <Screen title="Metas" back="/ajustes">
       <div className="card list">
         {(data ?? []).map((g) => (
           <div className="act" key={g.id}>
@@ -55,24 +64,19 @@ export function Goals() {
                 {g.vdotNeeded !== null && ` · VDOT ${num(g.vdotNeeded, 1)}`}
               </div>
             </div>
-            <button type="button" className="chip" aria-label={`Borrar meta ${g.label}`} onClick={() => remove(g)}><Icon name="trash" small /></button>
+            <button type="button" className="chip icon danger" aria-label={`Borrar meta ${g.label}`} onClick={() => remove(g)}><Icon name="trash" small /></button>
           </div>
         ))}
         {data?.length === 0 && <div className="act mut">Sin metas.</div>}
       </div>
       <form className="card" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <div className="kicker"><Icon name="flag" small />Nueva meta de carrera</div>
-        <div className="seg" role="radiogroup" aria-label="Distancia">
-          {DISTANCES.map((d) => <span key={d.m} role="radio" aria-checked={distance === d.m} className={distance === d.m ? 'on' : undefined} onClick={() => setDistance(d.m)}>{d.label}</span>)}
-        </div>
+        <Segmented kind="radio" label="Distancia" value={distance} onChange={setDistance} options={DISTANCES.map((d) => ({ value: d.m, label: d.label }))} />
         <div className="row" style={{ gap: 8, marginTop: 10 }}>
-          <input className="input" inputMode="numeric" placeholder="Tiempo (21:00)" aria-label="Tiempo objetivo" value={time} onChange={(e) => setTime(e.target.value)} />
+          <input className="input" inputMode="numeric" placeholder="Tiempo (21:00)" aria-label="Tiempo objetivo" value={time} onChange={(e) => { setTime(e.target.value); setError(null); }} />
           <input className="input" type="date" aria-label="Fecha" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
-        <div className="seg" role="radiogroup" aria-label="Dónde" style={{ marginTop: 10 }}>
-          <span role="radio" aria-checked={surface === 'street'} className={surface === 'street' ? 'on' : undefined} onClick={() => setSurface('street')}>Calle</span>
-          <span role="radio" aria-checked={surface === 'treadmill'} className={surface === 'treadmill' ? 'on' : undefined} onClick={() => setSurface('treadmill')}>Cinta</span>
-        </div>
+        <Segmented kind="radio" label="Dónde" value={surface} onChange={setSurface} style={{ marginTop: 10 }} options={[{ value: 'street', label: 'Calle' }, { value: 'treadmill', label: 'Cinta' }]} />
         {error && <div className="err" role="alert">{error}</div>}
         <div className="btns"><button type="submit" className="btn pri">Agregar meta</button></div>
       </form>

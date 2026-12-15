@@ -1,13 +1,18 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { ProgressView } from '@panel/core';
 import { useApi } from '../lib/api';
 import { clock, num, pace, shortDate } from '../lib/format';
 import { Bars, Line } from '../ui/charts';
 import { Icon } from '../ui/Icon';
-import { Empty, Screen } from '../ui/Screen';
+import { Pending, Screen } from '../ui/Screen';
+import { Segmented } from '../ui/Segmented';
 
-const PANELS = ['Running', 'Gimnasio', 'Metas'] as const;
+const PANELS = [
+  { value: 'running', label: 'Running' },
+  { value: 'gimnasio', label: 'Gimnasio' },
+  { value: 'metas', label: 'Metas' },
+] as const;
+type Panel = (typeof PANELS)[number]['value'];
 
 function Running({ r }: { r: ProgressView['running'] }) {
   return (
@@ -91,21 +96,22 @@ function Goals({ goals }: { goals: ProgressView['goals'] }) {
           )}
         </div>
       ))}
-      <Link to="/ajustes/metas" className="btn" style={{ textDecoration: 'none' }}><Icon name="edit" />Editar metas</Link>
+      {goals.length === 0 && <div className="card mut">Sin metas. Se agregan en Ajustes → Metas.</div>}
     </>
   );
 }
 
 export function Progress() {
-  const { data, error } = useApi<ProgressView>('/progress');
-  const [panel, setPanel] = useState<(typeof PANELS)[number]>('Running');
+  const { data, error, reload } = useApi<ProgressView>('/progress');
+  // The panel lives in the address, so back and reload keep it.
+  const [params, setParams] = useSearchParams();
+  const panel: Panel = PANELS.find((p) => p.value === params.get('ver'))?.value ?? 'running';
+  const setPanel = (value: Panel) => setParams(value === 'running' ? {} : { ver: value }, { replace: true });
   const history = <Link to="/actividades" className="chip" aria-label="Historial de actividades"><Icon name="list" small />Historial</Link>;
   return (
     <Screen title="Progreso" action={history}>
-      <div className="seg" role="tablist" aria-label="Sección" style={{ marginBottom: 16 }}>
-        {PANELS.map((p) => <span key={p} role="tab" aria-selected={panel === p} className={panel === p ? 'on' : undefined} onClick={() => setPanel(p)}>{p}</span>)}
-      </div>
-      {!data ? <Empty>{error ? 'Sin conexión y sin datos guardados.' : 'Cargando…'}</Empty> : panel === 'Running' ? <Running r={data.running} /> : panel === 'Gimnasio' ? <Gym g={data.gym} /> : <Goals goals={data.goals} />}
+      <Segmented label="Sección" value={panel} onChange={setPanel} options={[...PANELS]} style={{ marginBottom: 16 }} />
+      {!data ? <Pending error={error} onRetry={reload} /> : panel === 'running' ? <Running r={data.running} /> : panel === 'gimnasio' ? <Gym g={data.gym} /> : <Goals goals={data.goals} />}
     </Screen>
   );
 }

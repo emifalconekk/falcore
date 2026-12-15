@@ -4,6 +4,7 @@ import type { SessionView, Surface } from '@panel/core';
 import { api, ApiError } from '../lib/api';
 import { stepLines, totalMinutes } from '../lib/steps';
 import { Icon } from './Icon';
+import { Segmented } from './Segmented';
 import { useToast } from './Toast';
 
 const KIND_LABEL = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
@@ -39,14 +40,10 @@ export function SessionCard({ session, kicker, bestHour }: { session: SessionVie
       </div>
       <div className="h2">{session.title}</div>
       {minutes !== null && <div className="mut" style={{ marginTop: 3 }}>{Math.round(minutes)} min en total</div>}
-      <div className="seg" style={{ marginTop: 12 }} role="tablist" aria-label="Dónde">
-        <span role="tab" aria-selected={surface === 'treadmill'} className={surface === 'treadmill' ? 'on' : undefined} onClick={() => setSurface('treadmill')}>
-          <Icon name="tread" small />Cinta
-        </span>
-        <span role="tab" aria-selected={surface === 'street'} className={surface === 'street' ? 'on' : undefined} onClick={() => setSurface('street')}>
-          <Icon name="road" small />Calle
-        </span>
-      </div>
+      <Segmented label="Dónde" value={surface} onChange={setSurface} style={{ marginTop: 12 }} options={[
+        { value: 'treadmill', label: <><Icon name="tread" small />Cinta</> },
+        { value: 'street', label: <><Icon name="road" small />Calle</> },
+      ]} />
       <ol className="steps">
         {stepLines(steps, surface).map((line, i) => <li key={i}>{line}</li>)}
       </ol>
