@@ -122,6 +122,8 @@ button.chip:disabled{cursor:default;opacity:.7}
 @keyframes fill{from{stroke-dasharray:0 1000}}
 .draw{stroke-dasharray:100;animation:draw 1s cubic-bezier(.2,.9,.3,1) both}
 @keyframes draw{from{stroke-dashoffset:100}}
+.grow-x{transform-box:fill-box;transform-origin:0 50%;animation:grow-x .6s cubic-bezier(.2,.9,.3,1) both}
+@keyframes grow-x{from{transform:scaleX(0)}}
 .grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .6s cubic-bezier(.2,.9,.3,1) both}
 @keyframes grow{from{transform:scaleY(0)}}
 .pop{transform-box:fill-box;transform-origin:center;animation:pop .4s cubic-bezier(.2,.9,.3,1.4) both}
@@ -131,12 +133,40 @@ button.chip:disabled{cursor:default;opacity:.7}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 
-/* Editing Today */
-.edit-list{list-style:none;margin:0;padding:0}
-.edit-row{display:flex;align-items:center;gap:4px;min-height:52px;border-bottom:1px solid rgba(255,255,255,.07);animation:rise .3s cubic-bezier(.2,.9,.3,1)}
-.edit-row span{flex:1;font-weight:600}
-.chip.add{color:#30d158}
-.chip:disabled{opacity:.3}
+/* Today's cards: a two-column grid; wide cards take the row. Editing lifts and slides them, no jiggle. */
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.cell{position:relative;min-width:0;border-radius:var(--r);outline-offset:3px}
+.cell.wide{grid-column:1/-1}
+.cell-body{height:100%}
+.cell .card{margin:0;height:100%}
+.cards.editing .cell{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cards.editing .cell-body{transition:filter .2s}
+.cell.lifted{z-index:20;cursor:grabbing;will-change:transform}
+.cell.lifted .card{box-shadow:0 22px 48px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.1);border-color:rgba(255,255,255,.22)}
+.cards.editing .cell:not(.lifted) .cell-body{filter:brightness(.92)}
+.cell-remove{position:absolute;top:-14px;left:-14px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:#fff;cursor:pointer;z-index:2;animation:pop .3s cubic-bezier(.2,.9,.3,1.4) both}
+.cell-remove::before{content:'';position:absolute;inset:10px;border-radius:50%;background:#636366;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.cell-remove .ic{position:relative}
+.cell-remove:active::before{background:#ff453a}
+.chip.primary{color:#0a84ff;font-weight:700}
+.card-hit{all:unset;display:block;width:100%;box-sizing:border-box;cursor:pointer;border-radius:12px}
+.card-hit:focus-visible{outline:2px solid #0a84ff;outline-offset:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.week-mini{flex:1;display:flex;align-items:flex-end;justify-content:flex-end;gap:6px;height:40px}
+.week-mini span{width:12px;border-radius:4px;background:rgba(255,255,255,.12)}
+.week-mini span.on{background:#0a84ff}
+.week-mini span.todo{background:transparent;border:1.5px dashed rgba(10,132,255,.7)}
+.week-mini span.miss{background:rgba(255,69,58,.5)}
+.gallery{list-style:none;margin:0;padding:0}
+.gallery-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);cursor:pointer}
+.gallery-item:focus-visible{outline:2px solid #0a84ff;outline-offset:2px;border-radius:10px}
+.gallery-icon{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.08);flex:none}
+.gallery-text{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.gallery-text .mut{font-size:13px}
+.gallery-add{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#30d158;color:#000;flex:none}
+table.paces{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+table.paces th{text-align:left;font-weight:600;color:rgba(235,235,245,.6);padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.1)}
+table.paces td{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
 .edit-open{display:flex;justify-content:center;margin:8px 0 4px}
 .load-scale{position:relative;height:10px;border-radius:5px;background:rgba(255,255,255,.1);margin:14px 0 6px}
 .load-scale .band{position:absolute;top:0;bottom:0;border-radius:5px;background:rgba(48,209,88,.45)}
