@@ -280,3 +280,60 @@ test.describe('touch and feedback', () => {
     await expect(chip).not.toHaveAttribute('aria-busy', 'true');
   });
 });
+
+test.describe('every Today sheet leads to the coach', () => {
+  for (const [card, sheet, topic] of [
+    ['HRV', 'HRV de hoy', 'hrv'], ['FC en reposo', 'FC en reposo de hoy', 'fc'], ['Body Battery', 'Body Battery de hoy', 'battery'],
+    ['Sueño', 'Sueño de anoche', 'sueno'], ['VDOT', 'Tu VDOT hoy', 'vdot'],
+  ] as const) {
+    test(`${card}: "Chatear sobre esto" opens a chat about it`, async ({ page }) => {
+      await mockApi(page);
+      await page.goto('/');
+      await page.getByRole('button', { name: card, exact: true }).click();
+      await page.getByRole('dialog', { name: sheet }).getByRole('button', { name: 'Chatear sobre esto' }).click();
+      await expect(page).toHaveURL(new RegExp(`/chat/nueva\\?pedido=${topic}$`));
+    });
+  }
+});
+
+test.describe('editing Today', () => {
+  async function edit(page: Page, puts: unknown[] = []) {
+    await mockApi(page, { 'PUT /settings/today-cards': (_r, body) => { puts.push(body); return { ok: true }; } });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Editar Hoy' }).click();
+    return page.getByRole('dialog', { name: 'Editar Hoy' });
+  }
+
+  test('removes a card, adds another and saves the order', async ({ page }) => {
+    const puts: unknown[] = [];
+    const sheet = await edit(page, puts);
+    await sheet.getByRole('button', { name: 'Quitar HRV' }).click();
+    await sheet.getByRole('button', { name: 'Agregar Pasos' }).click();
+    await sheet.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(page.getByRole('button', { name: 'HRV', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Pasos', exact: true })).toBeVisible();
+    await expect.poll(() => puts.at(-1)).toEqual({ cards: ['run', 'vdot', 'sueno', 'battery', 'fc', 'gym', 'calories', 'steps'] });
+  });
+
+  test('moves a card up', async ({ page }) => {
+    const puts: unknown[] = [];
+    const sheet = await edit(page, puts);
+    await sheet.getByRole('button', { name: 'Subir Calorías' }).click();
+    await expect.poll(() => puts.at(-1)).toEqual({ cards: ['run', 'vdot', 'sueno', 'battery', 'hrv', 'fc', 'calories', 'gym'] });
+  });
+
+  test('keeps the layout after a reload', async ({ page }) => {
+    await mockApi(page, { 'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0, aiConfigured: true, todayCards: ['load', 'hrv'] }) });
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Carga', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sueño', exact: true })).toHaveCount(0);
+  });
+
+  test('the training load card explains its ratio', async ({ page }) => {
+    await mockApi(page, { 'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0, aiConfigured: true, todayCards: ['load'] }) });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Carga', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Tu carga de entrenamiento' }).getByText('En zona')).toBeVisible();
+  });
+});
+

@@ -15,14 +15,14 @@ const goals = [
 
 export const today = {
   date: TODAY, isSunday: false, sync: { lastAt: new Date().toISOString(), hasToday: true },
-  widgets: { sleepScore: 74, sleepHours: 6.5, bodyBattery: 70, restingHr: 52, restingHrBaseline: 51, hrv: 60, hrvWeekly: 58, hrvRange: [50, 70], vdot: 40.2, loadRatio: 1.1 },
+  widgets: { sleepScore: 74, sleepHours: 6.5, bodyBattery: 70, restingHr: 52, restingHrBaseline: 51, hrv: 60, hrvWeekly: 58, hrvRange: [50, 70], vdot: 40.2, loadRatio: 1.1, steps: 8400 },
   run: session, gym: { name: 'Push', done: false }, bestHour: { time: '20:00', tempC: 21 },
   calories: { burned: 1500, goal: 2400, suggestWalk: true }, goals, weeklySummary: null,
   // Two weeks: HRV climbs 52 → 65 inside 50–70, resting HR dips to 48 on day 10.
   history: Array.from({ length: 14 }, (_, i) => ({
     date: new Date(Date.UTC(2030, 2, 6 - 13 + i)).toISOString().slice(0, 10),
     sleepScore: 70 + (i % 5) * 4, sleepHours: 6.5 + (i % 3) * 0.4, bedtime: ['00:40', '23:50', '01:30'][i % 3]!,
-    hrv: 52 + i, hrvLow: 50, hrvHigh: 70, restingHr: i === 10 ? 48 : 52, batteryHigh: i === 13 ? 70 : 70 + (i % 4) * 5, batteryLow: 15 + (i % 3) * 5, batteryCharged: 55 + i,
+    hrv: 52 + i, hrvLow: 50, hrvHigh: 70, restingHr: i === 10 ? 48 : 52, batteryHigh: i === 13 ? 70 : 70 + (i % 4) * 5, batteryLow: 15 + (i % 3) * 5, batteryCharged: 55 + i, steps: 6000 + i * 200,
   })),
 };
 
@@ -63,7 +63,8 @@ export async function mockApi(page: Page, overrides: Record<string, Handler> = {
     'GET /today': () => today,
     'GET /calendar': () => calendar,
     'GET /goals': () => goals,
-    'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0.42, aiConfigured: true }),
+    'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0.42, aiConfigured: true, todayCards: null }),
+    'PUT /settings/today-cards': () => ({ ok: true }),
     'GET /memory': () => [],
     'GET /sleep': () => sleep,
     'GET /progress': () => progress,
