@@ -66,17 +66,15 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
 
   const rest = heights ? heights[detent] : null;
 
-  function onGrabDown(e: PointerEvent) {
-    if (rest === null) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { startY: e.clientY, startAt: performance.now(), startHeight: rest };
+  function startDrag(y: number) {
+    if (rest !== null) drag.current = { startY: y, startAt: performance.now(), startHeight: rest };
   }
-  function onGrabMove(e: PointerEvent) {
-    if (drag.current) setLive(drag.current.startHeight - (e.clientY - drag.current.startY));
+  function moveDrag(y: number) {
+    if (drag.current) setLive(drag.current.startHeight - (y - drag.current.startY));
   }
-  function onGrabUp(e: PointerEvent) {
+  function endDrag(y: number) {
     if (!drag.current || !heights) return;
-    const dy = e.clientY - drag.current.startY;
+    const dy = y - drag.current.startY;
     const speed = dy / Math.max(1, performance.now() - drag.current.startAt);
     const height = drag.current.startHeight - dy;
     drag.current = null;
@@ -88,6 +86,12 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
     if (speed > FLICK) return setDetent('medium');
     setDetent(canGrow && height > (heights.medium + heights.large) / 2 ? 'large' : 'medium');
   }
+
+  function onGrabDown(e: PointerEvent) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    startDrag(e.clientY);
+  }
+  useContentPullDown(body, { startDrag, moveDrag, endDrag });
 
   // Scrolling the content up at half height grows the sheet, as on iOS.
   function onBodyScroll() {
@@ -105,7 +109,7 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
     <div className={leaving ? 'shade on leaving' : 'shade on'} onClick={requestClose}>
       <div ref={panel} className={leaving ? 'sheet leaving' : 'sheet'} role="dialog" aria-modal="true" aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()} style={leaving && rest !== null ? { height: rest } : style}>
-        <div ref={head} className="sheet-head" data-testid="sheet-grab" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabUp}>
+        <div ref={head} className="sheet-head" data-testid="sheet-grab" onPointerDown={onGrabDown} onPointerMove={(e) => moveDrag(e.clientY)} onPointerUp={(e) => endDrag(e.clientY)} onPointerCancel={(e) => endDrag(e.clientY)}>
           <div className="grab" aria-hidden="true" />
           <h2 id={titleId}>{title}</h2>
         </div>
@@ -117,6 +121,54 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
       </div>
     </div>
   );
+}
+
+type DragHandlers = { startDrag: (y: number) => void; moveDrag: (y: number) => void; endDrag: (y: number) => void };
+
+/**
+ * Pulling the content down while it is scrolled to the top drags the sheet, as on iOS.
+ * Touch events, not pointer events: only a non-passive touchmove can stop iOS from bouncing the page instead.
+ */
+function useContentPullDown(body: RefObject<HTMLDivElement | null>, handlers: DragHandlers) {
+  const latest = useRef(handlers);
+  useEffect(() => {
+    latest.current = handlers;
+  });
+  useEffect(() => {
+    const el = body.current;
+    if (!el) return;
+    let startY = 0;
+    let lastY = 0;
+    let dragging = false;
+    const onStart = (e: TouchEvent) => {
+      startY = lastY = e.touches[0]!.clientY;
+      dragging = false;
+    };
+    const onMove = (e: TouchEvent) => {
+      lastY = e.touches[0]!.clientY;
+      if (!dragging && lastY > startY && el.scrollTop <= 0) {
+        dragging = true;
+        latest.current.startDrag(startY);
+      }
+      if (!dragging) return;
+      e.preventDefault();
+      latest.current.moveDrag(lastY);
+    };
+    const onEnd = () => {
+      if (dragging) latest.current.endDrag(lastY);
+      dragging = false;
+    };
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+    };
+  }, [body]);
 }
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select, [tabindex]:not([tabindex="-1"])';
