@@ -176,9 +176,11 @@ table.paces td{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
 .load-ticks span:first-child{transform:none}
 .load-ticks span:last-child{transform:translateX(-100%)}
 
-/* Seasonal accent (southern hemisphere), set on <html data-season> at load. Data colors never change. */
-html[data-season=summer]{--accent:#ff7a4d;--accent-rgb:255,122,77;--accent-ink:#ff9b73;--accent-on:#1c0a03;--glow-1:#c2410c;--glow-2:#be185d;--glow-3:#b45309}
-html[data-season=autumn]{--accent:#e6ad48;--accent-rgb:230,173,72;--accent-ink:#f0c26b;--accent-on:#1a1103;--glow-1:#9a4a0b;--glow-2:#7c2d12;--glow-3:#4d5b1a}
-html[data-season=winter]{--accent:#6aa8ff;--accent-rgb:106,168,255;--accent-ink:#8dbcff;--accent-on:#04101f;--glow-1:#1e40af;--glow-2:#312e81;--glow-3:#155e75}
-html[data-season=spring]{--accent:#a68cff;--accent-rgb:166,140,255;--accent-ink:#bba6ff;--accent-on:#110a24;--glow-1:#6d28d9;--glow-2:#be185d;--glow-3:#0f766e}
-.today .top h1::after{content:"";display:block;width:30px;height:3px;margin-top:7px;border-radius:2px;background:linear-gradient(90deg,var(--accent),rgba(var(--accent-rgb),0))}
+/* Seasonal accent (southern hemisphere), set on <html data-season> at load: summer sun, autumn leaves, winter ice,
+   spring sprouts. Color only in lines, icons and text, on a plain black background. Data colors never change. */
+html[data-season=summer]{--accent:#ffc74a;--accent-rgb:255,199,74;--accent-ink:#ffc74a}
+html[data-season=autumn]{--accent:#f8935a;--accent-rgb:248,147,90;--accent-ink:#f8935a}
+html[data-season=winter]{--accent:#a6dcff;--accent-rgb:166,220,255;--accent-ink:#a6dcff}
+html[data-season=spring]{--accent:#a3e06a;--accent-rgb:163,224,106;--accent-ink:#a3e06a}
+html[data-season] :is(.btn.pri,.cbtn.pri,.bub.me){background:rgba(var(--accent-rgb),.14);color:var(--accent-ink);border:1px solid rgba(var(--accent-rgb),.45);box-shadow:none}
+html[data-season] .glow{display:none}

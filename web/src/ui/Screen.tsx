@@ -2,15 +2,15 @@ import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Icon } from './Icon';
 
-type Props = { title: string; kicker?: string; back?: string; action?: ReactNode; className?: string; children?: ReactNode };
+type Props = { title: string; kicker?: string; back?: string; action?: ReactNode; children?: ReactNode };
 
 /** `back` is the parent screen: used when there is nothing to go back to, like after a deep link. */
-export function Screen({ title, kicker, back, action, className, children }: Props) {
+export function Screen({ title, kicker, back, action, children }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const goBack = () => (location.key === 'default' ? navigate(back!, { replace: true }) : navigate(-1));
   return (
-    <section className={className}>
+    <section>
       {back && (
         <button type="button" className="back" onClick={goBack}>
           <Icon name="chev" /> Atrás
