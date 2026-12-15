@@ -8,7 +8,7 @@ export function Ring({ value, max, color, size = 64, label }: { value: number; m
   return (
     <svg viewBox="0 0 84 84" style={{ width: size }} role="img" aria-label={label}>
       <circle cx="42" cy="42" r={r} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="8" />
-      <circle cx="42" cy="42" r={r} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${filled} ${circumference}`} transform="rotate(-90 42 42)" />
+      <circle className="fill" cx="42" cy="42" r={r} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${filled} ${circumference}`} transform="rotate(-90 42 42)" />
       {label && <text x="42" y="49" textAnchor="middle" fontSize="22" fontWeight="800" fill="#fff">{label}</text>}
     </svg>
   );
@@ -26,7 +26,7 @@ export function Gauge({ value, min, max, marks = [], text }: { value: number; mi
         <linearGradient id={id} x1="0" x2="1"><stop offset="0" stopColor="#0a84ff" /><stop offset="1" stopColor="#64d2ff" /></linearGradient>
       </defs>
       <path d="M40 150 A110 110 0 0 1 260 150" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="18" strokeLinecap="round" />
-      <path d={`M40 150 A110 110 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}`} fill="none" stroke={`url(#${id})`} strokeWidth="18" strokeLinecap="round" />
+      <path className="draw" pathLength={100} d={`M40 150 A110 110 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}`} fill="none" stroke={`url(#${id})`} strokeWidth="18" strokeLinecap="round" />
       {marks.map((m) => {
         const [x1, y1] = point(m.value, 92);
         const [x2, y2] = point(m.value, 128);
@@ -94,7 +94,7 @@ export function Bars({ values, labels, color, unit = '' }: { values: number[]; l
         const h = (v / max) * 90;
         return (
           <g key={i}>
-            <rect x={i * w + 3} y={100 - h} width={w - 6} height={Math.max(h, 1)} rx="3" fill={color} opacity={i === values.length - 1 ? 1 : 0.55} />
+            <rect className="grow" style={{ animationDelay: `${i * 30}ms` }} x={i * w + 3} y={100 - h} width={w - 6} height={Math.max(h, 1)} rx="3" fill={color} opacity={i === values.length - 1 ? 1 : 0.55} />
             <text x={i * w + w / 2} y="116" textAnchor="middle" fontSize="9" fill="rgba(235,235,245,.45)">{labels[i]}</text>
           </g>
         );
@@ -116,11 +116,63 @@ export function Line({ values, labels, color, invert = false, format }: { values
   const pts = values.map((v, i) => [10 + i * step, y(v)] as const);
   return (
     <svg viewBox="0 0 300 110" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={values.map((v, i) => `${labels[i]}: ${format(v)}`).join(', ')}>
-      <polyline points={pts.map(([x, yy]) => `${x},${yy}`).join(' ')} fill="none" stroke={color} strokeWidth="2.5" />
+      <polyline className="draw" pathLength={100} points={pts.map(([x, yy]) => `${x},${yy}`).join(' ')} fill="none" stroke={color} strokeWidth="2.5" />
       {pts.map(([x, yy], i) => <circle key={i} cx={x} cy={yy} r="3" fill={color} />)}
       <text x={pts.at(-1)![0]} y={pts.at(-1)![1] - 8} textAnchor="end" fontSize="11" fontWeight="700" fill="#fff">{format(values.at(-1)!)}</text>
       <text x="10" y="104" fontSize="9" fill="rgba(235,235,245,.45)">{labels[0]}</text>
       <text x="290" y="104" fontSize="9" fill="rgba(235,235,245,.45)" textAnchor="end">{labels.at(-1)}</text>
+    </svg>
+  );
+}
+
+const AXIS = 'rgba(235,235,245,.45)';
+
+/** Two-week line with gaps for missing days, an optional per-day band (HRV range) and a dashed baseline. */
+export function TrendLine({ values, labels, color, label, format, band, baseline }: {
+  values: (number | null)[]; labels: string[]; color: string; label: string; format: (v: number) => string;
+  band?: { low: number | null; high: number | null }[]; baseline?: number | null;
+}) {
+  const present = values.filter((v): v is number => v !== null);
+  if (present.length < 2) return null;
+  const bandValues = (band ?? []).flatMap((b) => [b.low, b.high]).filter((v): v is number => v !== null);
+  const min = Math.min(...present, ...bandValues, baseline ?? Infinity);
+  const max = Math.max(...present, ...bandValues, baseline ?? -Infinity);
+  const x = (i: number) => 12 + (i * 276) / (values.length - 1);
+  const y = (v: number) => (max === min ? 50 : 88 - ((v - min) / (max - min)) * 72);
+  const segments: string[][] = [[]];
+  values.forEach((v, i) => (v === null ? segments.push([]) : segments.at(-1)!.push(`${x(i)},${y(v)}`)));
+  const bandPoints = band && band.every((b) => b.low !== null && b.high !== null)
+    ? [...band.map((b, i) => `${x(i)},${y(b.high!)}`), ...band.map((b, i) => `${x(i)},${y(b.low!)}`).reverse()].join(' ')
+    : null;
+  const lastIndex = values.findLastIndex((v) => v !== null);
+  const summary = `${label}: de ${format(present[0]!)} a ${format(present.at(-1)!)}, mínimo ${format(Math.min(...present))}, máximo ${format(Math.max(...present))}`;
+  return (
+    <svg viewBox="0 0 300 116" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={summary}>
+      {bandPoints && <polygon points={bandPoints} fill={color} opacity=".14" />}
+      {baseline !== undefined && baseline !== null && <line x1="12" x2="288" y1={y(baseline)} y2={y(baseline)} stroke="rgba(255,255,255,.28)" strokeDasharray="3 4" />}
+      {segments.filter((s) => s.length > 1).map((s, i) => <polyline key={i} className="draw" pathLength={100} points={s.join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" />)}
+      {values.map((v, i) => v !== null && <circle key={i} className="pop" style={{ animationDelay: `${i * 25}ms` }} cx={x(i)} cy={y(v)} r={i === lastIndex ? 4.5 : 2.5} fill={i === lastIndex ? '#fff' : color} stroke={color} strokeWidth={i === lastIndex ? 2.5 : 0} />)}
+      <text x={x(lastIndex)} y={y(values[lastIndex]!) - 10} textAnchor="end" fontSize="11" fontWeight="700" fill="#fff" className="num">{format(values[lastIndex]!)}</text>
+      <text x="12" y="112" fontSize="9" fill={AXIS}>{labels[0]}</text>
+      <text x="288" y="112" fontSize="9" fill={AXIS} textAnchor="end">hoy</text>
+    </svg>
+  );
+}
+
+/** One floating bar per day, from the day's low to its high (Body Battery). */
+export function RangeBars({ lows, highs, labels, color, label }: { lows: (number | null)[]; highs: (number | null)[]; labels: string[]; color: string; label: string }) {
+  const w = 276 / highs.length;
+  const y = (v: number) => 92 - (v / 100) * 84;
+  return (
+    <svg viewBox="0 0 300 112" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={`${label}: ${highs.map((h, i) => `${labels[i]} ${lows[i] ?? '—'} a ${h ?? '—'}`).join(', ')}`}>
+      {[25, 50, 75].map((g) => <line key={g} x1="12" x2="288" y1={y(g)} y2={y(g)} stroke="rgba(255,255,255,.07)" />)}
+      {highs.map((h, i) => {
+        const lo = lows[i] ?? 0;
+        if (h === null) return null;
+        return <rect key={i} className="grow" style={{ animationDelay: `${i * 25}ms` }} x={12 + i * w + 2} y={y(h)} width={w - 4} height={Math.max(y(lo) - y(h), 2)} rx="3" fill={color} opacity={i === highs.length - 1 ? 1 : 0.5} />;
+      })}
+      <text x="12" y="108" fontSize="9" fill={AXIS}>{labels[0]}</text>
+      <text x="288" y="108" fontSize="9" fill={AXIS} textAnchor="end">hoy</text>
     </svg>
   );
 }

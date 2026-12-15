@@ -1,29 +1,59 @@
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Icon } from './Icon';
 
+// Two resting heights, like iOS sheets: half the screen, and almost all of it.
+const MEDIUM = 0.55;
+const LARGE = 0.92;
 const CLOSE_DISTANCE = 90;
-const CLOSE_SPEED = 0.6; // px per ms: a quick flick closes even when short
+const FLICK = 0.5; // px per ms: a quick flick decides even when the drag is short
+const TAP = 6;
+const RUBBER = 0.2; // past the top it resists instead of stopping dead
 const EXIT_MS = 180;
 
 type Props = { open: boolean; title: string; onClose: () => void; children: ReactNode };
+type Detent = 'medium' | 'large';
 
-/** Bottom sheet (Apple HIG): slides up; closes with its button, Escape, the shade or a drag down. */
+/** Bottom sheet (Apple HIG): opens at half height, drag up to grow, drag down to shrink or close. */
 export function Sheet({ open, title, onClose, children }: Props) {
   if (!open) return null;
   // Portal: inside <main> the sheet would sit under the tab bar's stacking context.
   return createPortal(<SheetPanel title={title} onClose={onClose}>{children}</SheetPanel>, document.body);
 }
 
+/** Height of each detent in px, never taller than the content needs. */
+function useDetentHeights(head: RefObject<HTMLDivElement | null>, body: RefObject<HTMLDivElement | null>) {
+  const [heights, setHeights] = useState<Record<Detent, number> | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!head.current || !body.current) return;
+      const natural = head.current.offsetHeight + body.current.scrollHeight + 28;
+      setHeights({ medium: Math.min(natural, innerHeight * MEDIUM), large: Math.min(natural, innerHeight * LARGE) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (body.current?.firstElementChild) observer.observe(body.current.firstElementChild);
+    addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      removeEventListener('resize', measure);
+    };
+  }, [head, body]);
+  return heights;
+}
+
 function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const drag = useRef<{ startY: number; startAt: number } | null>(null);
+  const drag = useRef<{ startY: number; startAt: number; startHeight: number } | null>(null);
+  const heights = useDetentHeights(head, body);
+  const [detent, setDetent] = useState<Detent>('medium');
+  const [live, setLive] = useState<number | null>(null); // height under the finger while dragging
   const [leaving, setLeaving] = useState(false);
-  const [offset, setOffset] = useState(0);
-  const [dragging, setDragging] = useState(false);
 
   function requestClose() {
     if (leaving) return;
@@ -34,41 +64,52 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
   useFocusTrap(panel, closeButton, requestClose);
   useBodyScrollLock();
 
+  const rest = heights ? heights[detent] : null;
+
   function onGrabDown(e: PointerEvent) {
+    if (rest === null) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { startY: e.clientY, startAt: performance.now() };
-    setDragging(true);
+    drag.current = { startY: e.clientY, startAt: performance.now(), startHeight: rest };
   }
   function onGrabMove(e: PointerEvent) {
-    if (drag.current) setOffset(Math.max(0, e.clientY - drag.current.startY));
+    if (drag.current) setLive(drag.current.startHeight - (e.clientY - drag.current.startY));
   }
   function onGrabUp(e: PointerEvent) {
-    if (!drag.current) return;
-    const dy = Math.max(0, e.clientY - drag.current.startY);
+    if (!drag.current || !heights) return;
+    const dy = e.clientY - drag.current.startY;
     const speed = dy / Math.max(1, performance.now() - drag.current.startAt);
+    const height = drag.current.startHeight - dy;
     drag.current = null;
-    setDragging(false);
-    if (dy > CLOSE_DISTANCE || speed > CLOSE_SPEED) requestClose();
-    else setOffset(0);
+    setLive(null);
+    const canGrow = heights.large > heights.medium + 4;
+    if (height < heights.medium - CLOSE_DISTANCE || (speed > FLICK && height <= heights.medium + 4)) return requestClose();
+    if (Math.abs(dy) < TAP) return setDetent(canGrow && detent === 'medium' ? 'large' : 'medium'); // tap on the handle
+    if (speed < -FLICK && canGrow) return setDetent('large');
+    if (speed > FLICK) return setDetent('medium');
+    setDetent(canGrow && height > (heights.medium + heights.large) / 2 ? 'large' : 'medium');
   }
 
-  const moved = offset > 0 && !leaving;
+  // Scrolling the content up at half height grows the sheet, as on iOS.
+  function onBodyScroll() {
+    if (detent === 'medium' && (body.current?.scrollTop ?? 0) > 8 && heights && heights.large > heights.medium + 4) setDetent('large');
+  }
+
+  const style = (() => {
+    if (rest === null || leaving || !heights) return undefined;
+    if (live === null) return { height: rest };
+    const height = live > heights.large ? heights.large + (live - heights.large) * RUBBER : Math.max(live, heights.medium);
+    return { height, transform: `translateY(${Math.max(0, heights.medium - live)}px)`, transition: 'none' };
+  })();
+
   return (
     <div className={leaving ? 'shade on leaving' : 'shade on'} onClick={requestClose}>
-      <div
-        ref={panel}
-        className={leaving ? 'sheet leaving' : 'sheet'}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onClick={(e) => e.stopPropagation()}
-        style={moved ? { transform: `translateY(${offset}px)`, transition: dragging ? 'none' : undefined } : undefined}
-      >
-        <div className="sheet-head" data-testid="sheet-grab" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabUp}>
+      <div ref={panel} className={leaving ? 'sheet leaving' : 'sheet'} role="dialog" aria-modal="true" aria-labelledby={titleId}
+        onClick={(e) => e.stopPropagation()} style={leaving && rest !== null ? { height: rest } : style}>
+        <div ref={head} className="sheet-head" data-testid="sheet-grab" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} onPointerCancel={onGrabUp}>
           <div className="grab" aria-hidden="true" />
           <h2 id={titleId}>{title}</h2>
         </div>
-        <div className="sheet-body">{children}</div>
+        <div ref={body} className="sheet-body" onScroll={onBodyScroll}><div>{children}</div></div>
         {/* Last in reading order, first on screen: the content is what you came for. */}
         <button ref={closeButton} type="button" className="chip icon sheet-close" aria-label="Cerrar" onClick={requestClose}>
           <Icon name="close" small />
