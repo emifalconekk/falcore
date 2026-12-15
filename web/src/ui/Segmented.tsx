@@ -7,6 +7,8 @@ type Props<T> = { options: Option<T>[]; value: T; onChange: (value: T) => void; 
 export function Segmented<T extends string | number>({ options, value, onChange, label, kind = 'tab', style }: Props<T>) {
   return (
     <div className="seg" role={kind === 'tab' ? 'tablist' : 'radiogroup'} aria-label={label} style={style}>
+      {/* One pill that slides to the chosen option, so the change reads as movement. */}
+      <span className="seg-pill" aria-hidden="true" style={{ width: `calc(${100 / options.length}% - 6px)`, left: `calc(${(100 * Math.max(0, options.findIndex((o) => o.value === value))) / options.length}% + 3px)` }} />
       {options.map((o) => {
         const on = o.value === value;
         return (
