@@ -66,7 +66,7 @@ export function Today() {
 
   if (!data) {
     return (
-      <Screen title="Hoy" action={actions}>
+      <Screen title="Hoy" className="today" action={actions}>
         <Pending error={error} onRetry={reload} />
       </Screen>
     );
@@ -78,7 +78,7 @@ export function Today() {
     closeDetail();
   }
   return (
-    <Screen title="Hoy" kicker={editing ? 'Arrastrá para ordenar' : longDate(data.date)} action={actions}>
+    <Screen title="Hoy" className="today" kicker={editing ? 'Arrastrá para ordenar' : longDate(data.date)} action={actions}>
       {!editing && !data.sync.hasToday && <div className="card mut">Todavía no llegaron los datos de hoy de Garmin.</div>}
       {!editing && data.weeklySummary && (
         <button type="button" className="card focus tap"
