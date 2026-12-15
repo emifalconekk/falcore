@@ -1,5 +1,6 @@
 // Small SVG charts in the mocks' style. Each one only draws; numbers come from the API.
 import { useId } from 'react';
+import { num } from '../lib/format';
 
 export function Ring({ value, max, color, size = 64, label }: { value: number; max: number; color: string; size?: number; label?: string }) {
   const r = 36;
@@ -85,11 +86,13 @@ export function StageBar({ deep, light, rem, awake }: { deep: number; light: num
 }
 
 /** Vertical bars, one per item, with an optional highlighted last bar. */
-export function Bars({ values, labels, color, unit = '' }: { values: number[]; labels: string[]; color: string; unit?: string }) {
-  const max = Math.max(...values, 1);
+export function Bars({ values, labels, color, unit = '', label, target }: { values: number[]; labels: string[]; color: string; unit?: string; label?: string; target?: number | null }) {
+  const max = Math.max(...values, target ?? 0, 1);
   const w = 300 / values.length;
+  const points = values.map((v, i) => `${labels[i]}: ${Math.round(v)}${unit}`).join(', ');
   return (
-    <svg viewBox="0 0 300 120" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={values.map((v, i) => `${labels[i]}: ${Math.round(v)}${unit}`).join(', ')}>
+    <svg viewBox="0 0 300 120" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={label ? `${label}. ${points}` : points}>
+      {target !== undefined && target !== null && <line x1="0" x2="300" y1={100 - (target / max) * 90} y2={100 - (target / max) * 90} stroke="rgba(255,255,255,.4)" strokeDasharray="3 4" />}
       {values.map((v, i) => {
         const h = (v / max) * 90;
         return (
@@ -128,15 +131,16 @@ export function Line({ values, labels, color, invert = false, format }: { values
 const AXIS = 'rgba(235,235,245,.45)';
 
 /** Two-week line with gaps for missing days, an optional per-day band (HRV range) and a dashed baseline. */
-export function TrendLine({ values, labels, color, label, format, band, baseline }: {
+export function TrendLine({ values, labels, color, label, format, band, baseline, second }: {
   values: (number | null)[]; labels: string[]; color: string; label: string; format: (v: number) => string;
-  band?: { low: number | null; high: number | null }[]; baseline?: number | null;
+  band?: { low: number | null; high: number | null }[]; baseline?: number | null; second?: (number | null)[];
 }) {
   const present = values.filter((v): v is number => v !== null);
   if (present.length < 2) return null;
   const bandValues = (band ?? []).flatMap((b) => [b.low, b.high]).filter((v): v is number => v !== null);
-  const min = Math.min(...present, ...bandValues, baseline ?? Infinity);
-  const max = Math.max(...present, ...bandValues, baseline ?? -Infinity);
+  const secondValues = (second ?? []).filter((v): v is number => v !== null);
+  const min = Math.min(...present, ...bandValues, ...secondValues, baseline ?? Infinity);
+  const max = Math.max(...present, ...bandValues, ...secondValues, baseline ?? -Infinity);
   const x = (i: number) => 12 + (i * 276) / (values.length - 1);
   const y = (v: number) => (max === min ? 50 : 88 - ((v - min) / (max - min)) * 72);
   const segments: string[][] = [[]];
@@ -150,6 +154,7 @@ export function TrendLine({ values, labels, color, label, format, band, baseline
     <svg viewBox="0 0 300 116" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={summary}>
       {bandPoints && <polygon points={bandPoints} fill={color} opacity=".14" />}
       {baseline !== undefined && baseline !== null && <line x1="12" x2="288" y1={y(baseline)} y2={y(baseline)} stroke="rgba(255,255,255,.28)" strokeDasharray="3 4" />}
+      {second && <polyline className="draw" pathLength={100} points={second.flatMap((v, i) => (v === null ? [] : [`${x(i)},${y(v)}`])).join(' ')} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1.5" strokeDasharray="4 4" />}
       {segments.filter((s) => s.length > 1).map((s, i) => <polyline key={i} className="draw" pathLength={100} points={s.join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" />)}
       {values.map((v, i) => v !== null && <circle key={i} className="pop" style={{ animationDelay: `${i * 25}ms` }} cx={x(i)} cy={y(v)} r={i === lastIndex ? 4.5 : 2.5} fill={i === lastIndex ? '#fff' : color} stroke={color} strokeWidth={i === lastIndex ? 2.5 : 0} />)}
       <text x={x(lastIndex)} y={y(values[lastIndex]!) - 10} textAnchor="end" fontSize="11" fontWeight="700" fill="#fff" className="num">{format(values[lastIndex]!)}</text>
@@ -173,6 +178,62 @@ export function RangeBars({ lows, highs, labels, color, label }: { lows: (number
       })}
       <text x="12" y="108" fontSize="9" fill={AXIS}>{labels[0]}</text>
       <text x="288" y="108" fontSize="9" fill={AXIS} textAnchor="end">hoy</text>
+    </svg>
+  );
+}
+
+type Stages = { deep: number | null; light: number | null; rem: number | null; awake: number | null };
+
+/** One stacked bar per night: deep, light, REM and awake hours. */
+export function StageBars({ nights, labels, label }: { nights: Stages[]; labels: string[]; label: string }) {
+  const total = (n: Stages) => (n.deep ?? 0) + (n.light ?? 0) + (n.rem ?? 0) + (n.awake ?? 0);
+  const max = Math.max(...nights.map(total), 1);
+  const w = 276 / nights.length;
+  const parts: [keyof Stages, string][] = [['deep', 'var(--deep)'], ['light', 'var(--light)'], ['rem', 'var(--rem)'], ['awake', 'var(--awake)']];
+  return (
+    <svg viewBox="0 0 300 120" style={{ width: '100%', marginTop: 8 }} role="img"
+      aria-label={`${label}. ${nights.map((n, i) => `${labels[i]}: profundo ${num(n.deep ?? 0, 1)} h, REM ${num(n.rem ?? 0, 1)} h`).join(', ')}`}>
+      {nights.map((n, i) => {
+        let y = 100;
+        return (
+          <g key={i} className="grow" style={{ animationDelay: `${i * 25}ms` }}>
+            {parts.map(([k, color]) => {
+              const h = ((n[k] ?? 0) / max) * 92;
+              y -= h;
+              return h > 0 && <rect key={k} x={12 + i * w + 2} y={y} width={w - 4} height={h} fill={color} />;
+            })}
+          </g>
+        );
+      })}
+      <text x="12" y="116" fontSize="9" fill={AXIS}>{labels[0]}</text>
+      <text x="288" y="116" fontSize="9" fill={AXIS} textAnchor="end">anoche</text>
+    </svg>
+  );
+}
+
+// Sleep windows are drawn on a 21:00 → 11:00 axis.
+const AXIS_START = 21 * 60;
+const AXIS_SPAN = 14 * 60;
+const onAxis = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number) as [number, number];
+  return (((h * 60 + m - AXIS_START) % 1440) + 1440) % 1440;
+};
+
+/** One horizontal bar per night, from falling asleep to waking up, with the planned times dashed. */
+export function SleepWindows({ nights, labels, label, planBed, planWake }: {
+  nights: { bed: string | null; wake: string | null }[]; labels: string[]; label: string; planBed?: string; planWake?: string;
+}) {
+  const row = 8;
+  const height = nights.length * row + 26;
+  const x = (hhmm: string) => 40 + (Math.min(onAxis(hhmm), AXIS_SPAN) / AXIS_SPAN) * 250;
+  return (
+    <svg viewBox={`0 0 300 ${height}`} style={{ width: '100%', marginTop: 8 }} role="img"
+      aria-label={`${label}. ${nights.map((n, i) => `${labels[i]}: ${n.bed ?? '—'} a ${n.wake ?? '—'}`).join(', ')}`}>
+      {[planBed, planWake].map((t) => t && <line key={t} x1={x(t)} x2={x(t)} y1="0" y2={height - 18} stroke="rgba(255,255,255,.4)" strokeDasharray="3 3" />)}
+      {nights.map((n, i) => n.bed && n.wake && (
+        <rect key={i} className="grow-x" style={{ animationDelay: `${i * 25}ms` }} x={x(n.bed)} y={i * row + 2} width={Math.max(x(n.wake) - x(n.bed), 2)} height={row - 3} rx="2.5" fill="#b26bff" opacity={i === nights.length - 1 ? 1 : 0.55} />
+      ))}
+      {['22:00', '01:00', '04:00', '07:00', '10:00'].map((t) => <text key={t} x={x(t)} y={height - 4} fontSize="9" fill={AXIS} textAnchor="middle">{t}</text>)}
     </svg>
   );
 }
