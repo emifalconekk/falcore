@@ -39,6 +39,7 @@ export type DayTrend = {
   batteryHigh: number | null;
   batteryLow: number | null;
   batteryCharged: number | null;
+  steps: number | null;
 };
 
 export type TodayView = {
@@ -56,6 +57,7 @@ export type TodayView = {
     hrvRange: [number, number] | null;
     vdot: number | null;
     loadRatio: number | null;
+    steps: number | null;
   };
   run: SessionView | null;
   gym: { name: string; done: boolean } | null;
