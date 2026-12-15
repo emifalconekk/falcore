@@ -1,5 +1,5 @@
 /** The cards Today can show, in the order a new user sees them. */
-export const TODAY_CARDS = ['run', 'vdot', 'sueno', 'battery', 'hrv', 'fc', 'gym', 'calories', 'load', 'steps'] as const;
+export const TODAY_CARDS = ['run', 'vdot', 'sueno', 'battery', 'hrv', 'fc', 'gym', 'calories', 'week', 'lastRun', 'race', 'load', 'steps', 'weight'] as const;
 export type TodayCard = (typeof TODAY_CARDS)[number];
 
 /** Cards you get until you edit Today: the original layout. Load and steps are extra. */

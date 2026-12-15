@@ -15,3 +15,4 @@ export type * from './api';
 export { checkMove, type MoveCheck, type WeekRun } from './move';
 export * from './watch';
 export { DEFAULT_TODAY_CARDS, loadZone, TODAY_CARDS, validTodayCards, type TodayCard } from './today-cards';
+export { averageSplit, daysUntil, kgChange, weekTotals } from './today-insights';

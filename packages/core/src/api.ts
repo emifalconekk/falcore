@@ -40,6 +40,14 @@ export type DayTrend = {
   batteryLow: number | null;
   batteryCharged: number | null;
   steps: number | null;
+  deepHours: number | null;
+  remHours: number | null;
+  lightHours: number | null;
+  awakeHours: number | null;
+  wake: string | null;
+  calories: number | null;
+  caloriesActive: number | null;
+  hrvWeekly: number | null;
 };
 
 export type TodayView = {
@@ -66,6 +74,14 @@ export type TodayView = {
   goals: GoalView[];
   weeklySummary: { weekStart: string; threadId: string | null } | null;
   history: DayTrend[];
+  /** Monday to Sunday of this week. */
+  week: { date: string; kind: 'quality' | 'long' | 'easy' | 'test' | null; status: 'planned' | 'done' | 'missed' | null; km: number }[];
+  lastRun: {
+    id: string; date: string; name: string; km: number; durationSec: number; paceSecPerKm: number | null;
+    avgHr: number | null; load: number | null; aerobicTe: number | null; vdot: number | null;
+  } | null;
+  /** Last four months of weigh-ins, oldest first. */
+  weight: { date: string; kg: number }[];
 };
 
 export type NightView = {

@@ -21,3 +21,9 @@ describe('loadZone', () => {
     expect(loadZone(1.31)).toBe('high');
   });
 });
+
+describe('the optional cards', () => {
+  it('include the week, the last run, the next race and the weight', () => {
+    expect(validTodayCards(['week', 'lastRun', 'race', 'weight'])).toBe(true);
+  });
+});
