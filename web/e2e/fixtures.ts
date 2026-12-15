@@ -25,6 +25,28 @@ const calendar = Array.from({ length: 35 }, (_, i) => {
   return { date, run: date === TODAY ? session : null, gym: null, done: { runs: [], gym: false } };
 });
 
+export const sleep = {
+  lastNight: { date: TODAY, score: 74, hours: 6.5, stages: { deep: 1.2, light: 3.7, rem: 1.4, awake: 0.2 }, start: '00:40', end: '07:10', hrv: 60, restingHr: 52 },
+  week: [], averages: { score: 76, hours: 6.8, hrv: 58, bedtime: '00:35', wake: '07:20' },
+  schedule: { wake: '08:00', bedtime: '00:30', phoneDown: '00:00', reachedGoal: false },
+  streaks: { wake: 3, score: 1 }, hrvByScore: { good: null, poor: null },
+};
+
+export const progress = {
+  running: {
+    vdot: 40.2, vdotSeries: [{ date: '2030-02-20', vdot: 39.6 }, { date: TODAY, vdot: 40.2 }], load: [], predictions: [{ label: '5K', seconds: 1440 }],
+    paces: [], paceAt145: [], kmPerWeek: [{ weekStart: '2030-02-25', km: 18 }, { weekStart: '2030-03-04', km: 9 }], longRunCapKm: null,
+  },
+  gym: { streak: 2, perWeek: [], recent: [] },
+  goals,
+};
+
+/** Thirty runs, so the list scrolls; the twentieth has a chat. */
+export const activities = Array.from({ length: 30 }, (_, i) => ({
+  id: `a${i}`, date: new Date(Date.UTC(2030, 2, 5 - i)).toISOString().slice(0, 10), sport: 'run', surface: 'street', name: `Rodaje ${i + 1}`,
+  distanceKm: 8, durationMin: 48, paceSecPerKm: 360, avgHr: 140, load: 80, threadId: i === 19 ? 't9' : null,
+}));
+
 type Handler = (route: Route, body: unknown) => unknown;
 
 /** Serves the API from memory; `overrides` replace a "METHOD /path" answer. */
@@ -37,6 +59,10 @@ export async function mockApi(page: Page, overrides: Record<string, Handler> = {
     'GET /goals': () => goals,
     'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0.42, aiConfigured: true }),
     'GET /memory': () => [],
+    'GET /sleep': () => sleep,
+    'GET /progress': () => progress,
+    'GET /activities': () => activities,
+    'GET /threads/t9': () => ({ id: 't9', title: 'Rodaje 20', messages: [] }),
     'GET /threads': () => threads.map((t) => ({ id: t.id, title: t.title, kind: 'free', updatedAt: `${TODAY}T10:00:00Z`, preview: null })),
     'POST /threads': () => {
       threads.push({ id: 't1', title: 'Charla', messages: [] });
