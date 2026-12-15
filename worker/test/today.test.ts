@@ -16,7 +16,7 @@ beforeAll(async () => {
     const date = new Date(Date.UTC(2030, 1, 7 + i)).toISOString().slice(0, 10);
     return day(date, { calories_total: 2600, resting_hr: 50 });
   });
-  await seedDays(db, [...history, day(THURSDAY, { sleep_score: 82, sleep_seconds: 7 * 3600, body_battery_high: 88, resting_hr: 48, hrv_last_night: 70, hrv_weekly: 68, hrv_balanced_low: 60, hrv_balanced_high: 80, calories_total: 2300 })]);
+  await seedDays(db, [...history, day(THURSDAY, { sleep_score: 82, sleep_seconds: 7 * 3600, body_battery_high: 88, resting_hr: 48, hrv_last_night: 70, hrv_weekly: 68, hrv_balanced_low: 60, hrv_balanced_high: 80, calories_total: 2300, steps: 8400 })]);
   await seedActivities(db, [run('a1', '2030-03-01'), run('a2', '2030-03-05', { effective_vdot: 44 })]);
   await seedPlan(db, [
     { id: 'p1', date: THURSDAY, kind: 'easy', title: 'Suave 35\'', main: [{ kind: 'run', minutes: 35, hr: [125, 145] }] },
@@ -79,3 +79,12 @@ describe('buildToday history', () => {
     expect(view.history.at(-1)).toMatchObject({ date: THURSDAY, hrv: 70, hrvLow: 60, hrvHigh: 80, restingHr: 48, batteryHigh: 88, sleepScore: 82, sleepHours: 7 });
   });
 });
+
+describe('buildToday steps', () => {
+  it('sends today\'s steps and keeps them in the history', async () => {
+    const view = await buildToday(ctx.db, THURSDAY);
+    expect(view.widgets.steps).toBe(8400);
+    expect(view.history.at(-1)!.steps).toBe(8400);
+  });
+});
+

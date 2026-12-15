@@ -112,3 +112,16 @@ describe('screens', () => {
     expect(progress.running.kmPerWeek).toHaveLength(12);
   });
 });
+
+describe('Today cards', () => {
+  it('start empty (the app uses its default), save, and come back in order', async () => {
+    expect(((await (await call('/settings')).json()) as { todayCards: unknown }).todayCards).toBeNull();
+    expect((await call('/settings/today-cards', json({ cards: ['hrv', 'run', 'steps'] }, 'PUT'))).status).toBe(200);
+    expect(((await (await call('/settings')).json()) as { todayCards: unknown }).todayCards).toEqual(['hrv', 'run', 'steps']);
+  });
+
+  it.each([{ cards: ['run', 'run'] }, { cards: ['nope'] }, {}])('rejects %j', async (body) => {
+    expect((await call('/settings/today-cards', json(body, 'PUT'))).status).toBe(400);
+  });
+});
+

@@ -43,6 +43,7 @@ function widgets(day: DayRow | undefined, lastWeek: DayRow[], vdot: number | nul
     hrvRange: day?.hrv_balanced_low && day.hrv_balanced_high ? [day.hrv_balanced_low, day.hrv_balanced_high] : null,
     vdot,
     loadRatio,
+    steps: day?.steps ?? null,
   };
 }
 
@@ -61,6 +62,7 @@ function trend(d: DayRow): DayTrend {
     batteryHigh: d.body_battery_high,
     batteryLow: d.body_battery_low,
     batteryCharged: d.body_battery_charged,
+    steps: d.steps,
   };
 }
 
