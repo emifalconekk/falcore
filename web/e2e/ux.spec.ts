@@ -296,32 +296,170 @@ test.describe('every Today sheet leads to the coach', () => {
   }
 });
 
-test.describe('editing Today', () => {
-  async function edit(page: Page, puts: unknown[] = []) {
+test.describe('editing Today in place, like the iPhone home screen', () => {
+  async function editing(page: Page, puts: unknown[] = []) {
     await mockApi(page, { 'PUT /settings/today-cards': (_r, body) => { puts.push(body); return { ok: true }; } });
     await page.goto('/');
     await page.getByRole('button', { name: 'Editar Hoy' }).click();
-    return page.getByRole('dialog', { name: 'Editar Hoy' });
+    await expect(page.getByRole('button', { name: 'Listo' })).toBeVisible();
   }
+  const card = (page: Page, key: string) => page.locator(`[data-card="${key}"]`);
 
-  test('removes a card, adds another and saves the order', async ({ page }) => {
+  test('removes a card with its minus and leaves with Listo', async ({ page }) => {
     const puts: unknown[] = [];
-    const sheet = await edit(page, puts);
-    await sheet.getByRole('button', { name: 'Quitar HRV' }).click();
-    await sheet.getByRole('button', { name: 'Agregar Pasos' }).click();
-    await sheet.getByRole('button', { name: 'Cerrar' }).click();
-    await expect(page.getByRole('button', { name: 'HRV', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Pasos', exact: true })).toBeVisible();
-    await expect.poll(() => puts.at(-1)).toEqual({ cards: ['run', 'vdot', 'sueno', 'battery', 'fc', 'gym', 'calories', 'steps'] });
+    await editing(page, puts);
+    await page.getByRole('button', { name: 'Quitar HRV' }).click();
+    await expect(card(page, 'hrv')).toHaveCount(0);
+    await expect.poll(() => puts.at(-1)).toEqual({ cards: ['run', 'vdot', 'sueno', 'battery', 'fc', 'gym', 'calories'] });
+    await page.getByRole('button', { name: 'Listo' }).click();
+    await expect(page.getByRole('button', { name: 'Editar Hoy' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Quitar Sueño' })).toHaveCount(0);
   });
 
-  test('moves a card up', async ({ page }) => {
+  test('adds a card from the gallery', async ({ page }) => {
     const puts: unknown[] = [];
-    const sheet = await edit(page, puts);
-    await sheet.getByRole('button', { name: 'Subir Calorías' }).click();
+    await editing(page, puts);
+    await page.getByRole('button', { name: 'Agregar tarjeta' }).click();
+    const gallery = page.getByRole('dialog', { name: 'Agregar a Hoy' });
+    await expect(gallery.getByText('Lo que corriste y lo que falta de la semana')).toBeVisible();
+    await gallery.getByRole('button', { name: 'Agregar Semana' }).click();
+    await expect(gallery).toBeHidden();
+    await expect(card(page, 'week')).toBeVisible();
+    await expect.poll(() => (puts.at(-1) as { cards: string[] }).cards.at(-1)).toBe('week');
+  });
+
+  test('drags a card to a new place', async ({ page }) => {
+    const puts: unknown[] = [];
+    await editing(page, puts);
+    const from = (await card(page, 'calories').boundingBox())!;
+    const to = (await card(page, 'gym').boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+    await page.mouse.up();
     await expect.poll(() => puts.at(-1)).toEqual({ cards: ['run', 'vdot', 'sueno', 'battery', 'hrv', 'fc', 'calories', 'gym'] });
   });
 
+  test('a long press on a card starts editing, without opening it', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/');
+    await card(page, 'sueno').scrollIntoViewIfNeeded();
+    const box = (await card(page, 'sueno').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
+    await expect(page.getByRole('button', { name: 'Listo' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('while editing, a tap does not open the card', async ({ page }) => {
+    await editing(page);
+    await card(page, 'hrv').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('arrow keys move the focused card, for keyboards and screen readers', async ({ page }) => {
+    const puts: unknown[] = [];
+    await editing(page, puts);
+    await card(page, 'calories').focus();
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(() => puts.at(-1)).toEqual({ cards: ['run', 'vdot', 'sueno', 'battery', 'hrv', 'fc', 'calories', 'gym'] });
+    await expect(page.getByRole('status').filter({ hasText: 'Calorías, lugar 7 de 8' })).toBeAttached();
+  });
+
+  test('Escape and the back button leave editing', async ({ page }) => {
+    await editing(page);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Editar Hoy' })).toBeVisible();
+    await page.getByRole('button', { name: 'Editar Hoy' }).click();
+    await page.goBack();
+    await expect(page.getByRole('button', { name: 'Listo' })).toHaveCount(0);
+  });
+});
+
+test.describe('the optional cards and their sheets', () => {
+  const withCards = (cards: string[]) => ({ 'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0, aiConfigured: true, todayCards: cards }) });
+  async function open(page: Page, cards: string[], name: string, sheet: string, extra = {}) {
+    await mockApi(page, { ...withCards(cards), ...extra });
+    await page.goto('/');
+    await page.getByRole('button', { name, exact: true }).click();
+    return page.getByRole('dialog', { name: sheet });
+  }
+
+  test('Semana: runs done of planned and km', async ({ page }) => {
+    const sheet = await open(page, ['week'], 'Semana', 'Tu semana');
+    await expect(sheet.getByText('1 de 3')).toBeVisible();
+    await expect(sheet.getByText('13 km', { exact: true })).toBeVisible();
+    await expect(sheet.getByRole('img', { name: /Km por día/ })).toBeVisible();
+  });
+
+  test('Última corrida: pace, heart rate and effort', async ({ page }) => {
+    const sheet = await open(page, ['lastRun'], 'Última corrida', 'Rodaje suave');
+    await expect(sheet.getByText('6:00/km')).toBeVisible();
+    await expect(sheet.getByText('141 lpm')).toBeVisible();
+  });
+
+  test('Próxima carrera: days left and the VDOT gap', async ({ page }) => {
+    const sheet = await open(page, ['race'], 'Próxima carrera', '5K sub-22');
+    await expect(sheet.getByText('56 días')).toBeVisible();
+    await expect(sheet.getByText('faltan 4,4 de VDOT')).toBeVisible();
+  });
+
+  test('Peso: trend and the change in 30 days', async ({ page }) => {
+    const sheet = await open(page, ['weight'], 'Peso', 'Tu peso');
+    await expect(sheet.getByText('−1,7 kg')).toBeVisible();
+    await expect(sheet.getByRole('img', { name: /Peso de los últimos meses/ })).toBeVisible();
+  });
+
+  test('Calorías opens its own sheet with two weeks against the goal', async ({ page }) => {
+    const sheet = await open(page, ['calories'], 'Calorías quemadas', 'Calorías de hoy');
+    await expect(sheet.getByRole('img', { name: /Calorías de las últimas 2 semanas/ })).toBeVisible();
+  });
+});
+
+test.describe('the sheets go deeper when you pull them up', () => {
+  async function open(page: Page, card: string, sheet: string, extra = {}) {
+    await mockApi(page, extra);
+    await page.goto('/');
+    await page.getByRole('button', { name: card, exact: true }).click();
+    return page.getByRole('dialog', { name: sheet });
+  }
+
+  test('Sueño: stages night by night and how regular your schedule is', async ({ page }) => {
+    const sheet = await open(page, 'Sueño', 'Sueño de anoche');
+    await expect(sheet.getByRole('img', { name: /Fases de las últimas 2 semanas/ })).toBeVisible();
+    await expect(sheet.getByRole('img', { name: /Horarios de las últimas 2 semanas/ })).toBeVisible();
+  });
+
+  test('Body Battery: how much it charges after sleeping well', async ({ page }) => {
+    const sheet = await open(page, 'Body Battery', 'Body Battery de hoy');
+    await expect(sheet.getByText('Después de dormir bien')).toBeVisible();
+    await expect(sheet.getByText('+70', { exact: true })).toBeVisible();
+  });
+
+  test('HRV: your seven-day average next to each night', async ({ page }) => {
+    const sheet = await open(page, 'HRV', 'HRV de hoy');
+    await expect(sheet.getByText('Promedio de 7 días', { exact: true }).first()).toBeVisible();
+    await expect(sheet.getByText('Mejor noche')).toBeVisible();
+  });
+
+  test('VDOT: its trend and your training paces', async ({ page }) => {
+    const progress = {
+      running: {
+        vdot: 40.2, vdotSeries: [{ date: '2030-01-10', vdot: 38.9 }, { date: '2030-02-20', vdot: 39.6 }, { date: '2030-03-05', vdot: 40.2 }],
+        load: [], predictions: [], paceAt145: [], kmPerWeek: [], longRunCapKm: null,
+        paces: [{ label: 'Suave', street: '6:10–6:40', treadmill: '9,5 km/h', hr: '130–145' }],
+      },
+      gym: { streak: 0, perWeek: [], recent: [] }, goals: [],
+    };
+    const sheet = await open(page, 'VDOT', 'Tu VDOT hoy', { 'GET /progress': () => progress });
+    await expect(sheet.getByRole('img', { name: /VDOT de los últimos meses/ })).toBeVisible();
+    await expect(sheet.getByText('6:10–6:40')).toBeVisible();
+  });
+});
+
+test.describe('a saved layout', () => {
   test('keeps the layout after a reload', async ({ page }) => {
     await mockApi(page, { 'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0, aiConfigured: true, todayCards: ['load', 'hrv'] }) });
     await page.goto('/');

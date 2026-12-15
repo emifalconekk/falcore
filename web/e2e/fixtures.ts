@@ -19,10 +19,20 @@ export const today = {
   run: session, gym: { name: 'Push', done: false }, bestHour: { time: '20:00', tempC: 21 },
   calories: { burned: 1500, goal: 2400, suggestWalk: true }, goals, weeklySummary: null,
   // Two weeks: HRV climbs 52 → 65 inside 50–70, resting HR dips to 48 on day 10.
+  week: [
+    { date: '2030-03-04', kind: 'easy', status: 'done', km: 8 }, { date: '2030-03-05', kind: null, status: null, km: 0 },
+    { date: TODAY, kind: 'quality', status: 'planned', km: 0 }, { date: '2030-03-07', kind: null, status: null, km: 5 },
+    { date: '2030-03-08', kind: null, status: null, km: 0 }, { date: '2030-03-09', kind: 'long', status: 'planned', km: 0 },
+    { date: '2030-03-10', kind: null, status: null, km: 0 },
+  ],
+  lastRun: { id: 'a0', date: '2030-03-05', name: 'Rodaje suave', km: 8, durationSec: 2880, paceSecPerKm: 360, avgHr: 141, load: 80, aerobicTe: 3.1, vdot: 40.5 },
+  weight: [{ date: '2030-01-20', kg: 80 }, { date: '2030-02-03', kg: 79.2 }, { date: '2030-02-20', kg: 78.4 }, { date: '2030-03-05', kg: 77.5 }],
   history: Array.from({ length: 14 }, (_, i) => ({
     date: new Date(Date.UTC(2030, 2, 6 - 13 + i)).toISOString().slice(0, 10),
-    sleepScore: 70 + (i % 5) * 4, sleepHours: 6.5 + (i % 3) * 0.4, bedtime: ['00:40', '23:50', '01:30'][i % 3]!,
-    hrv: 52 + i, hrvLow: 50, hrvHigh: 70, restingHr: i === 10 ? 48 : 52, batteryHigh: i === 13 ? 70 : 70 + (i % 4) * 5, batteryLow: 15 + (i % 3) * 5, batteryCharged: 55 + i, steps: 6000 + i * 200,
+    sleepScore: i % 2 ? 66 : 84, sleepHours: 6.5 + (i % 3) * 0.4, bedtime: ['00:40', '23:50', '01:30'][i % 3]!,
+    hrv: 52 + i, hrvLow: 50, hrvHigh: 70, restingHr: i === 10 ? 48 : 52, batteryHigh: i === 13 ? 70 : 70 + (i % 4) * 5, batteryLow: 15 + (i % 3) * 5, batteryCharged: i === 13 ? 68 : i % 2 ? 50 : 70, steps: 6000 + i * 200,
+    // Even nights sleep well (score 84) and charge 70; odd ones score 66 and charge 50.
+    deepHours: 1.2, remHours: 1.6, lightHours: 3.7, awakeHours: 0.3, wake: '07:30', calories: 2200 + (i % 4) * 100, caloriesActive: 500, hrvWeekly: 55 + i * 0.5,
   })),
 };
 
