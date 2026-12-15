@@ -95,13 +95,40 @@ export function ReorderGrid<K extends string>(props: Props<K>) {
     }
   });
 
-  // While a card is lifted the page must not scroll under the finger.
+  // Fingers go through touch events, not pointer events: iOS Safari cancels a touch's pointer events
+  // as soon as it moves over something that scrolls, and only a non-passive touchmove can stop the page scrolling.
+  const touchHandlers = useRef({ begin, moveTo, end });
+  useEffect(() => {
+    touchHandlers.current = { begin, moveTo, end };
+  });
   useEffect(() => {
     const el = grid.current;
     if (!el) return;
-    const block = (e: TouchEvent) => { if (drag.current?.active) e.preventDefault(); };
-    el.addEventListener('touchmove', block, { passive: false });
-    return () => el.removeEventListener('touchmove', block);
+    const ours = (list: TouchList) => [...list].find((t) => t.identifier === drag.current?.pointerId);
+    const onStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement;
+      const cell = target.closest<HTMLElement>('[data-card]');
+      const touch = e.changedTouches[0];
+      if (!cell || !touch || drag.current || target.closest('.cell-remove')) return;
+      touchHandlers.current.begin(cell.dataset.card as K, touch.identifier, true, touch.clientX, touch.clientY);
+    };
+    const onMove = (e: TouchEvent) => {
+      const touch = ours(e.changedTouches);
+      if (!touch) return;
+      if (drag.current?.active) e.preventDefault(); // while a card is lifted the page must not scroll under the finger
+      touchHandlers.current.moveTo(touch.clientX, touch.clientY);
+    };
+    const onEnd = (e: TouchEvent) => { if (ours(e.changedTouches)) touchHandlers.current.end(); };
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+    };
   }, []);
 
   function lift(d: Drag<K>) {
@@ -150,26 +177,35 @@ export function ReorderGrid<K extends string>(props: Props<K>) {
     requestAnimationFrame(follow);
   }
 
-  function onPointerDown(e: PointerEvent, key: K) {
-    if (e.button !== 0 || (e.target as HTMLElement).closest('.cell-remove')) return;
-    const touch = e.pointerType !== 'mouse';
-    const d: Drag<K> = { key, pointerId: e.pointerId, touch, startX: e.clientX, startY: e.clientY, x: e.clientX, y: e.clientY, offsetX: 0, offsetY: 0, dx: 0, dy: 0, active: false, timer: 0, lastSwap: null };
+  /** A press on a card: a hold lifts it (or starts editing); with a mouse, moving while editing lifts it right away. */
+  function begin(key: K, pointerId: number, touch: boolean, x: number, y: number) {
+    const d: Drag<K> = { key, pointerId, touch, startX: x, startY: y, x, y, offsetX: 0, offsetY: 0, dx: 0, dy: 0, active: false, timer: 0, lastSwap: null };
     drag.current = d;
     if (!editing) {
       d.timer = window.setTimeout(() => { onStartEditing(); lift(d); }, LONG_PRESS_MS);
     } else if (touch) {
       d.timer = window.setTimeout(() => lift(d), LIFT_MS);
     }
+  }
+
+  function onPointerDown(e: PointerEvent, key: K) {
+    if (e.pointerType === 'touch') return; // fingers go through touch events, see above
+    if (e.button !== 0 || (e.target as HTMLElement).closest('.cell-remove')) return;
+    begin(key, e.pointerId, e.pointerType !== 'mouse', e.clientX, e.clientY);
     addEventListener('pointermove', onMove);
     addEventListener('pointerup', onUp);
     addEventListener('pointercancel', onUp);
   }
 
   function onMove(e: globalThis.PointerEvent) {
+    if (drag.current && e.pointerId === drag.current.pointerId) moveTo(e.clientX, e.clientY);
+  }
+
+  function moveTo(x: number, y: number) {
     const d = drag.current;
-    if (!d || e.pointerId !== d.pointerId) return;
-    d.x = e.clientX;
-    d.y = e.clientY;
+    if (!d) return;
+    d.x = x;
+    d.y = y;
     if (d.active) return;
     const distance = Math.hypot(d.x - d.startX, d.y - d.startY);
     if (!d.touch && editing && distance > MOUSE_SLOP) lift(d);
