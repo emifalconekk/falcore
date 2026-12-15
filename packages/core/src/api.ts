@@ -26,6 +26,21 @@ export type GoalView = {
   progress: number | null;
 };
 
+/** One day of recovery numbers, for the two-week trends in the Today sheets. */
+export type DayTrend = {
+  date: string;
+  sleepScore: number | null;
+  sleepHours: number | null;
+  bedtime: string | null;
+  hrv: number | null;
+  hrvLow: number | null;
+  hrvHigh: number | null;
+  restingHr: number | null;
+  batteryHigh: number | null;
+  batteryLow: number | null;
+  batteryCharged: number | null;
+};
+
 export type TodayView = {
   date: string;
   isSunday: boolean;
@@ -48,6 +63,7 @@ export type TodayView = {
   calories: { burned: number | null; goal: number | null; suggestWalk: boolean };
   goals: GoalView[];
   weeklySummary: { weekStart: string; threadId: string | null } | null;
+  history: DayTrend[];
 };
 
 export type NightView = {

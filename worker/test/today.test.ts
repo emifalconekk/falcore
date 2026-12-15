@@ -70,3 +70,12 @@ describe('buildToday', () => {
     expect((await buildToday(ctx.db, THURSDAY)).weeklySummary).toBeNull();
   });
 });
+
+describe('buildToday history', () => {
+  it('sends the last 14 days for the detail sheets, oldest first', async () => {
+    const view = await buildToday(ctx.db, THURSDAY);
+    expect(view.history).toHaveLength(14);
+    expect(view.history[0]!.date).toBe('2030-02-22');
+    expect(view.history.at(-1)).toMatchObject({ date: THURSDAY, hrv: 70, hrvLow: 60, hrvHigh: 80, restingHr: 48, batteryHigh: 88, sleepScore: 82, sleepHours: 7 });
+  });
+});

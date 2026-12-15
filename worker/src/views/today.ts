@@ -7,6 +7,7 @@ import {
   shouldSuggestWalk,
   weekdayOf,
   type HourForecast,
+  type DayTrend,
   type TodayView,
 } from '@panel/core';
 import { readProfile, readSetting } from '../db/profile';
@@ -45,6 +46,24 @@ function widgets(day: DayRow | undefined, lastWeek: DayRow[], vdot: number | nul
   };
 }
 
+const TREND_DAYS = 14;
+
+function trend(d: DayRow): DayTrend {
+  return {
+    date: d.date,
+    sleepScore: d.sleep_score,
+    sleepHours: d.sleep_seconds ? d.sleep_seconds / 3600 : null,
+    bedtime: d.sleep_start,
+    hrv: d.hrv_last_night,
+    hrvLow: d.hrv_balanced_low,
+    hrvHigh: d.hrv_balanced_high,
+    restingHr: d.resting_hr,
+    batteryHigh: d.body_battery_high,
+    batteryLow: d.body_battery_low,
+    batteryCharged: d.body_battery_charged,
+  };
+}
+
 export async function buildToday(db: D1Database, today: string): Promise<TodayView> {
   const profile = await readProfile(db);
   const tomorrow = addDays(today, 1);
@@ -80,5 +99,6 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
     calories: { burned, goal, suggestWalk: burned !== null && shouldSuggestWalk({ burned, goal, tomorrowIsHard }) },
     goals: goals.map((g) => goalView(g, vdot)),
     weeklySummary: isSunday ? { weekStart, threadId: await threadIdFor(db, 'week', weekStart) } : null,
+    history: days.filter((d) => d.date > addDays(today, -TREND_DAYS)).map(trend),
   };
 }
