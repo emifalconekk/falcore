@@ -57,6 +57,18 @@ export const progress = {
   goals,
 };
 
+const SERIES_LENGTH: Record<string, [number, number]> = { week: [7, 1], month: [30, 1], year: [53, 7], all: [60, 7] };
+
+/** A metric over a period: daily points ending today or weekly ones ending this Monday, climbing from 50 by one each point. */
+export function series(metric: string, period: string) {
+  const [count, step] = SERIES_LENGTH[period]!;
+  const points = Array.from({ length: count }, (_, i) => ({
+    date: new Date(Date.UTC(2030, 2, (step === 7 ? 4 : 6) - (count - 1 - i) * step)).toISOString().slice(0, 10),
+    value: 50 + i, low: metric === 'hrv' ? 45 : null, high: metric === 'hrv' ? 70 + count : null,
+  }));
+  return { metric, period, points };
+}
+
 /** Thirty runs, so the list scrolls; the twentieth has a chat. */
 export const activities = Array.from({ length: 30 }, (_, i) => ({
   id: `a${i}`, date: new Date(Date.UTC(2030, 2, 5 - i)).toISOString().slice(0, 10), sport: 'run', surface: 'street', name: `Rodaje ${i + 1}`,
@@ -78,6 +90,10 @@ export async function mockApi(page: Page, overrides: Record<string, Handler> = {
     'GET /memory': () => [],
     'GET /sleep': () => sleep,
     'GET /progress': () => progress,
+    'GET /series': (route) => {
+      const q = new URL(route.request().url()).searchParams;
+      return series(q.get('metric')!, q.get('period')!);
+    },
     'GET /activities': () => activities,
     'GET /threads/t9': () => ({ id: 't9', title: 'Rodaje 20', messages: [] }),
     'GET /threads': () => threads.map((t) => ({ id: t.id, title: t.title, kind: 'free', updatedAt: `${TODAY}T10:00:00Z`, preview: null })),

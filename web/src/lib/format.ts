@@ -4,6 +4,11 @@ export function num(value: number, decimals = 0): string {
   return value.toLocaleString(LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
+/** 13 km, 13,5 km: decimals only when there are any. */
+export function km(value: number): string {
+  return `${num(value, value % 1 ? 1 : 0)} km`;
+}
+
 export function clock(seconds: number): string {
   const total = Math.round(seconds);
   const h = Math.floor(total / 3600);

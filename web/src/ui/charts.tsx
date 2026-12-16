@@ -1,6 +1,73 @@
 // Small SVG charts in the mocks' style. Each one only draws; numbers come from the API.
-import { useId } from 'react';
-import { num } from '../lib/format';
+import { useEffect, useId, useRef, useState } from 'react';
+import { hoursMinutes, num } from '../lib/format';
+
+const WIDTH = 300;
+
+/** Index of the x closest to `at`, skipping points with no value. */
+function nearest(xs: (number | null)[], at: number): number | null {
+  let best: number | null = null;
+  xs.forEach((x, i) => {
+    if (x !== null && (best === null || Math.abs(x - at) < Math.abs(xs[best]! - at))) best = i;
+  });
+  return best;
+}
+
+/**
+ * Which point the finger (or the mouse) is over. Touch events, not pointer events: only a
+ * non-passive touchmove keeps iOS from scrolling the screen or dragging the sheet meanwhile.
+ */
+function useScrub(xs: (number | null)[]) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [index, setIndex] = useState<number | null>(null);
+  const latest = useRef(xs);
+  useEffect(() => {
+    latest.current = xs;
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const at = (clientX: number) => {
+      const box = el.getBoundingClientRect();
+      return nearest(latest.current, ((clientX - box.left) / box.width) * WIDTH);
+    };
+    const onTouch = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      if (e.type === 'touchmove' && e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      setIndex(at(e.touches[0]!.clientX));
+    };
+    const onLift = () => setIndex(null);
+    const onPointer = (e: PointerEvent) => e.pointerType === 'mouse' && setIndex(e.type === 'pointerleave' ? null : at(e.clientX));
+    const listeners: [string, EventListener, AddEventListenerOptions?][] = [
+      ['touchstart', onTouch as EventListener, { passive: true }],
+      ['touchmove', onTouch as EventListener, { passive: false }],
+      ['touchend', onLift],
+      ['touchcancel', onLift],
+      ['pointermove', onPointer as EventListener],
+      ['pointerleave', onPointer as EventListener],
+    ];
+    for (const [type, fn, options] of listeners) el.addEventListener(type, fn, options);
+    return () => {
+      for (const [type, fn] of listeners) el.removeEventListener(type, fn);
+    };
+  }, []);
+  return { ref, index };
+}
+
+/** The point under the finger: a vertical line, a dot on the curve and "date · value" on top. */
+function ScrubMark({ x, y, text, bottom }: { x: number; y?: number; text: string; bottom: number }) {
+  const width = text.length * 6.2 + 14;
+  const left = Math.min(Math.max(x - width / 2, 0), WIDTH - width);
+  return (
+    <g className="scrub-mark">
+      <line x1={x} x2={x} y1="16" y2={bottom} stroke="rgba(255,255,255,.55)" strokeWidth="1" />
+      {y !== undefined && <circle cx={x} cy={y} r="4.5" fill="#fff" />}
+      <rect x={left} y="0" width={width} height="16" rx="8" fill="#2c2c2e" />
+      <text x={left + width / 2} y="11.5" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff" className="num">{text}</text>
+    </g>
+  );
+}
 
 export function Ring({ value, max, color, size = 64, label }: { value: number; max: number; color: string; size?: number; label?: string }) {
   const r = 36;
@@ -85,23 +152,35 @@ export function StageBar({ deep, light, rem, awake }: { deep: number; light: num
   );
 }
 
-/** Vertical bars, one per item, with an optional highlighted last bar. */
-export function Bars({ values, labels, color, unit = '', label, target }: { values: number[]; labels: string[]; color: string; unit?: string; label?: string; target?: number | null }) {
+/** Labels under every bar when they fit; with many bars, only the first and the last. */
+const showsLabel = (i: number, count: number) => count <= 14 || i === 0 || i === count - 1;
+
+/**
+ * Vertical bars, one per item, with an optional highlighted last bar.
+ * `tips` name each bar under the finger when `labels` are too short (a weekday letter).
+ */
+export function Bars({ values, labels, tips = labels, color, unit = '', format = (v) => `${num(Math.round(v))}${unit}`, label, target }: {
+  values: number[]; labels: string[]; tips?: string[]; color: string; unit?: string; format?: (v: number) => string; label?: string; target?: number | null;
+}) {
   const max = Math.max(...values, target ?? 0, 1);
-  const w = 300 / values.length;
-  const points = values.map((v, i) => `${labels[i]}: ${Math.round(v)}${unit}`).join(', ');
+  const w = WIDTH / values.length;
+  const gap = Math.min(6, w * 0.3);
+  const { ref, index } = useScrub(values.map((_, i) => i * w + w / 2));
+  const points = values.map((v, i) => `${tips[i]}: ${format(v)}`).join(', ');
   return (
-    <svg viewBox="0 0 300 120" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={label ? `${label}. ${points}` : points}>
+    <svg ref={ref} className="scrub" viewBox="0 0 300 120" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={label ? `${label}. ${points}` : points}>
       {target !== undefined && target !== null && <line x1="0" x2="300" y1={100 - (target / max) * 90} y2={100 - (target / max) * 90} stroke="rgba(255,255,255,.4)" strokeDasharray="3 4" />}
       {values.map((v, i) => {
         const h = (v / max) * 90;
+        const lit = index === null ? i === values.length - 1 : i === index;
         return (
           <g key={i}>
-            <rect className="grow" style={{ animationDelay: `${i * 30}ms` }} x={i * w + 3} y={100 - h} width={w - 6} height={Math.max(h, 1)} rx="3" fill={color} opacity={i === values.length - 1 ? 1 : 0.55} />
-            <text x={i * w + w / 2} y="116" textAnchor="middle" fontSize="9" fill="rgba(235,235,245,.45)">{labels[i]}</text>
+            <rect className="grow" style={{ animationDelay: `${i * 30}ms` }} x={i * w + gap / 2} y={100 - h} width={w - gap} height={Math.max(h, 1)} rx={Math.min(3, (w - gap) / 2)} fill={color} opacity={lit ? 1 : 0.55} />
+            {showsLabel(i, values.length) && <text x={i * w + w / 2} y="116" textAnchor={values.length > 14 ? (i === 0 ? 'start' : 'end') : 'middle'} fontSize="9" fill="rgba(235,235,245,.45)">{labels[i]}</text>}
           </g>
         );
       })}
+      {index !== null && <ScrubMark x={index * w + w / 2} text={`${tips[index]} · ${format(values[index]!)}`} bottom={100} />}
     </svg>
   );
 }
@@ -117,11 +196,14 @@ export function Line({ values, labels, color, invert = false, format }: { values
   };
   const step = values.length > 1 ? 280 / (values.length - 1) : 0;
   const pts = values.map((v, i) => [10 + i * step, y(v)] as const);
+  const { ref, index } = useScrub(pts.map(([x]) => x));
   return (
-    <svg viewBox="0 0 300 110" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={values.map((v, i) => `${labels[i]}: ${format(v)}`).join(', ')}>
+    <svg ref={ref} className="scrub" viewBox="0 0 300 110" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={values.map((v, i) => `${labels[i]}: ${format(v)}`).join(', ')}>
       <polyline className="draw" pathLength={100} points={pts.map(([x, yy]) => `${x},${yy}`).join(' ')} fill="none" stroke={color} strokeWidth="2.5" />
       {pts.map(([x, yy], i) => <circle key={i} cx={x} cy={yy} r="3" fill={color} />)}
-      <text x={pts.at(-1)![0]} y={pts.at(-1)![1] - 8} textAnchor="end" fontSize="11" fontWeight="700" fill="#fff">{format(values.at(-1)!)}</text>
+      {index === null
+        ? <text x={pts.at(-1)![0]} y={pts.at(-1)![1] - 8} textAnchor="end" fontSize="11" fontWeight="700" fill="#fff">{format(values.at(-1)!)}</text>
+        : <ScrubMark x={pts[index]![0]} y={pts[index]![1]} text={`${labels[index]} · ${format(values[index]!)}`} bottom={92} />}
       <text x="10" y="104" fontSize="9" fill="rgba(235,235,245,.45)">{labels[0]}</text>
       <text x="290" y="104" fontSize="9" fill="rgba(235,235,245,.45)" textAnchor="end">{labels.at(-1)}</text>
     </svg>
@@ -150,15 +232,20 @@ export function TrendLine({ values, labels, color, label, format, band, baseline
     ? [...band.map((b, i) => `${x(i)},${y(b.high!)}`), ...band.map((b, i) => `${x(i)},${y(b.low!)}`).reverse()].join(' ')
     : null;
   const lastIndex = values.findLastIndex((v) => v !== null);
+  const { ref, index } = useScrub(values.map((v, i) => (v === null ? null : x(i))));
+  // With a year of points the dots would merge into a second line: only the last one stays.
+  const dots = values.length <= 31;
   const summary = `${label}: de ${format(present[0]!)} a ${format(present.at(-1)!)}, mínimo ${format(Math.min(...present))}, máximo ${format(Math.max(...present))}`;
   return (
-    <svg viewBox="0 0 300 116" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={summary}>
+    <svg ref={ref} className="scrub" viewBox="0 0 300 116" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={summary}>
       {bandPoints && <polygon points={bandPoints} fill={color} opacity=".14" />}
       {baseline !== undefined && baseline !== null && <line x1="12" x2="288" y1={y(baseline)} y2={y(baseline)} stroke="rgba(255,255,255,.28)" strokeDasharray="3 4" />}
       {second && <polyline className="draw" pathLength={100} points={second.flatMap((v, i) => (v === null ? [] : [`${x(i)},${y(v)}`])).join(' ')} fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1.5" strokeDasharray="4 4" />}
       {segments.filter((s) => s.length > 1).map((s, i) => <polyline key={i} className="draw" pathLength={100} points={s.join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" />)}
-      {values.map((v, i) => v !== null && <circle key={i} className="pop" style={{ animationDelay: `${i * 25}ms` }} cx={x(i)} cy={y(v)} r={i === lastIndex ? 4.5 : 2.5} fill={i === lastIndex ? '#fff' : color} stroke={color} strokeWidth={i === lastIndex ? 2.5 : 0} />)}
-      <text x={x(lastIndex)} y={y(values[lastIndex]!) - 10} textAnchor="end" fontSize="11" fontWeight="700" fill="#fff" className="num">{format(values[lastIndex]!)}</text>
+      {values.map((v, i) => v !== null && (dots || i === lastIndex) && <circle key={i} className="pop" style={{ animationDelay: `${i * 25}ms` }} cx={x(i)} cy={y(v)} r={i === lastIndex ? 4.5 : 2.5} fill={i === lastIndex ? '#fff' : color} stroke={color} strokeWidth={i === lastIndex ? 2.5 : 0} />)}
+      {index === null
+        ? <text x={x(lastIndex)} y={y(values[lastIndex]!) - 10} textAnchor="end" fontSize="11" fontWeight="700" fill="#fff" className="num">{format(values[lastIndex]!)}</text>
+        : <ScrubMark x={x(index)} y={y(values[index]!)} text={`${labels[index]} · ${format(values[index]!)}`} bottom={100} />}
       <text x="12" y="112" fontSize="9" fill={AXIS}>{labels[0]}</text>
       <text x="288" y="112" fontSize="9" fill={AXIS} textAnchor="end">hoy</text>
     </svg>
@@ -169,14 +256,17 @@ export function TrendLine({ values, labels, color, label, format, band, baseline
 export function RangeBars({ lows, highs, labels, color, label }: { lows: (number | null)[]; highs: (number | null)[]; labels: string[]; color: string; label: string }) {
   const w = 276 / highs.length;
   const y = (v: number) => 92 - (v / 100) * 84;
+  const { ref, index } = useScrub(highs.map((h, i) => (h === null ? null : 12 + i * w + w / 2)));
   return (
-    <svg viewBox="0 0 300 112" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={`${label}: ${highs.map((h, i) => `${labels[i]} ${lows[i] ?? '—'} a ${h ?? '—'}`).join(', ')}`}>
+    <svg ref={ref} className="scrub" viewBox="0 0 300 112" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={`${label}: ${highs.map((h, i) => `${labels[i]} ${lows[i] ?? '—'} a ${h ?? '—'}`).join(', ')}`}>
       {[25, 50, 75].map((g) => <line key={g} x1="12" x2="288" y1={y(g)} y2={y(g)} stroke="rgba(255,255,255,.07)" />)}
       {highs.map((h, i) => {
         const lo = lows[i] ?? 0;
         if (h === null) return null;
-        return <rect key={i} className="grow" style={{ animationDelay: `${i * 25}ms` }} x={12 + i * w + 2} y={y(h)} width={w - 4} height={Math.max(y(lo) - y(h), 2)} rx="3" fill={color} opacity={i === highs.length - 1 ? 1 : 0.5} />;
+        const lit = index === null ? i === highs.length - 1 : i === index;
+        return <rect key={i} className="grow" style={{ animationDelay: `${i * 25}ms` }} x={12 + i * w + 2} y={y(h)} width={w - 4} height={Math.max(y(lo) - y(h), 2)} rx="3" fill={color} opacity={lit ? 1 : 0.5} />;
       })}
+      {index !== null && <ScrubMark x={12 + index * w + w / 2} text={`${labels[index]} · ${lows[index] ?? '—'} a ${highs[index]}`} bottom={92} />}
       <text x="12" y="108" fontSize="9" fill={AXIS}>{labels[0]}</text>
       <text x="288" y="108" fontSize="9" fill={AXIS} textAnchor="end">hoy</text>
     </svg>
@@ -191,13 +281,15 @@ export function StageBars({ nights, labels, label }: { nights: Stages[]; labels:
   const max = Math.max(...nights.map(total), 1);
   const w = 276 / nights.length;
   const parts: [keyof Stages, string][] = [['deep', 'var(--deep)'], ['light', 'var(--light)'], ['rem', 'var(--rem)'], ['awake', 'var(--awake)']];
+  const { ref, index } = useScrub(nights.map((n, i) => (total(n) ? 12 + i * w + w / 2 : null)));
+  const night = index === null ? null : nights[index]!;
   return (
-    <svg viewBox="0 0 300 120" style={{ width: '100%', marginTop: 8 }} role="img"
+    <svg ref={ref} className="scrub" viewBox="0 0 300 120" style={{ width: '100%', marginTop: 8 }} role="img"
       aria-label={`${label}. ${nights.map((n, i) => `${labels[i]}: profundo ${num(n.deep ?? 0, 1)} h, REM ${num(n.rem ?? 0, 1)} h`).join(', ')}`}>
       {nights.map((n, i) => {
         let y = 100;
         return (
-          <g key={i} className="grow" style={{ animationDelay: `${i * 25}ms` }}>
+          <g key={i} className="grow" style={{ animationDelay: `${i * 25}ms` }} opacity={index === null || index === i ? 1 : 0.55}>
             {parts.map(([k, color]) => {
               const h = ((n[k] ?? 0) / max) * 92;
               y -= h;
@@ -206,6 +298,7 @@ export function StageBars({ nights, labels, label }: { nights: Stages[]; labels:
           </g>
         );
       })}
+      {night && <ScrubMark x={12 + index! * w + w / 2} text={`${labels[index!]} · ${hoursMinutes(total(night))} · profundo ${hoursMinutes(night.deep ?? 0)}`} bottom={100} />}
       <text x="12" y="116" fontSize="9" fill={AXIS}>{labels[0]}</text>
       <text x="288" y="116" fontSize="9" fill={AXIS} textAnchor="end">anoche</text>
     </svg>

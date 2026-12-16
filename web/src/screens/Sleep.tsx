@@ -1,6 +1,6 @@
 import type { SleepView } from '@panel/core';
 import { useApi } from '../lib/api';
-import { hoursMinutes, num, weekdayShort } from '../lib/format';
+import { hoursMinutes, num, shortDate, weekdayShort } from '../lib/format';
 import { Bars, Ring, StageBar } from '../ui/charts';
 import { SCORE_COLOR } from '../ui/colors';
 import { Icon } from '../ui/Icon';
@@ -54,7 +54,7 @@ export function Sleep() {
       {data.week.length > 0 && (
         <div className="card">
           <div className="kicker"><Icon name="chart" small />Últimos 7 días</div>
-          <Bars values={data.week.map((w) => w.score ?? 0)} labels={data.week.map((w) => weekdayShort(w.date))} color="#b26bff" />
+          <Bars values={data.week.map((w) => w.score ?? 0)} labels={data.week.map((w) => weekdayShort(w.date))} tips={data.week.map((w) => shortDate(w.date))} color="#b26bff" />
           <div className="stat3" style={{ marginTop: 10 }}>
             <div><div className="sv num">{data.averages.score === null ? '—' : Math.round(data.averages.score)}</div><div className="sl">Puntaje</div></div>
             <div><div className="sv num">{data.averages.hours === null ? '—' : hoursMinutes(data.averages.hours)}</div><div className="sl">Horas</div></div>

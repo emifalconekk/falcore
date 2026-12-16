@@ -7,8 +7,9 @@ import {
 } from '@panel/core';
 import { useApi } from '../lib/api';
 import { hoursMinutes, shortDate, weekdayShort } from '../lib/format';
-import { Bars, RangeBar, RangeBars, Ring, SleepWindows, StageBar, StageBars, TrendLine } from '../ui/charts';
+import { Bars, RangeBar, RangeBars, Ring, SleepWindows, StageBar, StageBars } from '../ui/charts';
 import { SCORE_COLOR } from '../ui/colors';
+import { PeriodChart } from '../ui/PeriodChart';
 import { Pending } from '../ui/Screen';
 import { dates, historyOf, Kv, mean, present, Reading, Section, signed, Stats } from '../ui/SheetParts';
 import { TRAINING_DETAILS } from './TrainingDetails';
@@ -64,11 +65,13 @@ function SleepDetail({ history }: { history: DayTrend[] }) {
           <Kv label={`Plan: despertador ${data.schedule.wake}`}>{n.end ? `te levantaste ${n.end}` : '—'}</Kv>
         </>
       ) : <p className="mut">Todavía no llegó la noche de hoy.</p>}
-      {history.some((d) => d.sleepScore !== null) && (
-        <Section title="Puntaje, últimas 2 semanas">
-          <Bars label="Puntaje de las últimas 2 semanas" values={history.map((d) => d.sleepScore ?? 0)} labels={history.map((d) => weekdayShort(d.date))} color="#b26bff" />
-          {hours.length > 0 && <Kv label="Horas por noche, promedio">{hoursMinutes(mean(hours)!)}</Kv>}
-          {hours.length > 0 && <Kv label="Noches de 7 h o más">{hours.filter((h) => h >= 7).length} de {hours.length}</Kv>}
+      <Section title="Puntaje">
+        <PeriodChart metric="sleepScore" kind="bars" label="Puntaje de sueño" color="#b26bff" format={(v) => String(Math.round(v))} />
+      </Section>
+      {hours.length > 0 && (
+        <Section title="Horas, últimas 2 semanas">
+          <Kv label="Horas por noche, promedio">{hoursMinutes(mean(hours)!)}</Kv>
+          <Kv label="Noches de 7 h o más">{hours.filter((h) => h >= 7).length} de {hours.length}</Kv>
         </Section>
       )}
       {history.some((d) => d.deepHours !== null) && (
@@ -112,13 +115,11 @@ function HrvDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
       {w.hrvRange && <RangeBar value={w.hrv} low={w.hrvRange[0]} high={w.hrvRange[1]} span={340} />}
       <Reading title={title}>{text}</Reading>
       <Stats items={[['Noches en tu rango', inRange.nights ? `${inRange.inRange} de ${inRange.nights}` : '—'], ['Contra la semana pasada', change === null ? '—' : signed(change, 'ms')], ['Promedio de 7 días', `${w.hrvWeekly ?? '—'} ms`]]} />
+      <Section title="Cómo viene">
+        <PeriodChart metric="hrv" label="HRV" color="#30d158" format={(v) => `${Math.round(v)} ms`} />
+        <div className="leg"><span><i style={{ background: 'rgba(48,209,88,.35)' }} />Tu rango normal</span></div>
+      </Section>
       <Section title="Últimas 2 semanas">
-        <TrendLine label="HRV de las últimas 2 semanas" values={history.map((d) => d.hrv)} labels={dates(history)} color="#30d158"
-          band={history.map((d) => ({ low: d.hrvLow, high: d.hrvHigh }))} second={history.map((d) => d.hrvWeekly)} format={(v) => `${Math.round(v)} ms`} />
-        <div className="leg">
-          <span><i style={{ background: 'rgba(48,209,88,.35)' }} />Tu rango normal</span>
-          <span><i style={{ background: 'rgba(255,255,255,.55)' }} />Promedio de 7 días</span>
-        </div>
         <ExtremeRow label="Mejor noche" history={history} pick={(d) => d.hrv} best="max" unit="ms" />
         <ExtremeRow label="Noche más baja" history={history} pick={(d) => d.hrv} best="min" unit="ms" />
       </Section>
@@ -142,9 +143,11 @@ function RestingHrDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
       <div className="big num">{w.restingHr}<small>lpm</small></div>
       <Reading title={title}>{text}</Reading>
       <Stats items={[['Promedio de 7 días', w.restingHrBaseline === null ? '—' : `${Math.round(w.restingHrBaseline)} lpm`], ['Contra la semana pasada', change === null ? '—' : signed(change, 'lpm')], ['Días altos en 2 semanas', high ?? '—']]} />
-      <Section title="Últimas 2 semanas">
-        <TrendLine label="FC en reposo de las últimas 2 semanas" values={values} labels={dates(history)} color="#ff6fa8" baseline={w.restingHrBaseline} format={(v) => `${Math.round(v)} lpm`} />
+      <Section title="Cómo viene">
+        <PeriodChart metric="restingHr" label="FC en reposo" color="#ff6fa8" baseline={w.restingHrBaseline} format={(v) => `${Math.round(v)} lpm`} />
         <div className="leg"><span><i style={{ background: 'rgba(255,255,255,.4)' }} />Promedio de 7 días</span></div>
+      </Section>
+      <Section title="Últimas 2 semanas">
         <ExtremeRow label="La más baja" history={history} pick={(d) => d.restingHr} best="min" unit="lpm" />
         <ExtremeRow label="La más alta" history={history} pick={(d) => d.restingHr} best="max" unit="lpm" />
       </Section>
@@ -178,7 +181,7 @@ function BatteryDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
       </Section>
       {history.some((d) => d.batteryCharged !== null) && (
         <Section title="Cuánto cargás según cómo dormís">
-          <Bars label="Carga de cada noche" values={history.map((d) => d.batteryCharged ?? 0)} labels={history.map((d) => weekdayShort(d.date))} color="#64d2ff" />
+          <Bars label="Carga de cada noche" values={history.map((d) => d.batteryCharged ?? 0)} labels={history.map((d) => weekdayShort(d.date))} tips={dates(history)} format={plus} color="#64d2ff" />
           {bySleep.aboveCount > 0 && <Kv label={`Después de dormir bien (${GOOD_SLEEP} o más)`}>{plus(bySleep.above)}</Kv>}
           {bySleep.belowCount > 0 && <Kv label="Después de dormir peor">{plus(bySleep.below)}</Kv>}
         </Section>

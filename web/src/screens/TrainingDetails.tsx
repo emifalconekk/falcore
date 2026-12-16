@@ -2,9 +2,10 @@
 import type { ReactNode } from 'react';
 import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type DayTrend, type GoalView, type ProgressView, type TodayView } from '@panel/core';
 import { useApi } from '../lib/api';
-import { clock, longDate, num, pace, shortDate, weekdayShort } from '../lib/format';
+import { clock, km, longDate, num, pace, shortDate, weekdayShort } from '../lib/format';
 import { Bars, Gauge, Ring, TrendLine } from '../ui/charts';
 import { GOAL_COLORS } from '../ui/colors';
+import { PeriodChart } from '../ui/PeriodChart';
 import { historyOf, Kv, mean, present, Reading, Section, signed, Stats } from '../ui/SheetParts';
 
 /** Name, color and meaning of each load zone (acute:chronic ratio). */
@@ -13,9 +14,6 @@ export const LOAD_READING = {
   steady: ['En zona', '#30d158', 'Estás cargando parecido a lo que venís haciendo: es el rango donde se progresa con menos riesgo.'],
   high: ['Subiendo rápido', '#ff9f0a', 'Esta semana cargaste bastante más que en las últimas cuatro. Es cuando más aparecen las lesiones: no sumes más.'],
 } as const;
-
-/** 13 km, 13,5 km: decimals only when there are any. */
-const km = (value: number) => `${num(value, value % 1 ? 1 : 0)} km`;
 
 const KIND_NAMES = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
 const STATUS_NAMES = { done: 'Hecha', planned: 'Pendiente', missed: 'No se hizo' } as const;
@@ -47,12 +45,10 @@ function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] }) {
           })}
         </Section>
       )}
-      {series.length > 1 && (
-        <Section title="Cómo viene">
-          <TrendLine label="VDOT de los últimos meses" values={series.map((p) => p.vdot)} labels={series.map((p) => shortDate(p.date))} color="#0a84ff" format={(v) => num(v, 1)} />
-          <Kv label={`Desde el ${shortDate(series[0]!.date)}`}>{signed(series.at(-1)!.vdot - series[0]!.vdot, '', 1).trim()}</Kv>
-        </Section>
-      )}
+      <Section title="Cómo viene">
+        <PeriodChart metric="vdot" label="VDOT" color="#0a84ff" format={(v) => num(v, 1)} />
+        {series.length > 1 && <Kv label={`Desde el ${shortDate(series[0]!.date)}`}>{signed(series.at(-1)!.vdot - series[0]!.vdot, '', 1).trim()}</Kv>}
+      </Section>
       {running && running.paces.length > 0 && (
         <Section title="Tus ritmos de entrenamiento">
           <table className="paces">
@@ -71,7 +67,6 @@ function LoadDetail({ ratio }: { ratio: number | null }) {
   const [title, color, text] = LOAD_READING[loadZone(ratio)];
   const at = (v: number) => `${Math.min(100, Math.max(0, ((v - 0.4) / 1.4) * 100))}%`;
   const load = (running?.load ?? []).slice(-56);
-  const weeks = (running?.kmPerWeek ?? []).slice(-8);
   return (
     <>
       <div className="big num" style={{ color }}>{num(ratio, 2)}</div>
@@ -90,35 +85,29 @@ function LoadDetail({ ratio }: { ratio: number | null }) {
           <div className="leg"><span><i style={{ background: color }} />Últimos 7 días</span><span><i style={{ background: 'rgba(255,255,255,.55)' }} />Promedio de 28 días</span></div>
         </Section>
       )}
-      {weeks.length > 0 && (
-        <Section title="Km por semana">
-          <Bars label="Km de las últimas semanas" values={weeks.map((w) => w.km)} labels={weeks.map((w) => shortDate(w.weekStart))} color="#0a84ff" unit=" km" />
-        </Section>
-      )}
+      <Section title="Km corridos">
+        <PeriodChart metric="km" kind="bars" label="Km corridos" color="#0a84ff" format={km} />
+      </Section>
     </>
   );
 }
 
 function WeekDetail({ week }: { week: TodayView['week'] }) {
-  const running = useProgress();
   const totals = weekTotals(week);
-  const weeks = (running?.kmPerWeek ?? []).slice(-8);
   return (
     <>
       <Stats items={[['Corridas hechas', `${totals.done} de ${totals.planned}`], ['Corrido', km(totals.km)], ['Quedan', week.filter((d) => d.status === 'planned').length]]} />
       <Section title="Día por día">
-        <Bars label="Km por día" values={week.map((d) => d.km)} labels={week.map((d) => weekdayShort(d.date))} color="#0a84ff" unit=" km" />
+        <Bars label="Km por día" values={week.map((d) => d.km)} labels={week.map((d) => weekdayShort(d.date))} tips={week.map((d) => shortDate(d.date))} color="#0a84ff" format={km} />
         {week.map((d) => (
           <Kv key={d.date} label={<>{weekdayShort(d.date)} {shortDate(d.date)}{d.kind && <span className="tag" style={{ marginLeft: 8 }}>{KIND_NAMES[d.kind]}</span>}</>}>
             {d.km > 0 ? km(d.km) : d.status ? STATUS_NAMES[d.status] : 'Libre'}
           </Kv>
         ))}
       </Section>
-      {weeks.length > 1 && (
-        <Section title="Semanas anteriores">
-          <Bars label="Km de las últimas semanas" values={weeks.map((w) => w.km)} labels={weeks.map((w) => shortDate(w.weekStart))} color="#0a84ff" unit=" km" />
-        </Section>
-      )}
+      <Section title="Km corridos">
+        <PeriodChart metric="km" kind="bars" label="Km corridos" color="#0a84ff" format={km} />
+      </Section>
     </>
   );
 }
@@ -167,8 +156,8 @@ function StepsDetail({ steps, history }: { steps: number | null; history: DayTre
       <div className="big num">{steps === null ? '—' : num(steps)}<small>pasos</small></div>
       <Stats items={[['Promedio 2 semanas', average === null ? '—' : num(Math.round(average))], ['Mejor día', past.length ? num(Math.max(...past)) : '—'], ['Días de 10.000', past.filter((s) => s >= 10000).length]]} />
       {history.some((d) => d.steps !== null) && (
-        <Section title="Últimas 2 semanas">
-          <Bars label="Pasos de las últimas 2 semanas" values={history.map((d) => d.steps ?? 0)} labels={history.map((d) => weekdayShort(d.date))} color="#ffd60a" target={10000} />
+        <Section title="Cómo viene">
+          <PeriodChart metric="steps" kind="bars" label="Pasos por día" color="#ffd60a" target={10000} format={(v) => `${num(Math.round(v))} pasos`} />
           <div className="leg"><span><i style={{ background: 'rgba(255,255,255,.4)' }} />10.000 pasos</span></div>
         </Section>
       )}
@@ -191,7 +180,7 @@ function CaloriesDetail({ calories, history }: { calories: TodayView['calories']
       {today && <Stats items={[['En movimiento', today.caloriesActive === null ? '—' : num(today.caloriesActive)], ['En reposo', today.calories !== null && today.caloriesActive !== null ? num(today.calories - today.caloriesActive) : '—'], ['Días en la meta', reached === null ? '—' : `${reached} de ${history.length - 1}`]]} />}
       {history.some((d) => d.calories !== null) && (
         <Section title="Últimas 2 semanas">
-          <Bars label="Calorías de las últimas 2 semanas" values={history.map((d) => d.calories ?? 0)} labels={history.map((d) => weekdayShort(d.date))} color="#ff9f0a" target={calories.goal} />
+          <Bars label="Calorías de las últimas 2 semanas" values={history.map((d) => d.calories ?? 0)} labels={history.map((d) => weekdayShort(d.date))} tips={history.map((d) => shortDate(d.date))} color="#ff9f0a" target={calories.goal} />
           <div className="leg"><span><i style={{ background: 'rgba(255,255,255,.4)' }} />Tu meta de hoy</span></div>
         </Section>
       )}
@@ -209,11 +198,9 @@ function WeightDetail({ weight }: { weight: TodayView['weight'] }) {
       <div className="big num">{num(latest.kg, 1)}<small>kg</small></div>
       <div className="mut">Último pesaje: {longDate(latest.date)}</div>
       <Stats items={[['En 30 días', month === null ? '—' : signed(month, 'kg', 1)], ['Mínimo', `${num(Math.min(...kgs), 1)} kg`], ['Máximo', `${num(Math.max(...kgs), 1)} kg`]]} />
-      {weight.length > 1 && (
-        <Section title="Últimos meses">
-          <TrendLine label="Peso de los últimos meses" values={kgs} labels={weight.map((w) => shortDate(w.date))} color="#5ac8fa" format={(v) => `${num(v, 1)} kg`} />
-        </Section>
-      )}
+      <Section title="Cómo viene">
+        <PeriodChart metric="weight" label="Peso" color="#5ac8fa" format={(v) => `${num(v, 1)} kg`} />
+      </Section>
     </>
   );
 }
