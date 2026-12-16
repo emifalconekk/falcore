@@ -21,11 +21,14 @@ const OPENINGS: Record<string, { title: string; text: string }> = {
   steps: { title: 'Mis pasos', text: 'Mirá mis pasos de hoy y de las últimas dos semanas. ¿Me conviene moverme más los días sin corrida?' },
 };
 
-/** A gym sheet names its session (by date) or its exercise (by openGym id). */
+/** A sheet can name its night or gym session (by date) or its exercise (by openGym id). */
 function gymOpening(topic: string, names: Record<string, string>): { title: string; text: string } | null {
   const [kind, ref] = topic.split(':');
   if (kind === 'gymSession' && isDate(ref)) {
     return { title: `Gimnasio del ${ref}`, text: `Mirá mi sesión de gimnasio del ${ref}: pesos, repeticiones y récords. ¿Cómo vengo y qué tendría en cuenta para la próxima?` };
+  }
+  if (kind === 'noche' && isDate(ref)) {
+    return { title: `Noche del ${ref}`, text: `Mirá cómo dormí la noche del ${ref}: fases, despertares, HRV y FC en reposo contra mi rango. ¿Qué me dice y qué cambio hoy?` };
   }
   if (kind === 'gymExercise' && ref) {
     const name = exerciseName(names, ref);

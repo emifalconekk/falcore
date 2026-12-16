@@ -97,14 +97,24 @@ export type NightView = {
   end: string | null;
   hrv: number | null;
   restingHr: number | null;
+  /** Garmin's segments in local time; null for nights synced before they were stored. */
+  levels: SleepLevel[] | null;
+  awakeCount: number | null;
+  bodyBatteryCharged: number | null;
 };
+
+export type SleepLevel = { start: string; end: string; stage: 'deep' | 'light' | 'rem' | 'awake' };
 
 export type SleepView = {
   lastNight: NightView | null;
   week: NightView[];
   averages: { score: number | null; hours: number | null; hrv: number | null; bedtime: string | null; wake: string | null };
-  schedule: { wake: string; bedtime: string; phoneDown: string; reachedGoal: boolean };
-  streaks: { wake: number; score: number };
+  /** The last 4 weeks of nights, for the trend sheet. */
+  month: NightView[];
+  /** Your normal range: HRV from Garmin's baseline, resting HR from the last 4 weeks. */
+  ranges: { hrv: { low: number; high: number } | null; restingHr: { low: number; high: number } | null };
+  /** Minutes, on average, away from your usual bedtime over the last 4 weeks. */
+  regularity: number | null;
   hrvByScore: { good: number | null; poor: number | null };
   goals: SleepGoalView[];
 };

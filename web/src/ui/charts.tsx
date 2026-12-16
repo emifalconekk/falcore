@@ -313,21 +313,47 @@ const onAxis = (hhmm: string) => {
   return (((h * 60 + m - AXIS_START) % 1440) + 1440) % 1440;
 };
 
-/** One horizontal bar per night, from falling asleep to waking up, with the planned times dashed. */
-export function SleepWindows({ nights, labels, label, planBed, planWake }: {
-  nights: { bed: string | null; wake: string | null }[]; labels: string[]; label: string; planBed?: string; planWake?: string;
-}) {
+/** One horizontal bar per night, from falling asleep to waking up. */
+export function SleepWindows({ nights, labels, label }: { nights: { bed: string | null; wake: string | null }[]; labels: string[]; label: string }) {
   const row = 8;
   const height = nights.length * row + 26;
   const x = (hhmm: string) => 40 + (Math.min(onAxis(hhmm), AXIS_SPAN) / AXIS_SPAN) * 250;
   return (
     <svg viewBox={`0 0 300 ${height}`} style={{ width: '100%', marginTop: 8 }} role="img"
       aria-label={`${label}. ${nights.map((n, i) => `${labels[i]}: ${n.bed ?? '—'} a ${n.wake ?? '—'}`).join(', ')}`}>
-      {[planBed, planWake].map((t) => t && <line key={t} x1={x(t)} x2={x(t)} y1="0" y2={height - 18} stroke="rgba(255,255,255,.4)" strokeDasharray="3 3" />)}
       {nights.map((n, i) => n.bed && n.wake && (
         <rect key={i} className="grow-x" style={{ animationDelay: `${i * 25}ms` }} x={x(n.bed)} y={i * row + 2} width={Math.max(x(n.wake) - x(n.bed), 2)} height={row - 3} rx="2.5" fill="#b26bff" opacity={i === nights.length - 1 ? 1 : 0.55} />
       ))}
       {['22:00', '01:00', '04:00', '07:00', '10:00'].map((t) => <text key={t} x={x(t)} y={height - 4} fontSize="9" fill={AXIS} textAnchor="middle">{t}</text>)}
+    </svg>
+  );
+}
+
+const STAGE_ROWS = { awake: 0, rem: 1, light: 2, deep: 3 } as const;
+const STAGE_COLORS = { awake: 'var(--awake)', rem: 'var(--rem)', light: 'var(--light)', deep: 'var(--deep)' } as const;
+const STAGE_NAMES = { awake: 'despierto', rem: 'REM', light: 'ligero', deep: 'profundo' } as const;
+
+/** The night segment by segment: despierto on top, profundo at the bottom, on the night's own time axis. */
+export function Hypnogram({ levels, label }: { levels: { start: string; end: string; stage: keyof typeof STAGE_ROWS }[]; label: string }) {
+  const minute = (hhmm: string) => onAxis(hhmm);
+  const from = minute(levels[0]!.start);
+  const span = Math.max(minute(levels.at(-1)!.end) - from, 1);
+  const x = (hhmm: string) => 8 + ((minute(hhmm) - from) / span) * 284;
+  // Whole hours on the axis (it starts at 21:00, so whole axis hours are whole clock hours), every 2 h on a long night.
+  const step = span > 6 * 60 ? 120 : 60;
+  const hours: number[] = [];
+  for (let m = Math.ceil(from / step) * step; m <= from + span; m += step) hours.push(m);
+  return (
+    <svg viewBox="0 0 300 92" style={{ width: '100%', marginTop: 8 }} role="img"
+      aria-label={`${label}. ${levels.map((l) => `${l.start} a ${l.end} ${STAGE_NAMES[l.stage]}`).join(', ')}`}>
+      {levels.map((l, i) => (
+        <rect key={i} x={x(l.start)} y={4 + STAGE_ROWS[l.stage] * 18} width={Math.max(x(l.end) - x(l.start), 1)} height="14" rx="2" fill={STAGE_COLORS[l.stage]} />
+      ))}
+      {hours.map((m) => {
+        const t = (m + AXIS_START) % 1440;
+        const hhmm = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+        return <text key={m} x={8 + ((m - from) / span) * 284} y="88" fontSize="9" fill={AXIS} textAnchor="middle">{hhmm}</text>;
+      })}
     </svg>
   );
 }

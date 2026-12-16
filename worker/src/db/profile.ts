@@ -8,7 +8,6 @@ export type Profile = {
   paceAtHr: number;
   warmup: WarmupRules;
   gymSplit: Partial<Record<'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun', string>>;
-  sleepPlan: { startDate: string; startBedtime: string };
   vdotCalibration: number;
 };
 
@@ -20,7 +19,6 @@ export const DEFAULT_PROFILE: Profile = {
   paceAtHr: 140,
   warmup: { streetTrotMinutes: 10, easyHr: [120, 140], treadmillWalk: 'caminata suave' },
   gymSplit: {},
-  sleepPlan: { startDate: '2030-01-01', startBedtime: '00:30' },
   vdotCalibration: 1,
 };
 

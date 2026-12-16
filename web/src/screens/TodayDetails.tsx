@@ -60,9 +60,6 @@ function SleepDetail({ history }: { history: DayTrend[] }) {
               </div>
             </>
           )}
-          <div className="divider" />
-          <Kv label={`Plan: acostarte ${data.schedule.bedtime}`}>{n.start ? `te dormiste ${n.start}` : '—'}</Kv>
-          <Kv label={`Plan: despertador ${data.schedule.wake}`}>{n.end ? `te levantaste ${n.end}` : '—'}</Kv>
         </>
       ) : <p className="mut">Todavía no llegó la noche de hoy.</p>}
       <Section title="Puntaje">
@@ -88,9 +85,8 @@ function SleepDetail({ history }: { history: DayTrend[] }) {
       )}
       {history.some((d) => d.bedtime && d.wake) && (
         <Section title="Horarios">
-          <SleepWindows label="Horarios de las últimas 2 semanas" labels={dates(history)} planBed={data.schedule.bedtime} planWake={data.schedule.wake}
+          <SleepWindows label="Horarios de las últimas 2 semanas" labels={dates(history)}
             nights={history.map((d) => ({ bed: d.bedtime, wake: d.wake }))} />
-          <div className="leg"><span><i style={{ background: 'rgba(255,255,255,.4)' }} />Tu plan</span></div>
           {spread && <Kv label="Te dormiste entre">{spread.earliest} a {spread.latest}</Kv>}
         </Section>
       )}

@@ -4,8 +4,7 @@ export { bedtimeSpread, nightsInRange, weekChange } from './trends';
 export { bodyBatteryLevel, hrvStatus, restingHrStatus, type BodyBatteryLevel, type HrvStatus, type RestingHrStatus } from './readings';
 export { loadSeries, type DailyLoad, type LoadPoint } from './load';
 export { longRunCapKm, type RunDistance } from './long-run';
-export { sleepSchedule, type SleepSchedule } from './sleep-plan';
-export { gymStreak, runningWeekDone, wakeStreak, type PlannedRun } from './streaks';
+export { gymStreak, runningWeekDone, type PlannedRun } from './streaks';
 export { kmhFromPace, paceAtHeartRate, trainingPaces, zoneOf, type EasyRun, type TrainingPaces, type ZoneFloors } from './training';
 export { RACE_DISTANCES_M, raceTimeForVdot, vdotFromRace } from './vdot';
 export { calibrationFactor, effectiveVdot, vdotShape, type RunForVdot, type VdotSample } from './vdot-shape';
@@ -23,3 +22,4 @@ export { splitMarkers, type ActionState, type ChatAction, type ChatPart, type Co
 export { runTemplate, weekTemplate, type ReplyTemplate } from './templates';
 export * from './gym';
 export * from './race-goal';
+export * from './sleep-night';

@@ -11,7 +11,6 @@ export const PROFILE: Profile = {
   paceAtHr: 140,
   warmup: { streetTrotMinutes: 12, easyHr: [125, 145], treadmillWalk: 'caminata a 5 km/h' },
   gymSplit: { mon: 'Pierna', tue: 'Pull', thu: 'Push', fri: 'Pull', sun: 'Push' },
-  sleepPlan: { startDate: '2030-03-01', startBedtime: '01:00' },
   vdotCalibration: 1,
 };
 

@@ -22,6 +22,8 @@ export type DayRow = {
   calories_active: number | null;
   steps: number | null;
   training_status: string | null;
+  sleep_levels: string | null;
+  awake_count: number | null;
   synced_at: string;
 };
 
