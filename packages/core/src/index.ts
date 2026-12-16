@@ -17,3 +17,4 @@ export { DEFAULT_TODAY_CARDS, loadZone, TODAY_CARDS, validTodayCards, type Today
 export { averageSplit, daysUntil, kgChange, nextRace, weekTotals } from './today-insights';
 export { seasonOf, type Season } from './season';
 export { PERIODS, periodSeries, periodStart, SERIES_METRICS, type Combine, type Period, type Sample, type SeriesMetric, type SeriesPoint } from './series';
+export { memoryFromMarkdown, type MemoryLine } from './memory-import';
