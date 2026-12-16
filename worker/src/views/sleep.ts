@@ -2,8 +2,8 @@ import { addDays, bedtimeDeviation, meanClock, normalRange, sleepGoalProgress, t
 import { daysBetween } from '../db/queries';
 import type { DayRow } from '../db/rows';
 import { sleepGoals } from '../db/sleep-goals';
+import { buildSleepTraining } from './sleep-training';
 
-const GOOD_SCORE = 80;
 const WINDOW_DAYS = 28;
 
 export function night(d: DayRow): NightView {
@@ -52,10 +52,7 @@ export async function buildSleep(db: D1Database, today: string): Promise<SleepVi
     month: nights,
     ranges: { hrv: hrvRange(days.at(-1)), restingHr: normalRange(nights.map((n) => n.restingHr)) },
     regularity: bedtimeDeviation(nights.map((n) => n.start)),
-    hrvByScore: {
-      good: mean(nights.filter((n) => (n.score ?? 0) >= GOOD_SCORE).map((n) => n.hrv)),
-      poor: mean(nights.filter((n) => n.score !== null && n.score < GOOD_SCORE).map((n) => n.hrv)),
-    },
+    training: await buildSleepTraining(db, today),
     goals: goals.map((g) => ({ ...g, progress: sleepGoalProgress(g, nights) })),
   };
 }

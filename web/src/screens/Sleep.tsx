@@ -1,7 +1,7 @@
 import type { SleepGoalView, SleepView } from '@panel/core';
 import { useNavigate } from 'react-router';
 import { useApi } from '../lib/api';
-import { hoursMinutes, num, shortDate, weekdayShort, whole } from '../lib/format';
+import { hoursMinutes, shortDate, weekdayShort, whole } from '../lib/format';
 import { Ring, SleepWindows, StageBar } from '../ui/charts';
 import { SCORE_COLOR } from '../ui/colors';
 import { Icon } from '../ui/Icon';
@@ -10,6 +10,7 @@ import { SLEEP_GOALS } from '../lib/sleepGoals';
 import { Sheet, useSheetParam } from '../ui/Sheet';
 import { WeekDots } from '../ui/WeekDots';
 import { NightSheet, TrendSheet } from './SleepSheets';
+import { TrainingCards, trainingSheet } from './SleepTraining';
 
 const chev = <Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} />;
 
@@ -40,6 +41,7 @@ export function Sleep() {
   if (!data) return <Screen title="Sueño"><Pending error={error} onRetry={reload} /></Screen>;
   const n = data.lastNight;
   const nightOpen = detail === 'noche' && n !== null;
+  const comparison = detail ? trainingSheet(detail, data.training) : null;
   return (
     <Screen title="Sueño">
       {n ? (
@@ -75,13 +77,7 @@ export function Sleep() {
         )}
       </button>
 
-      {data.hrvByScore.good !== null && data.hrvByScore.poor !== null && (
-        <div className="card">
-          <div className="kicker"><Icon name="pulse" small />Sueño y HRV · 4 semanas</div>
-          <div className="kv"><span>Noches de 80 o más</span><b className="num">{num(data.hrvByScore.good)} ms</b></div>
-          <div className="kv"><span>Noches de menos de 80</span><b className="num">{num(data.hrvByScore.poor)} ms</b></div>
-        </div>
-      )}
+      <TrainingCards t={data.training} open={openDetail} />
 
       <Sheet open={nightOpen} title={n ? `Noche del ${shortDate(n.date)}` : ''} onClose={closeDetail}>
         {n && <NightSheet n={n} ranges={data.ranges} />}
@@ -94,6 +90,9 @@ export function Sleep() {
         <div className="btns">
           <button type="button" className="btn" onClick={() => navigate('/chat/nueva?pedido=sueno')}><Icon name="chat" small />Chatear sobre esto</button>
         </div>
+      </Sheet>
+      <Sheet open={comparison !== null} title={comparison?.title ?? ''} onClose={closeDetail}>
+        {comparison?.body}
       </Sheet>
     </Screen>
   );

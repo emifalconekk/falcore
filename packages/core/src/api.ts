@@ -1,4 +1,5 @@
 // Response shapes shared by the Worker and the web app.
+import type { Comparison } from './compare';
 import type { RunStep, SessionKind, Surface } from './plan';
 import type { Period, SeriesMetric, SeriesPoint } from './series';
 import type { SleepGoal, SleepGoalProgress } from './sleep-goals';
@@ -115,7 +116,7 @@ export type SleepView = {
   ranges: { hrv: { low: number; high: number } | null; restingHr: { low: number; high: number } | null };
   /** Minutes, on average, away from your usual bedtime over the last 4 weeks. */
   regularity: number | null;
-  hrvByScore: { good: number | null; poor: number | null };
+  training: SleepTrainingView;
   goals: SleepGoalView[];
 };
 
@@ -185,4 +186,11 @@ export type GymView = {
   routines: GymRoutineView[];
   exercises: GymExerciseView[];
   muscles: { weeks: string[]; groups: { group: string; sets: number[] }[] };
+};
+
+/** Sleep against training, computed by code; every comparison carries how many cases each group has. */
+export type SleepTrainingView = {
+  hrv: { points: { date: string; score: number; hrv: number }[]; byScore: Comparison };
+  afterTraining: { byDay: Comparison; byHour: Comparison };
+  inRuns: { easyHr: Comparison };
 };
