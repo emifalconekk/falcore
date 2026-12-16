@@ -1,5 +1,6 @@
 // What a coach message shows: formatted text, panel blocks built from stored data, and action cards.
 import type { HourForecast } from './best-hour';
+import type { ExerciseSession } from './gym';
 import type { SeriesMetric, SeriesPoint } from './series';
 
 /** A line like `[[block trend vdot]]`: the coach asks for a block; the panel builds it. */
@@ -37,12 +38,14 @@ export type PanelBlock =
   | { type: 'forecast'; title: string; hours: Pick<HourForecast, 'time' | 'tempC' | 'dewC'>[]; best: string | null }
   | { type: 'week'; title: string; days: WeekDay[]; runs: { done: number; planned: number }; gym: number; vdot: { from: number; to: number } | null; sleepHours: number | null }
   | { type: 'night'; title: string; stages: { deep: number; light: number; rem: number; awake: number } }
-  | { type: 'similar'; title: string; runs: RunCompare[] };
+  | { type: 'similar'; title: string; runs: RunCompare[] }
+  | { type: 'gym'; title: string; sessions: ExerciseSession[] };
 
 export type ActionState = 'pending' | 'done' | 'dismissed' | 'failed';
 export type ChatAction =
   | { type: 'watch'; sessionId: string; surface: 'street' | 'treadmill'; title: string; state: ActionState }
-  | { type: 'move'; sessionId: string; from: string; to: string; title: string; state: ActionState };
+  | { type: 'move'; sessionId: string; from: string; to: string; title: string; state: ActionState }
+  | { type: 'gymnote'; exerciseId: string; title: string; text: string; state: ActionState };
 
 export type ChatPart =
   | { kind: 'text'; text: string }

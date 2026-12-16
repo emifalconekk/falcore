@@ -6,10 +6,16 @@ import { moveCheckFor, moveSession } from '../db/plan-moves';
 import { readProfile } from '../db/profile';
 import type { MessageRow, PlanRow } from '../db/rows';
 import { mcpCaller } from '../sync/mcp-client';
+import { writeGymNote } from '../sync/opengym';
 import { sendToWatch } from '../sync/watch';
 import type { Stored } from './thread';
 
 async function carryOut(env: Env, action: ChatAction): Promise<boolean> {
+  if (action.type === 'gymnote') {
+    if (!env.OPENGYM_URL || !env.OPENGYM_TOKEN) return false;
+    await writeGymNote(env.OPENGYM_URL, env.OPENGYM_TOKEN, action.exerciseId, action.text, localDate(env.TIMEZONE));
+    return true;
+  }
   const run = await env.DB.prepare('SELECT * FROM plan_sessions WHERE id = ?').bind(action.sessionId).first<PlanRow>();
   if (!run) return false;
   if (action.type === 'move') {

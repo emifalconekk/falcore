@@ -3,6 +3,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { forecastByDay, type HourForecast } from '@panel/core';
 import { isDate } from '../dates';
 import { readSetting } from '../db/profile';
+import { exerciseName, gymForCoach, gymNames } from '../db/gym';
 import { activitiesBetween, daysBetween, gymBetween, planBetween } from '../db/queries';
 
 type Tool = Anthropic.Beta.Messages.BetaTool;
@@ -25,6 +26,18 @@ export const TOOLS: Tool[] = [
     input_schema: {
       type: 'object',
       properties: { date: { type: 'string', description: 'YYYY-MM-DD; omit for every stored day' } },
+      additionalProperties: false,
+    },
+  },
+  { name: 'get_gym', description: 'Gym sessions from openGym: each exercise (id and name) with its sets as "kg×reps" (max 62 days).', input_schema: RANGE },
+  {
+    name: 'propose_gym_note',
+    description:
+      'Only when the athlete asks what to change in the gym: offers a card that, if they tap it, leaves a one-line proposal in that exercise\'s note in openGym (shown under its name while training). They change the weight themselves.',
+    input_schema: {
+      type: 'object',
+      properties: { exercise: { type: 'string', description: 'exercise id from get_gym' }, text: { type: 'string', maxLength: 140 } },
+      required: ['exercise', 'text'],
       additionalProperties: false,
     },
   },
@@ -56,6 +69,13 @@ export async function runTool(db: D1Database, name: string, input: Record<string
     await db.prepare("INSERT INTO memory (category, text, source, created_at, updated_at) VALUES (?, ?, 'ai', ?, ?)").bind(category, text.trim(), now, now).run();
     return ok({ saved: true });
   }
+  if (name === 'propose_gym_note') {
+    const { exercise, text } = input;
+    const names = await gymNames(db);
+    const known = typeof exercise === 'string' && (await db.prepare("SELECT 1 FROM gym_sessions WHERE entries LIKE ?").bind(`%"id":${JSON.stringify(exercise)}%`).first());
+    if (!known || typeof text !== 'string' || !text.trim() || text.length > 140 || text.includes('\n')) return { content: 'unknown exercise or invalid text', isError: true };
+    return ok({ proposed: true, exercise: exerciseName(names, exercise) });
+  }
   if (name === 'get_forecast') {
     const days = forecastByDay((await readSetting<HourForecast[]>(db, 'forecast')) ?? []).filter((d) => input.date === undefined || d.date === input.date);
     return days.length ? ok(days) : { content: 'no forecast stored for that day; it covers today and the next 2 days', isError: false };
@@ -63,6 +83,7 @@ export async function runTool(db: D1Database, name: string, input: Record<string
   if (!validRange(input)) return { content: `from/to must be dates, from <= to, at most ${MAX_DAYS} days apart`, isError: true };
   if (name === 'get_days') return ok(await daysBetween(db, input.from, input.to));
   if (name === 'get_activities') return ok(await activitiesBetween(db, input.from, input.to));
+  if (name === 'get_gym') return ok(await gymForCoach(db, input.from, input.to));
   if (name === 'get_plan') return ok({ runs: await planBetween(db, input.from, input.to), gym: await gymBetween(db, input.from, input.to) });
   return { content: `unknown tool ${name}`, isError: true };
 }

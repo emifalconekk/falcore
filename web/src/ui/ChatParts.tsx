@@ -77,6 +77,19 @@ function Similar({ block }: { block: Extract<PanelBlock, { type: 'similar' }> })
   );
 }
 
+const setsText = (sets: { w: number; r: number }[]) => sets.map((s) => `${num(s.w, s.w % 1 ? 1 : 0)} × ${s.r}`).join(' · ');
+
+function Gym({ block }: { block: Extract<PanelBlock, { type: 'gym' }> }) {
+  return (
+    <table className="chat-table" aria-label={block.title}>
+      <thead><tr><th>Fecha</th><th>Series (kg × reps)</th></tr></thead>
+      <tbody>
+        {block.sessions.map((s) => <tr key={s.date}><td>{shortDate(s.date)}</td><td className="num">{setsText(s.sets)}</td></tr>)}
+      </tbody>
+    </table>
+  );
+}
+
 const RUN_DOT = { done: { fill: '#30d158', stroke: '#30d158' }, planned: { fill: 'none', stroke: '#30d158' }, missed: { fill: 'none', stroke: '#ff453a' } } as const;
 const RUN_NAME = { done: 'corrida hecha', planned: 'corrida por hacer', missed: 'corrida no hecha' } as const;
 
@@ -113,6 +126,7 @@ function Block({ block }: { block: PanelBlock }) {
       {block.type === 'night' && <Night block={block} />}
       {block.type === 'similar' && <Similar block={block} />}
       {block.type === 'week' && <Week block={block} />}
+      {block.type === 'gym' && <Gym block={block} />}
     </div>
   );
 }
@@ -120,6 +134,7 @@ function Block({ block }: { block: PanelBlock }) {
 const ACTION_TEXT = {
   move: { group: 'Mover', apply: () => 'Mover', done: (a: ChatAction) => `✓ Movida al ${a.type === 'move' ? dayAndDate(a.to) : ''}`, failed: 'No se pudo mover' },
   watch: { group: 'Mandar al reloj', apply: (a: ChatAction) => `Mandar versión ${a.type === 'watch' && a.surface === 'treadmill' ? 'cinta' : 'calle'}`, done: () => '✓ En el reloj', failed: 'No se pudo mandar al reloj' },
+  gymnote: { group: 'Nota en openGym', apply: () => 'Dejar la nota', done: () => '✓ Nota en openGym', failed: 'No se pudo escribir en openGym' },
 } as const;
 
 /** A change the coach proposes. Nothing happens until it is tapped; the result stays on the card. */
@@ -141,6 +156,12 @@ function Action({ action, path }: { action: ChatAction; path: string }) {
     <div className="change" role="group" aria-label={`${text.group} ${action.title}`}>
       <div className="change-lab">{action.title}</div>
       {action.type === 'move' && <div className="kv"><span>{text.group}</span><b className="num">{dayAndDate(action.from)} → {dayAndDate(action.to)}</b></div>}
+      {action.type === 'gymnote' && (
+        <>
+          <div style={{ margin: '4px 0' }}>{action.text}</div>
+          <div className="mut3">El peso lo cambiás vos en openGym.</div>
+        </>
+      )}
       {state === 'pending' && (
         <div className="btns">
           <button type="button" className="btn pri" disabled={busy} onClick={() => void decide('apply')}>{text.apply(action)}</button>
@@ -148,7 +169,7 @@ function Action({ action, path }: { action: ChatAction; path: string }) {
         </div>
       )}
       {state === 'done' && <div className="change-done">{text.done(action)}</div>}
-      {state === 'dismissed' && <div className="change-off">Descartado · el plan sigue igual</div>}
+      {state === 'dismissed' && <div className="change-off">{action.type === 'gymnote' ? 'Descartado · openGym sigue igual' : 'Descartado · el plan sigue igual'}</div>}
       {state === 'failed' && (
         <>
           <div className="change-fail">{text.failed}</div>
