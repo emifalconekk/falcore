@@ -6,6 +6,7 @@ import { clock, hoursMinutes, num, pace, whole } from '../lib/format';
 import { Gauge, RangeBar, Ring } from '../ui/charts';
 import { GOAL_COLORS, SCORE_COLOR, SCORE_LABEL } from '../ui/colors';
 import { Icon } from '../ui/Icon';
+import { FinishedRunCard } from '../ui/FinishedRunCard';
 import { SessionCard } from '../ui/SessionCard';
 import { signed } from '../ui/SheetParts';
 import { LOAD_READING } from './TrainingDetails';
@@ -147,10 +148,13 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
   const w = data.widgets;
   switch (card) {
     case 'run':
+      if (data.upcoming?.finished && data.upcoming.session.activityId) {
+        return <FinishedRunCard session={{ ...data.upcoming.session, activityId: data.upcoming.session.activityId }} run={data.upcoming.finished} />;
+      }
       return data.upcoming ? (
         <SessionCard session={data.upcoming.session} kicker={`Running · ${data.upcoming.day === 'today' ? 'hoy' : 'mañana'}`}
-          bestHour={data.upcoming.day === 'today' && !data.upcoming.finished ? data.bestHour : null} alerts={data.upcoming.alerts}
-          onMove={data.upcoming.moveOptions.length ? () => open(MOVE_SHEET) : undefined} finished={data.upcoming.finished} />
+          bestHour={data.upcoming.day === 'today' ? data.bestHour : null} alerts={data.upcoming.alerts}
+          onMove={data.upcoming.moveOptions.length ? () => open(MOVE_SHEET) : undefined} />
       ) : <Empty card="run" text="No hay corrida hoy ni mañana en el plan." />;
     case 'vdot':
       return w.vdot === null ? <Empty card="vdot" text="Hace falta alguna corrida para calcularlo." /> : <Vdot vdot={w.vdot} goals={data.goals} open={open} />;

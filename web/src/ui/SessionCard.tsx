@@ -5,7 +5,6 @@ import { api, ApiError } from '../lib/api';
 import { useRunChat } from '../lib/runChat';
 import { stepLines, totalMinutes } from '../lib/steps';
 import { Icon } from './Icon';
-import { RunAnalysis } from './RunAnalysis';
 import { Segmented } from './Segmented';
 import { useToast } from './Toast';
 import { ALERT_NAME, AlertIcon, alertWhy } from './Weather';
@@ -31,9 +30,8 @@ function AlertStrip({ alerts, onTreadmill, onMove, onChat }: { alerts: WeatherAl
 }
 
 /** `onMove` only when there is a valid day to move to; without one, Pasar a cinta is what is left. */
-export function SessionCard({ session, kicker, bestHour, alerts = [], onMove, finished }: {
+export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: {
   session: SessionView; kicker: string; bestHour?: TodayView['bestHour'] | null; alerts?: WeatherAlert[]; onMove?: () => void;
-  finished?: NonNullable<TodayView['upcoming']>['finished'];
 }) {
   const [surface, setSurface] = useState<Surface>(session.watch?.surface ?? 'street');
   const [onWatch, setOnWatch] = useState(session.watch ?? null);
@@ -88,14 +86,7 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove, fi
           {bestHour.tomorrow && <div className="mut" style={{ marginTop: 4 }}>Hoy ya no quedan buenas horas.</div>}
         </>
       )}
-      {finished && session.activityId && (
-        <>
-          <div className="divider" />
-          <div className="kicker"><Icon name="check" small />Entrenamiento terminado</div>
-          <RunAnalysis activityId={session.activityId} analyzed={finished.analyzed} verdict={finished.verdict} />
-        </>
-      )}
-      {!finished && session.status === 'done' && session.activityId && (
+      {session.status === 'done' && session.activityId && (
         <div className="btns">
           <button type="button" className="btn" aria-label="Chatear sobre esto" onClick={() => void openRunChat(session.activityId!)}><Icon name="chat" />Charlar sobre esto</button>
         </div>

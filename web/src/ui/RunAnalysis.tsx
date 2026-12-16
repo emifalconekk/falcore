@@ -21,7 +21,7 @@ export function RunAnalysis({ activityId, analyzed, verdict }: { activityId: str
   }
   return (
     <>
-      <input className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} aria-label="Aclaración (opcional)" placeholder="Aclaración opcional (ej.: iba con dolor de gemelo)" />
+      <input className="input" style={{ width: '100%' }} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} aria-label="Aclaración (opcional)" placeholder="Aclaración opcional (ej.: iba con dolor de gemelo)" />
       <div className="btns" style={{ marginTop: 10 }}>
         <button type="button" className="btn pri" disabled={busy} onClick={() => void go({ note })}>{busy ? 'Analizando…' : 'Analizar'}</button>
         <button type="button" className="btn" disabled={busy} onClick={() => void go()}>Charlar sobre esto</button>

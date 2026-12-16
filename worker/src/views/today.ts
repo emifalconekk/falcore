@@ -116,7 +116,12 @@ async function finishedOf(db: D1Database, run: ActivityRow | undefined): Promise
   if (!run) return undefined;
   const analyzed = run.analyzed_at !== null;
   const threadId = analyzed ? await threadIdFor(db, 'workout', run.id) : null;
-  return { analyzed, verdict: threadId ? await verdictOf(db, threadId) : null };
+  const km = (run.distance_m ?? 0) / 1000;
+  return {
+    analyzed, verdict: threadId ? await verdictOf(db, threadId) : null,
+    km: Math.round(km * 100) / 100, durationSec: run.duration_s ?? 0,
+    paceSecPerKm: run.duration_s && km ? Math.round(run.duration_s / km) : null, avgHr: run.avg_hr,
+  };
 }
 
 /** Today's run, kept for the rest of the day once done so it can be analyzed; tomorrow's when today has none. */
