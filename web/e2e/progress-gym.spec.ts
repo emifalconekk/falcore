@@ -33,7 +33,7 @@ test('a routine sheet: how often, volume over time and its exercises, which open
   await openGym(page);
   await page.getByRole('button', { name: /^Rutina Pierna/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Pierna' });
-  await expect(sheet).toContainText('1 por semana');
+  await expect(sheet).toContainText('1 vez por semana');
   await expect(sheet.getByRole('img', { name: /Volumen por sesión/ })).toBeVisible();
   await sheet.getByRole('button', { name: 'Curl femoral' }).click();
   await expect(page.getByRole('dialog', { name: 'Curl femoral' })).toBeVisible();
