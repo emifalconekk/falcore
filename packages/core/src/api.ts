@@ -151,6 +151,8 @@ export type ProgressView = {
     vdotSeries: { date: string; vdot: number }[];
     load: { date: string; acute: number; chronic: number; ratio: number | null }[];
     predictions: { label: string; seconds: number }[];
+    /** Week by week, what each classic distance's VDOT predicts. */
+    predictionSeries: { date: string; times: { label: string; seconds: number }[] }[];
     paces: { label: string; street: string; treadmill: string; hr: string }[];
     paceAt145: { month: string; secPerKm: number }[];
     kmPerWeek: { weekStart: string; km: number }[];
