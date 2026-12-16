@@ -5,6 +5,7 @@ import { isDate } from '../dates';
 import { readSetting } from '../db/profile';
 import { exerciseName, gymForCoach, gymNames } from '../db/gym';
 import { activitiesBetween, daysBetween, gymBetween, planBetween } from '../db/queries';
+import type { ActivityRow } from '../db/rows';
 
 type Tool = Anthropic.Beta.Messages.BetaTool;
 
@@ -77,6 +78,11 @@ export const TOOLS: Tool[] = [
 
 const MAX_DAYS = 62;
 
+/** A run's laps and 5-second samples would fill the context; the series and hr cards give the coach what they say. */
+function forCoach({ laps: _laps, hr_samples: _samples, analyzed_at: _analyzed, ...activity }: ActivityRow): Partial<ActivityRow> {
+  return activity;
+}
+
 function validRange(input: { from?: unknown; to?: unknown }): input is { from: string; to: string } {
   if (!isDate(input.from) || !isDate(input.to) || input.from > input.to) return false;
   return (Date.parse(input.to) - Date.parse(input.from)) / 86_400_000 <= MAX_DAYS;
@@ -112,7 +118,7 @@ export async function runTool(db: D1Database, name: string, input: Record<string
   }
   if (!validRange(input)) return { content: `from/to must be dates, from <= to, at most ${MAX_DAYS} days apart`, isError: true };
   if (name === 'get_days') return ok(await daysBetween(db, input.from, input.to));
-  if (name === 'get_activities') return ok(await activitiesBetween(db, input.from, input.to));
+  if (name === 'get_activities') return ok((await activitiesBetween(db, input.from, input.to)).map(forCoach));
   if (name === 'get_gym') return ok(await gymForCoach(db, input.from, input.to));
   if (name === 'get_plan') return ok({ runs: await planBetween(db, input.from, input.to), gym: await gymBetween(db, input.from, input.to) });
   return { content: `unknown tool ${name}`, isError: true };
