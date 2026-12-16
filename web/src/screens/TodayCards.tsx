@@ -2,7 +2,7 @@
 import { useId, type ReactNode } from 'react';
 import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type GoalView, type TodayCard, type TodayView } from '@panel/core';
 import { CARDS } from '../lib/todayCards';
-import { clock, hoursMinutes, num, pace, whole } from '../lib/format';
+import { clock, hoursMinutes, num, whole } from '../lib/format';
 import { Gauge, RangeBar, Ring } from '../ui/charts';
 import { GOAL_COLORS, SCORE_COLOR, SCORE_LABEL } from '../ui/colors';
 import { Icon } from '../ui/Icon';
@@ -98,8 +98,8 @@ function LastRun({ run, open }: { run: NonNullable<TodayView['lastRun']>; open: 
     <DetailCard card="lastRun" onOpen={open}>
       <div className="mut" style={{ marginBottom: 4 }}>{run.name}</div>
       <div className="stat3">
-        <div><div className="sv num">{num(run.km, 1)} km</div><div className="sl">Distancia</div></div>
-        <div><div className="sv num">{run.paceSecPerKm ? pace(run.paceSecPerKm) : '—'}</div><div className="sl">Ritmo</div></div>
+        <div><div className="sv num">{num(run.km, 1)}<small>km</small></div><div className="sl">Distancia</div></div>
+        {run.paceSecPerKm !== null && <div><div className="sv num">{clock(run.paceSecPerKm)}<small>/km</small></div><div className="sl">Ritmo</div></div>}
         <div><div className="sv num">{run.avgHr === null ? '—' : whole(run.avgHr)}</div><div className="sl">FC media</div></div>
       </div>
       <div className="mut" style={{ marginTop: 8 }}>{run.analyzed ? run.verdict ?? 'Analizada' : 'Sin analizar'}</div>
