@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import type { ActionState, ChatAction, ChatPart, PanelBlock, SeriesMetric } from '@panel/core';
 import { api } from '../lib/api';
-import { dayAndDate, hoursMinutes, num, pace, shortDate, weekdayShort } from '../lib/format';
+import { clock, dayAndDate, hoursMinutes, num, pace, shortDate, weekdayShort } from '../lib/format';
 import { ChatText } from './ChatText';
 import { StageBar, TrendLine } from './charts';
 
@@ -77,6 +77,48 @@ function Similar({ block }: { block: Extract<PanelBlock, { type: 'similar' }> })
   );
 }
 
+function Series({ block }: { block: Extract<PanelBlock, { type: 'series' }> }) {
+  return (
+    <table className="chat-table" aria-label={block.title}>
+      <thead><tr><th>#</th><th>Tiempo</th><th>Dist.</th><th>Ritmo</th><th>FC estable</th><th>Máx.</th></tr></thead>
+      <tbody>
+        {block.reps.map((r) => (
+          <tr key={r.n}>
+            <td>{r.n}</td><td className="num">{clock(r.seconds)}</td><td className="num">{num(r.meters / 1000, 1)} km</td>
+            <td className="num">{r.paceSecKm === null ? '—' : pace(r.paceSecKm)}</td>
+            <td className="num">{r.steadyHr ?? '—'}</td><td className="num">{r.maxHr ?? '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Heart rate over the run, with the easy ceiling dashed. */
+function HeartRate({ block }: { block: Extract<PanelBlock, { type: 'hr' }> }) {
+  const hrs = block.points.map((p) => p.hr);
+  const lo = Math.min(...hrs, block.ceiling) - 5;
+  const hi = Math.max(...hrs, block.ceiling) + 5;
+  const end = block.points.at(-1)?.t ?? 1;
+  const x = (t: number) => 8 + (t / end) * 284;
+  const y = (hr: number) => 8 + (1 - (hr - lo) / (hi - lo)) * 84;
+  const line = block.points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.hr).toFixed(1)}`).join(' ');
+  return (
+    <>
+      <svg viewBox="0 0 300 108" style={{ width: '100%' }} role="img"
+        aria-label={`FC durante la corrida: de ${Math.min(...hrs)} a ${Math.max(...hrs)} lpm, techo de suave ${block.ceiling}`}>
+        <line x1="8" x2="292" y1={y(block.ceiling)} y2={y(block.ceiling)} stroke="#ff9f0a" strokeDasharray="4 3" />
+        <path d={line} fill="none" stroke="#ff453a" strokeWidth="2" />
+        <text x="292" y={y(block.ceiling) - 4} fontSize="9" fill="#ff9f0a" textAnchor="end">techo {block.ceiling}</text>
+        <text x="8" y="104" fontSize="9" fill="rgba(235,235,245,.45)">0</text>
+        <text x="292" y="104" fontSize="9" fill="rgba(235,235,245,.45)" textAnchor="end">{Math.round(end / 60)} min</text>
+      </svg>
+      <div className="kv"><span>{num(block.minutesAbove)} min arriba del techo de suave</span></div>
+      {block.paceAtHr && <div className="kv"><span>A {block.paceAtHr.hr} lpm: {pace(block.paceAtHr.secKm)}</span></div>}
+    </>
+  );
+}
+
 const setsText = (sets: { w: number; r: number }[]) => sets.map((s) => `${num(s.w, s.w % 1 ? 1 : 0)} × ${s.r}`).join(' · ');
 
 function Gym({ block }: { block: Extract<PanelBlock, { type: 'gym' }> }) {
@@ -127,6 +169,8 @@ function Block({ block }: { block: PanelBlock }) {
       {block.type === 'similar' && <Similar block={block} />}
       {block.type === 'week' && <Week block={block} />}
       {block.type === 'gym' && <Gym block={block} />}
+      {block.type === 'series' && <Series block={block} />}
+      {block.type === 'hr' && <HeartRate block={block} />}
     </div>
   );
 }

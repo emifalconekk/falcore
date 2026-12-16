@@ -1,6 +1,6 @@
 // The coach asks for a block by name; the panel builds it from stored data, so tables and charts are never invented.
 import {
-  addDays, forecastByDay, PERIODS, SERIES_METRICS, splitMarkers,
+  addDays, forecastByDay, paceAtHr, PERIODS, SERIES_METRICS, splitMarkers, steadyHr, minutesAbove,
   type ChatAction, type ChatPart, type HourForecast, type Marker, type PanelBlock, type Period, type RunCompare, type SeriesMetric, type WeekDay,
 } from '@panel/core';
 import { isDate } from '../dates';
@@ -9,10 +9,13 @@ import { moveCheckFor } from '../db/plan-moves';
 import { readProfile, readSetting } from '../db/profile';
 import { activitiesBetween, daysBetween, gymBetween, planBetween } from '../db/queries';
 import type { ActivityRow, PlanRow } from '../db/rows';
+import { readRunDetail } from '../db/run-detail';
 import { buildSeries } from '../views/series';
 import { currentVdot } from '../views/shared';
 
 const NOT_BUILT = 'No se pudo armar ese bloque.';
+const NO_DETAIL = 'Esta corrida no tiene vueltas ni FC guardadas.';
+const HR_POINTS = 120;
 class Missing extends Error {}
 
 const WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -79,6 +82,35 @@ const BLOCKS: Record<string, Builder> = {
     if (!d || d.deep_seconds === null || d.light_seconds === null || d.rem_seconds === null) throw new Missing('Garmin no mandó las fases de esa noche.');
     const hours = (s: number | null) => (s ?? 0) / 3600;
     return { type: 'night', title: `Fases de la noche del ${shortDay(date)}`, stages: { deep: hours(d.deep_seconds), light: hours(d.light_seconds), rem: hours(d.rem_seconds), awake: hours(d.awake_seconds) } };
+  },
+  series: async (db, [id]) => {
+    const detail = await readRunDetail(db, id ?? '');
+    const work = detail?.segments.filter((s) => s.kind === 'work') ?? [];
+    if (!work.length) throw new Missing(NO_DETAIL);
+    return {
+      type: 'series',
+      title: `Series · ${detail!.run.name}`,
+      reps: work.map((s, i) => ({
+        n: i + 1, seconds: s.seconds, meters: s.meters,
+        paceSecKm: s.meters > 0 ? Math.round(s.seconds / (s.meters / 1000)) : null,
+        avgHr: s.avgHr, steadyHr: steadyHr(detail!.samples, s.start, s.start + s.seconds), maxHr: s.maxHr,
+      })),
+    };
+  },
+  hr: async (db, [id]) => {
+    const [detail, profile] = await Promise.all([readRunDetail(db, id ?? ''), readProfile(db)]);
+    const withHr = detail?.samples.filter((s) => s.hr !== null) ?? [];
+    if (!withHr.length) throw new Missing(NO_DETAIL);
+    const every = Math.ceil(withHr.length / HR_POINTS);
+    const pace = paceAtHr(detail!.samples, profile.paceAtHr);
+    return {
+      type: 'hr',
+      title: `FC durante la corrida · ${detail!.run.name}`,
+      points: withHr.filter((_, i) => i % every === 0).map((s) => ({ t: s.t, hr: s.hr! })),
+      ceiling: profile.easyHr[1],
+      minutesAbove: Math.round(minutesAbove(detail!.samples, profile.easyHr[1]) * 10) / 10,
+      paceAtHr: pace === null ? null : { hr: profile.paceAtHr, secKm: pace },
+    };
   },
   similar: async (db, [id]) => {
     const current = await db.prepare('SELECT * FROM activities WHERE id = ?').bind(id ?? '').first<ActivityRow>();

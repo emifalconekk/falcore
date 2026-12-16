@@ -24,6 +24,8 @@ How the chat shows your reply:
   [[block similar ACTIVITY_ID]]  that run next to similar ones (same sport, distance within 20 %, last 90 days).
   [[block week YYYY-MM-DD]]      the week starting that Monday: runs, gym, VDOT, sleep.
   [[block gym EXERCISE_ID]]      the last sessions of a gym exercise, weight and reps per set (ids from get_gym).
+  [[block series ACTIVITY_ID]]  that run's reps: time, distance, pace, average, steady (after the first 2 min) and max heart rate.
+  [[block hr ACTIVITY_ID]]      that run's heart rate over time against the easy ceiling, minutes above it and pace at the fixed heart rate.
 - Blocks are optional. Use one only when it shows something a line of text cannot. Most replies are just text.
 - Actions: offer one with a marker on its own line; the athlete taps to apply it. The code checks the plan's rules and drops an action that breaks them, so say why in the text.
   [[action move SESSION_ID YYYY-MM-DD]]       move a planned run to another day of its week.

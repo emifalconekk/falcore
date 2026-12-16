@@ -8,6 +8,7 @@ import { mcpCaller } from './mcp-client';
 import { syncOpenGym } from './opengym';
 import { reconcilePlan } from './plan-status';
 import { sendWeatherNotice } from './notify';
+import { syncRunDetail } from './run-detail';
 import { syncWeather } from './weather';
 
 export type SyncReport = { garmin: GarminSyncResult | string; openGym: number | string; weather: number | string };
@@ -43,6 +44,9 @@ export async function syncAll(env: Env, fetcher: typeof fetch = fetch): Promise<
     ),
     logged(env.DB, 'weather', () => syncWeather(env.DB, fetcher)),
   ]);
+  if (env.GARMIN_URL && env.GARMIN_KEY) {
+    await logged(env.DB, 'run_detail', () => syncRunDetail(env.DB, mcpCaller(env.GARMIN_URL!, env.GARMIN_KEY!, fetcher)));
+  }
   await reconcilePlan(env.DB, today);
   await coachOnItsOwn(env, today);
   await eveningWeatherNotice(env, today, fetcher);

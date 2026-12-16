@@ -47,6 +47,9 @@ export type ActivityRow = {
   temp_c: number | null;
   effective_vdot: number | null;
   analyzed_at: string | null;
+  /** JSON: the watch laps (Lap[]) and the heart rate every 5 s (Sample[]); null until fetched. */
+  laps?: string | null;
+  hr_samples?: string | null;
 };
 
 export type GymRow = { id: string; date: string; name: string; sets: number; exercises: string; entries: string; routine_id: string | null; duration_s: number | null; prs: string };
