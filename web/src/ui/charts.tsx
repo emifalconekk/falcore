@@ -1,6 +1,6 @@
 // Small SVG charts in the mocks' style. Each one only draws; numbers come from the API.
 import { useEffect, useId, useRef, useState } from 'react';
-import { hoursMinutes, num, whole } from '../lib/format';
+import { endLabel, hoursMinutes, num, whole } from '../lib/format';
 
 const WIDTH = 300;
 
@@ -276,7 +276,7 @@ export function TrendLine({ values, labels, color, label, format, band, baseline
         ? <text x={x(lastIndex)} y={y(values[lastIndex]!) - 10} textAnchor="end" fontSize="11" fontWeight="700" fill="#fff" className="num">{format(values[lastIndex]!)}</text>
         : <ScrubMark x={x(index)} y={y(values[index]!)} text={`${labels[index]} · ${format(values[index]!)}`} bottom={100} />}
       <text x="12" y="112" fontSize={AXIS_TEXT} fill={AXIS}>{labels[0]}</text>
-      <text x="288" y="112" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">hoy</text>
+      <text x="288" y="112" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">{endLabel(labels)}</text>
     </svg>
   );
 }
@@ -297,7 +297,7 @@ export function RangeBars({ lows, highs, labels, color, label }: { lows: (number
       })}
       {index !== null && <ScrubMark x={12 + index * w + w / 2} text={`${labels[index]} · ${lows[index] ?? '—'} a ${highs[index]}`} bottom={92} />}
       <text x="12" y="108" fontSize={AXIS_TEXT} fill={AXIS}>{labels[0]}</text>
-      <text x="288" y="108" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">hoy</text>
+      <text x="288" y="108" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">{endLabel(labels)}</text>
     </svg>
   );
 }
