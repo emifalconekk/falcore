@@ -124,7 +124,24 @@ async function upcomingRun(db: D1Database, plan: PlanRow[], today: string, profi
   };
 }
 
-export async function buildToday(db: D1Database, today: string): Promise<TodayView> {
+// Time to get ready: an hour that starts sooner than this is already gone for a run.
+const LEAD_MINUTES = 60;
+
+function minutesOf(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number) as [number, number];
+  return h * 60 + m;
+}
+
+/** Today's best among the hours still ahead; with none left, tomorrow's best. `now` is HH:MM, omitted to see the whole day. */
+function bestHourFrom(forecast: HourForecast[], today: string, now?: string): TodayView['bestHour'] {
+  const ahead = forecast.filter((h) => h.time.startsWith(today) && (!now || minutesOf(h.time.slice(11, 16)) > minutesOf(now) + LEAD_MINUTES));
+  const todayBest = bestRunWindow(ahead);
+  const best = todayBest ?? (now ? bestRunWindow(forecast.filter((h) => h.time.startsWith(addDays(today, 1)))) : null);
+  if (!best) return null;
+  return { time: best.time.slice(11, 16), tempC: best.tempC, ...(best.dewC !== undefined && { dewC: best.dewC }), ...(!todayBest && { tomorrow: true as const }) };
+}
+
+export async function buildToday(db: D1Database, today: string, now?: string): Promise<TodayView> {
   const profile = await readProfile(db);
   const tomorrow = addDays(today, 1);
   const weekStart = mondayOf(today);
@@ -146,7 +163,6 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
   const gymName = profile.gymSplit[WEEKDAY_KEYS[weekdayOf(today)]!];
   const burned = day?.calories_total ?? null;
   const isSunday = weekdayOf(today) === 0;
-  const best = runRow ? bestRunWindow((forecast ?? []).filter((h) => h.time.startsWith(today))) : null;
   const upcoming = await upcomingRun(db, plan, today, profile, alertsByDay(forecast ?? []));
 
   return {
@@ -157,7 +173,7 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
     run: runRow ? sessionView(runRow, profile) : null,
     upcoming,
     gym: gymName ? { name: gymName, done: gym.length > 0 } : null,
-    bestHour: best ? { time: best.time.slice(11, 16), tempC: best.tempC, ...(best.dewC !== undefined && { dewC: best.dewC }) } : null,
+    bestHour: runRow ? bestHourFrom(forecast ?? [], today, now) : null,
     calories: { burned },
     goals: goals.map((g) => goalView(g, vdot)),
     weeklySummary: isSunday ? { weekStart, threadId: await threadIdFor(db, 'week', weekStart) } : null,

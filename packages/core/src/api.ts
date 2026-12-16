@@ -75,7 +75,8 @@ export type TodayView = {
   upcoming: { day: 'today' | 'tomorrow'; session: SessionView; alerts: WeatherAlert[]; moveOptions: string[] } | null;
   gym: { name: string; done: boolean } | null;
   /** dewC is missing while the stored forecast predates it. */
-  bestHour: { time: string; tempC: number; dewC?: number } | null;
+  /** `tomorrow` when no good hour is left today. */
+  bestHour: { time: string; tempC: number; dewC?: number; tomorrow?: true } | null;
   calories: { burned: number | null };
   goals: GoalView[];
   weeklySummary: { weekStart: string; threadId: string | null } | null;

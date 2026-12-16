@@ -78,8 +78,9 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: 
           <div className="divider" />
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <div className="kicker" style={{ margin: 0 }}><Icon name="sun" small />Mejor horario</div>
-            <span className="mut"><b style={{ color: 'var(--tx)' }}>{bestHour.time}</b> · {Math.round(bestHour.tempC)} °C{bestHour.dewC !== undefined && ` · rocío ${Math.round(bestHour.dewC)} °C`}</span>
+            <span className="mut">{bestHour.tomorrow && 'Mañana '}<b style={{ color: 'var(--tx)' }}>{bestHour.time}</b> · {Math.round(bestHour.tempC)} °C{bestHour.dewC !== undefined && ` · rocío ${Math.round(bestHour.dewC)} °C`}</span>
           </div>
+          {bestHour.tomorrow && <div className="mut" style={{ marginTop: 4 }}>Hoy ya no quedan buenas horas.</div>}
         </>
       )}
       {session.status === 'done' && session.activityId && (
