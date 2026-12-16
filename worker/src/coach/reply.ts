@@ -34,7 +34,18 @@ function asTurns(stored: { role: 'user' | 'assistant'; stored: Stored }[]): Para
   return turns;
 }
 
-export async function coachReply(db: D1Database, client: CoachClient, threadId: string, today: string, purpose: string): Promise<string> {
+/** The coach's parts, with the template's fixed blocks it did not ask for placed after its first paragraph. */
+async function withFixed(db: D1Database, text: string, fixed: string[], today: string): Promise<ChatPart[]> {
+  const parts = await buildParts(db, text, today);
+  const missing = [...new Set(fixed)].filter((marker) => !text.split('\n').some((line) => line.trim() === marker));
+  if (!missing.length) return parts;
+  const added = await buildParts(db, missing.join('\n'), today);
+  const at = parts[0]?.kind === 'text' ? 1 : 0;
+  return [...parts.slice(0, at), ...added, ...parts.slice(at)];
+}
+
+/** `fixed` are the blocks this kind of reply always carries (see the reply templates). */
+export async function coachReply(db: D1Database, client: CoachClient, threadId: string, today: string, purpose: string, fixed: string[] = []): Promise<string> {
   const model = modelFor(await spentThisMonth(db));
   if (!model) throw new CoachUnavailable('monthly AI budget reached');
   const system: Params['system'] = [
@@ -43,6 +54,7 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
   ];
   const messages = asTurns(await readMessages(db, threadId));
   const remembered: ChatPart[] = [];
+  const always = [...fixed];
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const response = await client.create({ ...paramsFor(model, system, messages), cache_control: { type: 'ephemeral' } });
@@ -53,7 +65,7 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
       return REFUSED;
     }
     const final = response.stop_reason !== 'tool_use';
-    const view = final ? [...(await buildParts(db, textOf(blocks), today)), ...remembered] : undefined;
+    const view = final ? [...(await withFixed(db, textOf(blocks), always, today)), ...remembered] : undefined;
     await addMessage(db, threadId, 'assistant', { blocks, hidden: !final, view });
     messages.push({ role: 'assistant', content: blocks });
     if (final) return textOf(blocks);
@@ -62,7 +74,9 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
     const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = await Promise.all(
       calls.map(async (call) => {
         const result = await runTool(db, call.name, call.input as Record<string, unknown>);
-        const input = call.input as { text?: unknown };
+        const input = call.input as { text?: unknown; date?: unknown };
+        // A weather answer always shows the forecast of the day it looked up.
+        if (call.name === 'get_forecast' && typeof input.date === 'string' && !result.isError) always.push(`[[block forecast ${input.date}]]`);
         if (call.name === 'remember' && !result.isError) remembered.push({ kind: 'note', text: `Guardado en tu memoria: ${String(input.text).trim()}` });
         return { type: 'tool_result' as const, tool_use_id: call.id, content: result.content, is_error: result.isError };
       }),
