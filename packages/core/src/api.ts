@@ -3,6 +3,7 @@ import type { PanelBlock } from './chat';
 import type { Comparison } from './compare';
 import type { WeatherAlert } from './weather-alerts';
 import type { RunStep, SessionKind, Surface } from './plan';
+import type { VolumeChange } from './gym';
 import type { Period, SeriesMetric, SeriesPoint } from './series';
 import type { SleepGoal, SleepGoalProgress } from './sleep-goals';
 
@@ -210,7 +211,7 @@ export type SeriesView = { metric: SeriesMetric; period: Period; points: SeriesP
 /** The gym tab of Progress and its sheets, read from openGym. */
 export type GymExerciseSets = { id: string; name: string; group: string; sets: { w: number; r: number }[]; oneRm: number | null; pr: boolean };
 export type GymSessionDetail = { id: string; date: string; name: string; routineId: string | null; durationMin: number | null; volume: number; prs: string[]; exercises: GymExerciseSets[] };
-export type GymRoutineView = { id: string; name: string; policy: string | null; perWeek: number; sessions: { date: string; volume: number }[]; exercises: { id: string; name: string }[] };
+export type GymRoutineView = { id: string; name: string; policy: string | null; perWeek: number; sessions: { date: string; volume: number }[]; change: VolumeChange | null; exercises: { id: string; name: string }[] };
 export type GymExerciseView = { id: string; name: string; group: string; policy: string | null; history: { date: string; oneRm: number | null; topW: number }[]; prs: string[] };
 export type GymView = {
   sessions: GymSessionDetail[];

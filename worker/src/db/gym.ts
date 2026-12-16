@@ -3,12 +3,16 @@ import { readSetting } from './profile';
 import { gymBetween } from './queries';
 // Names of openGym's built-in exercises (its EXDB, id → name): its API only returns the custom ones.
 import CATALOGUE from '../sync/opengym-catalog.json';
+// Body part of each of those exercises, also from its EXDB.
+import BODY_PARTS from '../sync/opengym-body-parts.json';
 
 export type GymNames = Record<string, string>;
 
 export const gymNames = async (db: D1Database): Promise<GymNames> => (await readSetting<GymNames>(db, 'gym_names')) ?? {};
 export const catalogueName = (id: string): string | undefined => (CATALOGUE as GymNames)[id];
 export const exerciseName = (names: GymNames, id: string) => names[id] ?? catalogueName(id) ?? `Ejercicio ${id}`;
+/** The openGym body part of an exercise: the one Emilio gave his own exercises, else the catalogue's. */
+export const bodyPart = (custom: Record<string, string>, id: string): string | undefined => custom[id] ?? (BODY_PARTS as Record<string, string>)[id];
 
 const HISTORY_DAYS = 180;
 const HISTORY_MAX = 6;

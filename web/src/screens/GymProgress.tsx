@@ -1,7 +1,7 @@
 // Progress → Gimnasio: the streak, sets per muscle group, routines and sessions, each opening its sheet.
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import type { GymExerciseSets, GymView, ProgressView } from '@panel/core';
+import { frequencyWords, type GymExerciseSets, type GymView, type ProgressView, type VolumeChange } from '@panel/core';
 import { num, shortDate } from '../lib/format';
 import { Bars, TrendLine } from '../ui/charts';
 import { Icon } from '../ui/Icon';
@@ -11,7 +11,8 @@ import { Kv, Section, Stats } from '../ui/SheetParts';
 const GYM_COLOR = '#bf5af2';
 const kg = (v: number) => `${num(v, v % 1 ? 1 : 0)} kg`;
 const setsText = (sets: { w: number; r: number }[]) => sets.map((s) => `${num(s.w, s.w % 1 ? 1 : 0)} × ${s.r}`).join(' · ');
-const perWeek = (v: number) => `${num(v, Number.isInteger(v) ? 0 : 1)} por semana`;
+// The arrow and sign of a routine's volume change; flat within 2 %.
+const changeText = (c: VolumeChange | null) => (c === null ? '—' : `${c.pct > 2 ? '↑' : c.pct < -2 ? '↓' : '→'} ${c.pct > 0 ? '+' : ''}${c.pct} %`);
 const weekLabel = (w: string) => shortDate(w).split(' ')[0]!;
 
 export const GROUPS_SHEET = 'grupos';
@@ -51,7 +52,7 @@ export function GymTab({ g, gym, error, retry, open }: { g: ProgressView['gym'];
                 {gym.routines.map((r) => (
                   <Row key={r.id} label={`Rutina ${r.name}`} open={open} sheet={`rutina:${r.id}`}>
                     <div className="aico gym"><Icon name="gym" /></div>
-                    <div className="ab"><div className="an">{r.name}</div><div className="am">{r.exercises.length} ejercicios · {perWeek(r.perWeek)}</div></div>
+                    <div className="ab"><div className="an">{r.name}</div><div className="am">{r.exercises.length} ejercicios · {frequencyWords(r.perWeek)}</div></div>
                   </Row>
                 ))}
               </div>
@@ -126,7 +127,9 @@ export function gymSheet(key: string, gym: GymView, open: Open): GymSheet | null
       topic: null,
       body: (
         <>
-          <Stats items={[['Frecuencia', `${perWeek(r.perWeek)}`], ['Sesiones', r.sessions.length], ['Progresión', r.policy ?? '—']]} />
+          <Stats items={[['Frecuencia', frequencyWords(r.perWeek)], ['Sesiones', r.sessions.length], ['Volumen', changeText(r.change)]]} />
+          {r.change && <div className="mut" style={{ marginTop: 8 }}>De {num(Math.round(r.change.from))} kg en la primera sesión a {num(Math.round(r.change.to))} kg en la última.</div>}
+          {r.policy && <div className="mut3" style={{ marginTop: 4 }}>Regla en openGym: {r.policy}</div>}
           {r.sessions.length > 1 && (
             <Section title="Volumen por sesión">
               <TrendLine label="Volumen por sesión" values={r.sessions.map((s) => s.volume)} labels={r.sessions.map((s) => shortDate(s.date))} color={GYM_COLOR} format={(v) => `${num(Math.round(v))} kg`} />

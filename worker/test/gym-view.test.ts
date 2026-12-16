@@ -49,6 +49,21 @@ describe('the gym in Progress', () => {
     expect(routine!.perWeek).toBeCloseTo(2 / 8);
   });
 
+  it('each routine: how its volume changed from the first session to the last', async () => {
+    const [routine] = (await buildGym(ctx.db, TODAY)).routines;
+    expect(routine!.change).toEqual({ from: 1080, to: 760, pct: -30 });
+  });
+
+  it('built-in exercises take their muscle group from openGym\'s catalogue', async () => {
+    const db = await freshDb();
+    const pulldown = { ...state, customEx: [], routines: [], workouts: [{ d: TODAY, start: 1, end: 2, name: 'Espalda', prs: [], entries: [{ id: '0007', sets: [{ done: true, w: 30, r: 10 }] }] }] };
+    await syncOpenGym(db.db, 'https://gym.test', 't', async () => Response.json({ state: pulldown }));
+    const gym = await buildGym(db.db, TODAY);
+    expect(gym.exercises[0]).toMatchObject({ id: '0007', group: 'Espalda' });
+    expect(gym.muscles.groups.map((g) => g.group)).toEqual(['Espalda']);
+    await db.dispose();
+  });
+
   it('each exercise: estimated 1RM and working weight over time, records and its progression rule', async () => {
     const sq = (await buildGym(ctx.db, TODAY)).exercises.find((e) => e.id === 'sq')!;
     expect(sq).toMatchObject({ name: 'sentadilla', policy: 'Progresión lineal', prs: [daysAgo(0)] });
