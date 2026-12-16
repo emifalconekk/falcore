@@ -41,6 +41,18 @@ const calendar = Array.from({ length: 35 }, (_, i) => {
   return { date, run: date === TODAY ? session : null, gym: null, done: { runs: [], gym: false } };
 });
 
+export const sleepTraining = {
+  hrv: {
+    points: [{ date: '2030-03-01', score: 85, hrv: 68 }, { date: '2030-03-02', score: 72, hrv: 59 }, { date: '2030-03-03', score: 88, hrv: 70 }, { date: '2030-03-04', score: 70, hrv: 57 }],
+    byScore: { verdict: 'clear', groups: [{ label: 'Noches de 80 o más', n: 14, mean: 69 }, { label: 'Noches de menos de 80', n: 12, mean: 58 }] },
+  },
+  afterTraining: {
+    byDay: { verdict: 'unclear', groups: [{ label: 'Descanso', n: 20, mean: 78 }, { label: 'Suave', n: 9, mean: 79 }, { label: 'Gimnasio', n: 7, mean: 77 }, { label: 'Calidad', n: 3, mean: null }, { label: 'Larga', n: 2, mean: null }] },
+    byHour: { verdict: 'few', groups: [{ label: 'Mañana', n: 15, mean: 79 }, { label: 'Tarde', n: 2, mean: null }, { label: 'Noche', n: 4, mean: null }] },
+  },
+  inRuns: { easyHr: { verdict: 'unclear', groups: [{ label: 'Después de dormir 80 o más', n: 6, mean: 143 }, { label: 'Después de dormir menos de 80', n: 5, mean: 145 }] } },
+};
+
 const lastNight = {
   date: TODAY, score: 74, hours: 6.5, stages: { deep: 1.2, light: 3.7, rem: 1.4, awake: 0.2 }, start: '00:40', end: '07:10', hrv: 60, restingHr: 52,
   levels: [
@@ -57,7 +69,7 @@ export const sleep = {
   month: [nightBefore, lastNight],
   ranges: { hrv: { low: 55, high: 70 }, restingHr: { low: 47, high: 51 } },
   regularity: 18,
-  hrvByScore: { good: null, poor: null }, goals: [],
+  training: sleepTraining, goals: [],
 };
 
 export const progress = {

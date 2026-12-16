@@ -23,3 +23,4 @@ export { runTemplate, weekTemplate, type ReplyTemplate } from './templates';
 export * from './gym';
 export * from './race-goal';
 export * from './sleep-night';
+export * from './compare';

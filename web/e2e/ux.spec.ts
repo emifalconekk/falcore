@@ -243,7 +243,7 @@ test.describe('touch and feedback', () => {
 
   test('a screen that fails to load offers a retry that works', async ({ page }) => {
     let fail = true;
-    await mockApi(page, { 'GET /sleep': (route) => (fail ? route.fulfill({ status: 500, json: {} }) : { ...{}, lastNight: null, week: [], averages: { score: null, hours: null, hrv: null, bedtime: null, wake: null }, hrvByScore: { good: null, poor: null }, goals: [] }) });
+    await mockApi(page, { 'GET /sleep': (route) => (fail ? route.fulfill({ status: 500, json: {} }) : { ...{}, lastNight: null, week: [], averages: { score: null, hours: null, hrv: null, bedtime: null, wake: null }, month: [], ranges: { hrv: null, restingHr: null }, regularity: null, training: { hrv: { points: [], byScore: { verdict: 'few', groups: [] } }, afterTraining: { byDay: { verdict: 'few', groups: [] }, byHour: { verdict: 'few', groups: [] } }, inRuns: { easyHr: { verdict: 'few', groups: [] } } }, goals: [] }) });
     await page.goto('/sueno');
     await expect(page.getByText('No se pudo cargar')).toBeVisible();
     fail = false;
