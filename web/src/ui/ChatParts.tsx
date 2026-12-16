@@ -244,7 +244,7 @@ export function ChatNotes({ parts }: { parts: ChatPart[] }) {
   return (
     <>
       {parts.filter((p) => p.kind === 'note').map((p, i) => (
-        <div key={i} className="chat-note" role="note">{p.text} · <Link to="/ajustes">Ver o editar</Link></div>
+        <div key={i} className="chat-note" role="note">{p.text} · <Link to="/ajustes/memoria">Ver o editar</Link></div>
       ))}
     </>
   );
