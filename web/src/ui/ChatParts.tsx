@@ -4,7 +4,7 @@ import type { ActionState, ChatAction, ChatPart, PanelBlock, SeriesMetric } from
 import { api } from '../lib/api';
 import { clock, dayAndDate, hoursMinutes, num, pace, shortDate, weekdayShort } from '../lib/format';
 import { ChatText } from './ChatText';
-import { StageBar, TrendLine } from './charts';
+import { ScrubMark, StageBar, TrendLine, useScrub } from './charts';
 
 const TREND_COLOR: Record<SeriesMetric, string> = {
   vdot: '#0a84ff', hrv: '#30d158', restingHr: '#ff453a', sleepScore: '#b26bff', steps: '#ffd60a', weight: '#64d2ff', km: '#ff9f0a',
@@ -31,15 +31,19 @@ function Forecast({ block }: { block: Extract<PanelBlock, { type: 'forecast' }> 
   const best = block.hours.findIndex((h) => h.time === block.best);
   const hourOf = (time: string) => time.slice(11, 16);
   const label = `${block.title}: de ${num(Math.min(...temps))} a ${num(Math.max(...temps))} °C${best >= 0 ? `, mejor hora ${hourOf(block.best!)}` : ''}`;
+  const { ref, index } = useScrub(block.hours.map((_, i) => x(i)));
+  const hour = index === null ? null : block.hours[index]!;
   return (
     <>
-      <svg viewBox="0 0 300 108" style={{ width: '100%' }} role="img" aria-label={label}>
+      <svg ref={ref} className="scrub" viewBox="0 0 300 108" style={{ width: '100%' }} role="img" aria-label={label}>
         {best >= 0 && <rect x={x(best) - 10} y="14" width="20" height="78" rx="4" fill="rgba(48,209,88,.16)" />}
-        {best >= 0 && <text x={Math.min(Math.max(x(best), 30), 270)} y="10" textAnchor="middle" fontSize="9" fill="#5be37f">mejor {hourOf(block.best!)}</text>}
+        {best >= 0 && !hour && <text x={Math.min(Math.max(x(best), 30), 270)} y="10" textAnchor="middle" fontSize="9" fill="#5be37f">mejor {hourOf(block.best!)}</text>}
         <polyline points={line(temps)} fill="none" stroke="#ff9f0a" strokeWidth="2.2" strokeLinejoin="round" />
         {dews.length > 0 && <polyline points={line(block.hours.map((h) => h.dewC))} fill="none" stroke="#64d2ff" strokeWidth="2.2" strokeDasharray="5 3" />}
         <text x="12" y="102" fontSize="9" fill="rgba(235,235,245,.45)">{hourOf(block.hours[0]!.time)}</text>
         <text x="288" y="102" fontSize="9" fill="rgba(235,235,245,.45)" textAnchor="end">{hourOf(block.hours.at(-1)!.time)}</text>
+        {hour && <ScrubMark x={x(index!)} y={y(hour.tempC)} bottom={92}
+          text={`${hourOf(hour.time)} · ${num(hour.tempC)} °C${hour.dewC === undefined ? '' : ` · rocío ${num(hour.dewC)} °C`}`} />}
       </svg>
       <div className="leg"><span><i style={{ background: '#ff9f0a' }} />temperatura</span>{dews.length > 0 && <span><i style={{ background: '#64d2ff' }} />punto de rocío</span>}</div>
     </>
@@ -103,15 +107,18 @@ function HeartRate({ block }: { block: Extract<PanelBlock, { type: 'hr' }> }) {
   const x = (t: number) => 8 + (t / end) * 284;
   const y = (hr: number) => 8 + (1 - (hr - lo) / (hi - lo)) * 84;
   const line = block.points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.hr).toFixed(1)}`).join(' ');
+  const { ref, index } = useScrub(block.points.map((p) => x(p.t)));
+  const point = index === null ? null : block.points[index]!;
   return (
     <>
-      <svg viewBox="0 0 300 108" style={{ width: '100%' }} role="img"
+      <svg ref={ref} className="scrub" viewBox="0 0 300 108" style={{ width: '100%' }} role="img"
         aria-label={`FC durante la corrida: de ${Math.min(...hrs)} a ${Math.max(...hrs)} lpm, techo de suave ${block.ceiling}`}>
         <line x1="8" x2="292" y1={y(block.ceiling)} y2={y(block.ceiling)} stroke="#ff9f0a" strokeDasharray="4 3" />
         <path d={line} fill="none" stroke="#ff453a" strokeWidth="2" />
         <text x="292" y={y(block.ceiling) - 4} fontSize="9" fill="#ff9f0a" textAnchor="end">techo {block.ceiling}</text>
         <text x="8" y="104" fontSize="9" fill="rgba(235,235,245,.45)">0</text>
         <text x="292" y="104" fontSize="9" fill="rgba(235,235,245,.45)" textAnchor="end">{Math.round(end / 60)} min</text>
+        {point && <ScrubMark x={x(point.t)} y={y(point.hr)} text={`min ${Math.round(point.t / 60)} · ${point.hr} lpm`} bottom={92} />}
       </svg>
       <div className="kv"><span>{num(block.minutesAbove)} min arriba del techo de suave</span></div>
       {block.paceAtHr && <div className="kv"><span>A {block.paceAtHr.hr} lpm: {pace(block.paceAtHr.secKm)}</span></div>}
@@ -136,20 +143,27 @@ const RUN_DOT = { done: { fill: '#30d158', stroke: '#30d158' }, planned: { fill:
 const RUN_NAME = { done: 'corrida hecha', planned: 'corrida por hacer', missed: 'corrida no hecha' } as const;
 
 function Week({ block }: { block: Extract<PanelBlock, { type: 'week' }> }) {
-  const label = block.days.map((d) => `${weekdayShort(d.date)}: ${[d.run && RUN_NAME[d.run], d.gym && 'gimnasio'].filter(Boolean).join(' y ') || 'nada'}`).join(', ');
+  const what = (d: (typeof block.days)[number]) => [d.run && RUN_NAME[d.run], d.gym && 'gimnasio'].filter(Boolean).join(' y ') || 'nada';
+  const label = block.days.map((d) => `${weekdayShort(d.date)}: ${what(d)}`).join(', ');
+  const cx = (i: number) => 21 + i * 43;
+  const { ref, index } = useScrub(block.days.map((_, i) => cx(i)));
+  const day = index === null ? null : block.days[index]!;
   return (
     <>
-      <svg viewBox="0 0 300 46" style={{ width: '100%' }} role="img" aria-label={label}>
+      <svg ref={ref} className="scrub" viewBox="0 0 300 64" style={{ width: '100%' }} role="img" aria-label={label}>
+        <g transform="translate(0 18)">
         {block.days.map((d, i) => {
-          const cx = 21 + i * 43;
+          const x = cx(i);
           return (
             <g key={d.date}>
-              {d.run ? <circle cx={cx} cy="12" r="7" fill={RUN_DOT[d.run].fill} stroke={RUN_DOT[d.run].stroke} strokeWidth="2" /> : <circle cx={cx} cy="12" r="2" fill="rgba(255,255,255,.2)" />}
-              {d.gym && <circle cx={cx} cy="27" r="3.5" fill="#bf5af2" />}
-              <text x={cx} y="43" fontSize="9" textAnchor="middle" fill="rgba(235,235,245,.45)">{weekdayShort(d.date)}</text>
+              {d.run ? <circle cx={x} cy="12" r="7" fill={RUN_DOT[d.run].fill} stroke={RUN_DOT[d.run].stroke} strokeWidth="2" /> : <circle cx={x} cy="12" r="2" fill="rgba(255,255,255,.2)" />}
+              {d.gym && <circle cx={x} cy="27" r="3.5" fill="#bf5af2" />}
+              <text x={x} y="43" fontSize="9" textAnchor="middle" fill="rgba(235,235,245,.45)">{weekdayShort(d.date)}</text>
             </g>
           );
         })}
+        </g>
+        {day && <ScrubMark x={cx(index!)} text={`${dayAndDate(day.date)} · ${what(day)}`} bottom={22} />}
       </svg>
       <div className="kv"><span>Corridas</span><b className="num">{block.runs.done} de {block.runs.planned}</b></div>
       <div className="kv"><span>Gimnasio</span><b className="num">{block.gym} sesiones</b></div>

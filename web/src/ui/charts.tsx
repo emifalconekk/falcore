@@ -17,7 +17,7 @@ function nearest(xs: (number | null)[], at: number): number | null {
  * Which point the finger (or the mouse) is over. Touch events, not pointer events: only a
  * non-passive touchmove keeps iOS from scrolling the screen or dragging the sheet meanwhile.
  */
-function useScrub(xs: (number | null)[]) {
+export function useScrub(xs: (number | null)[], { axis = 'x', span = WIDTH }: { axis?: 'x' | 'y'; span?: number } = {}) {
   const ref = useRef<SVGSVGElement>(null);
   const [index, setIndex] = useState<number | null>(null);
   const latest = useRef(xs);
@@ -27,18 +27,18 @@ function useScrub(xs: (number | null)[]) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const at = (clientX: number) => {
+    const at = (clientX: number, clientY: number) => {
       const box = el.getBoundingClientRect();
-      return nearest(latest.current, ((clientX - box.left) / box.width) * WIDTH);
+      return nearest(latest.current, axis === 'x' ? ((clientX - box.left) / box.width) * span : ((clientY - box.top) / box.height) * span);
     };
     const onTouch = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
       if (e.type === 'touchmove' && e.cancelable) e.preventDefault();
       e.stopPropagation();
-      setIndex(at(e.touches[0]!.clientX));
+      setIndex(at(e.touches[0]!.clientX, e.touches[0]!.clientY));
     };
     const onLift = () => setIndex(null);
-    const onPointer = (e: PointerEvent) => e.pointerType === 'mouse' && setIndex(e.type === 'pointerleave' ? null : at(e.clientX));
+    const onPointer = (e: PointerEvent) => e.pointerType === 'mouse' && setIndex(e.type === 'pointerleave' ? null : at(e.clientX, e.clientY));
     const listeners: [string, EventListener, AddEventListenerOptions?][] = [
       ['touchstart', onTouch as EventListener, { passive: true }],
       ['touchmove', onTouch as EventListener, { passive: false }],
@@ -51,12 +51,12 @@ function useScrub(xs: (number | null)[]) {
     return () => {
       for (const [type, fn] of listeners) el.removeEventListener(type, fn);
     };
-  }, []);
+  }, [axis, span]);
   return { ref, index };
 }
 
 /** The point under the finger: a vertical line, a dot on the curve and "date · value" on top. */
-function ScrubMark({ x, y, text, bottom }: { x: number; y?: number; text: string; bottom: number }) {
+export function ScrubMark({ x, y, text, bottom }: { x: number; y?: number; text: string; bottom: number }) {
   const width = text.length * 6.2 + 14;
   const left = Math.min(Math.max(x - width / 2, 0), WIDTH - width);
   return (
@@ -152,6 +152,17 @@ export function StageBar({ deep, light, rem, awake }: { deep: number; light: num
   );
 }
 
+/** Round values for an axis (25, 50 for a top of 70), whole ones when the data is whole. */
+function axisTicks(max: number, whole: boolean): number[] {
+  const rough = max / 2;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = Math.max([5, 2.5, 2, 1].map((m) => m * power).find((s) => s <= rough) ?? power, whole ? 1 : 0);
+  if (!step) return [];
+  const ticks: number[] = [];
+  for (let v = step; v <= max + 1e-9; v += step) ticks.push(v);
+  return ticks;
+}
+
 /** Labels under every bar when they fit; with many bars, only the first and the last. */
 const showsLabel = (i: number, count: number) => count <= 14 || i === 0 || i === count - 1;
 
@@ -169,6 +180,12 @@ export function Bars({ values, labels, tips = labels, color, unit = '', format =
   const points = values.map((v, i) => `${tips[i]}: ${format(v)}`).join(', ');
   return (
     <svg ref={ref} className="scrub" viewBox="0 0 300 120" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={label ? `${label}. ${points}` : points}>
+      {axisTicks(max, values.every(Number.isInteger)).map((v) => (
+        <g key={v} className="axis">
+          <line x1="0" x2="300" y1={100 - (v / max) * 90} y2={100 - (v / max) * 90} stroke="rgba(255,255,255,.07)" />
+          <text className="axis-value num" x="300" y={100 - (v / max) * 90 - 2} textAnchor="end" fontSize="9" fill="rgba(235,235,245,.45)">{format(v)}</text>
+        </g>
+      ))}
       {target !== undefined && target !== null && <line x1="0" x2="300" y1={100 - (target / max) * 90} y2={100 - (target / max) * 90} stroke="rgba(255,255,255,.4)" strokeDasharray="3 4" />}
       {values.map((v, i) => {
         const h = (v / max) * 90;
@@ -186,10 +203,14 @@ export function Bars({ values, labels, tips = labels, color, unit = '', format =
 }
 
 /** Line chart with a value per point; `invert` puts lower values higher (paces). */
-export function Line({ values, labels, color, invert = false, format }: { values: number[]; labels: string[]; color: string; invert?: boolean; format: (v: number) => string }) {
+export function Line({ values, labels, color, invert = false, format, band }: {
+  values: number[]; labels: string[]; color: string; invert?: boolean; format: (v: number) => string;
+  /** A range drawn as a shaded band, named in the chart's description (the calm zone of the load). */
+  band?: { low: number; high: number; text: string };
+}) {
   if (values.length === 0) return null;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const min = Math.min(...values, band?.low ?? Infinity);
+  const max = Math.max(...values, band?.high ?? -Infinity);
   const y = (v: number) => {
     const t = max === min ? 0.5 : (v - min) / (max - min);
     return 24 + (invert ? t : 1 - t) * 62; // room on top for the last point's label
@@ -198,7 +219,9 @@ export function Line({ values, labels, color, invert = false, format }: { values
   const pts = values.map((v, i) => [10 + i * step, y(v)] as const);
   const { ref, index } = useScrub(pts.map(([x]) => x));
   return (
-    <svg ref={ref} className="scrub" viewBox="0 0 300 110" style={{ width: '100%', marginTop: 8 }} role="img" aria-label={values.map((v, i) => `${labels[i]}: ${format(v)}`).join(', ')}>
+    <svg ref={ref} className="scrub" viewBox="0 0 300 110" style={{ width: '100%', marginTop: 8 }} role="img"
+      aria-label={`${values.map((v, i) => `${labels[i]}: ${format(v)}`).join(', ')}${band ? `. ${band.text}` : ''}`}>
+      {band && <rect className="calm-band" x="10" width="280" y={Math.min(y(band.low), y(band.high))} height={Math.abs(y(band.high) - y(band.low))} fill="rgba(48,209,88,.12)" />}
       <polyline className="draw" pathLength={100} points={pts.map(([x, yy]) => `${x},${yy}`).join(' ')} fill="none" stroke={color} strokeWidth="2.5" />
       {pts.map(([x, yy], i) => <circle key={i} cx={x} cy={yy} r="3" fill={color} />)}
       {index === null
@@ -313,18 +336,39 @@ const onAxis = (hhmm: string) => {
   return (((h * 60 + m - AXIS_START) % 1440) + 1440) % 1440;
 };
 
-/** One horizontal bar per night, from falling asleep to waking up. */
-export function SleepWindows({ nights, labels, label }: { nights: { bed: string | null; wake: string | null }[]; labels: string[]; label: string }) {
-  const row = 8;
-  const height = nights.length * row + 26;
-  const x = (hhmm: string) => 40 + (Math.min(onAxis(hhmm), AXIS_SPAN) / AXIS_SPAN) * 250;
+const hhmm = (axisMinute: number) => {
+  const t = (axisMinute + AXIS_START) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+
+/** Hour labels near an edge hang inward, so none is cut. */
+const edgeAnchor = (x: number) => (x > 280 ? 'end' : x < 20 ? 'start' : 'middle');
+
+/** One horizontal bar per night, from falling asleep to waking up; the finger picks a night. `tips` name each night. */
+export function SleepWindows({ nights, labels, tips = labels, label }: { nights: { bed: string | null; wake: string | null }[]; labels: string[]; tips?: string[]; label: string }) {
+  // Few nights get a taller row with the day written beside it.
+  const named = nights.length <= 14;
+  const row = named ? 14 : 8;
+  const top = 20;
+  const height = top + nights.length * row + 14;
+  const left = named ? 22 : 40;
+  const x = (t: string) => left + (Math.min(onAxis(t), AXIS_SPAN) / AXIS_SPAN) * (290 - left);
+  const { ref, index } = useScrub(nights.map((n, i) => (n.bed && n.wake ? top + i * row + row / 2 : null)), { axis: 'y', span: height });
+  const picked = index === null ? null : nights[index]!;
   return (
-    <svg viewBox={`0 0 300 ${height}`} style={{ width: '100%', marginTop: 8 }} role="img"
-      aria-label={`${label}. ${nights.map((n, i) => `${labels[i]}: ${n.bed ?? '—'} a ${n.wake ?? '—'}`).join(', ')}`}>
-      {nights.map((n, i) => n.bed && n.wake && (
-        <rect key={i} className="grow-x" style={{ animationDelay: `${i * 25}ms` }} x={x(n.bed)} y={i * row + 2} width={Math.max(x(n.wake) - x(n.bed), 2)} height={row - 3} rx="2.5" fill="#b26bff" opacity={i === nights.length - 1 ? 1 : 0.55} />
+    <svg ref={ref} className="scrub" viewBox={`0 0 300 ${height}`} style={{ width: '100%', marginTop: 8 }} role="img"
+      aria-label={`${label}. ${nights.map((n, i) => `${tips[i]}: ${n.bed ?? '—'} a ${n.wake ?? '—'}`).join(', ')}`}>
+      {nights.map((n, i) => (
+        <g key={i}>
+          {named && <text className="bar-day" x="0" y={top + i * row + row - 4} fontSize="9" fill={AXIS}>{labels[i]}</text>}
+          {n.bed && n.wake && (
+            <rect className="grow-x" style={{ animationDelay: `${i * 25}ms` }} x={x(n.bed)} y={top + i * row + 2} width={Math.max(x(n.wake) - x(n.bed), 2)} height={row - 4} rx="2.5" fill="#b26bff"
+              opacity={(index === null ? i === nights.length - 1 : i === index) ? 1 : 0.55} />
+          )}
+        </g>
       ))}
-      {['22:00', '01:00', '04:00', '07:00', '10:00'].map((t) => <text key={t} x={x(t)} y={height - 4} fontSize="9" fill={AXIS} textAnchor="middle">{t}</text>)}
+      {['22:00', '01:00', '04:00', '07:00', '10:00'].map((t) => <text key={t} className="axis-value" x={x(t)} y={height - 3} fontSize="9" fill={AXIS} textAnchor={edgeAnchor(x(t))}>{t}</text>)}
+      {picked?.bed && picked.wake && <ScrubMark x={(x(picked.bed) + x(picked.wake)) / 2} text={`${tips[index!]} · ${picked.bed} a ${picked.wake}`} bottom={top + index! * row + 2} />}
     </svg>
   );
 }
@@ -333,27 +377,33 @@ const STAGE_ROWS = { awake: 0, rem: 1, light: 2, deep: 3 } as const;
 const STAGE_COLORS = { awake: 'var(--awake)', rem: 'var(--rem)', light: 'var(--light)', deep: 'var(--deep)' } as const;
 const STAGE_NAMES = { awake: 'despierto', rem: 'REM', light: 'ligero', deep: 'profundo' } as const;
 
-/** The night segment by segment: despierto on top, profundo at the bottom, on the night's own time axis. */
+const STAGE_TITLES = { awake: 'Despierto', rem: 'REM', light: 'Ligero', deep: 'Profundo' } as const;
+const SCRUB_STEP_MIN = 5;
+
+/** The night segment by segment: despierto on top, profundo at the bottom, on the night's own time axis; the finger shows hour and phase. */
 export function Hypnogram({ levels, label }: { levels: { start: string; end: string; stage: keyof typeof STAGE_ROWS }[]; label: string }) {
-  const minute = (hhmm: string) => onAxis(hhmm);
-  const from = minute(levels[0]!.start);
-  const span = Math.max(minute(levels.at(-1)!.end) - from, 1);
-  const x = (hhmm: string) => 8 + ((minute(hhmm) - from) / span) * 284;
+  const from = onAxis(levels[0]!.start);
+  const span = Math.max(onAxis(levels.at(-1)!.end) - from, 1);
+  const xAt = (m: number) => 8 + ((m - from) / span) * 284;
+  const x = (t: string) => xAt(onAxis(t));
+  const top = 20;
   // Whole hours on the axis (it starts at 21:00, so whole axis hours are whole clock hours), every 2 h on a long night.
   const step = span > 6 * 60 ? 120 : 60;
   const hours: number[] = [];
   for (let m = Math.ceil(from / step) * step; m <= from + span; m += step) hours.push(m);
+  const minutes: number[] = [];
+  for (let m = from; m <= from + span; m += SCRUB_STEP_MIN) minutes.push(m);
+  const { ref, index } = useScrub(minutes.map(xAt));
+  const at = index === null ? null : minutes[index]!;
+  const stage = at === null ? null : (levels.find((l) => onAxis(l.start) <= at && at < onAxis(l.end)) ?? levels.at(-1)!).stage;
   return (
-    <svg viewBox="0 0 300 92" style={{ width: '100%', marginTop: 8 }} role="img"
+    <svg ref={ref} className="scrub" viewBox="0 0 300 110" style={{ width: '100%', marginTop: 8 }} role="img"
       aria-label={`${label}. ${levels.map((l) => `${l.start} a ${l.end} ${STAGE_NAMES[l.stage]}`).join(', ')}`}>
       {levels.map((l, i) => (
-        <rect key={i} x={x(l.start)} y={4 + STAGE_ROWS[l.stage] * 18} width={Math.max(x(l.end) - x(l.start), 1)} height="14" rx="2" fill={STAGE_COLORS[l.stage]} />
+        <rect key={i} x={x(l.start)} y={top + STAGE_ROWS[l.stage] * 18} width={Math.max(x(l.end) - x(l.start), 1)} height="14" rx="2" fill={STAGE_COLORS[l.stage]} />
       ))}
-      {hours.map((m) => {
-        const t = (m + AXIS_START) % 1440;
-        const hhmm = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
-        return <text key={m} x={8 + ((m - from) / span) * 284} y="88" fontSize="9" fill={AXIS} textAnchor="middle">{hhmm}</text>;
-      })}
+      {hours.map((m) => <text key={m} className="axis-value" x={xAt(m)} y="106" fontSize="9" fill={AXIS} textAnchor={edgeAnchor(xAt(m))}>{hhmm(m)}</text>)}
+      {at !== null && stage && <ScrubMark x={xAt(at)} text={`${hhmm(at).replace(/^0/, '')} · ${STAGE_TITLES[stage]}`} bottom={top + 4 * 18} />}
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 // The Sleep tab's sheets: one night in detail, and how the last weeks went.
 import type { NightView, SleepView } from '@panel/core';
-import { hoursMinutes, shortDate, weekdayShort, whole } from '../lib/format';
+import { dayAndDate, hoursMinutes, shortDate, weekdayShort, whole } from '../lib/format';
 import { Hypnogram, Ring, SleepWindows, StageBar, TrendLine } from '../ui/charts';
 import { SCORE_COLOR } from '../ui/colors';
 import { PeriodChart } from '../ui/PeriodChart';
@@ -58,7 +58,7 @@ export function TrendSheet({ data }: { data: SleepView }) {
       )}
       {month.some((n) => n.start && n.end) && (
         <Section title="Horario">
-          <SleepWindows label="Horarios del último mes" labels={month.map((n) => weekdayShort(n.date))} nights={month.map((n) => ({ bed: n.start, wake: n.end }))} />
+          <SleepWindows label="Horarios del último mes" labels={month.map((n) => weekdayShort(n.date))} tips={month.map((n) => dayAndDate(n.date))} nights={month.map((n) => ({ bed: n.start, wake: n.end }))} />
         </Section>
       )}
       <Section title="Regularidad">

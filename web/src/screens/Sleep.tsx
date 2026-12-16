@@ -1,7 +1,7 @@
 import type { SleepGoalView, SleepView } from '@panel/core';
 import { useNavigate } from 'react-router';
 import { useApi } from '../lib/api';
-import { hoursMinutes, shortDate, weekdayShort, whole } from '../lib/format';
+import { dayAndDate, hoursMinutes, shortDate, weekdayShort, whole } from '../lib/format';
 import { Ring, SleepWindows, StageBar } from '../ui/charts';
 import { SCORE_COLOR } from '../ui/colors';
 import { Icon } from '../ui/Icon';
@@ -67,11 +67,11 @@ export function Sleep() {
         <div className="kicker"><Icon name="chart" small />Últimos 7 días{chev}</div>
         {data.week.length === 0 ? <div className="mut">Todavía no hay noches esta semana.</div> : (
           <>
-            <SleepWindows label="Horarios de los últimos 7 días" labels={data.week.map((w) => weekdayShort(w.date))} nights={data.week.map((w) => ({ bed: w.start, wake: w.end }))} />
+            <SleepWindows label="Horarios de los últimos 7 días" labels={data.week.map((w) => weekdayShort(w.date))} tips={data.week.map((w) => dayAndDate(w.date))} nights={data.week.map((w) => ({ bed: w.start, wake: w.end }))} />
             <div className="stat3" style={{ marginTop: 10 }}>
-              <div><div className="sv num">{data.averages.score === null ? '—' : Math.round(data.averages.score)}</div><div className="sl">Puntaje</div></div>
-              <div><div className="sv num">{data.averages.hours === null ? '—' : hoursMinutes(data.averages.hours)}</div><div className="sl">Horas</div></div>
-              <div><div className="sv num">{data.averages.bedtime ?? '—'}</div><div className="sl">Te dormiste</div></div>
+              <div><div className="sv num">{data.averages.score === null ? '—' : Math.round(data.averages.score)}</div><div className="sl">Puntaje promedio</div></div>
+              <div><div className="sv num">{data.averages.hours === null ? '—' : hoursMinutes(data.averages.hours)}</div><div className="sl">Horas promedio</div></div>
+              <div><div className="sv num">{data.averages.bedtime ?? '—'}</div><div className="sl">Te dormiste, promedio</div></div>
             </div>
           </>
         )}
