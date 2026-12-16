@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { type TodayCard, type TodayView } from '@panel/core';
 import { api, useApi } from '../lib/api';
@@ -48,8 +48,8 @@ export function Today() {
   const editing = mode === 'editar';
   const startEditing = () => { if (!editing) setMode('editar'); };
 
-  // Escape leaves editing, unless a sheet on top takes it first.
-  useEffect(() => {
+  // Escape leaves editing, unless a sheet on top takes it first. A layout effect, so the key works as soon as Listo shows.
+  useLayoutEffect(() => {
     if (!editing) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) leaveMode(); };
     addEventListener('keydown', onKey);
