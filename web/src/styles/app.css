@@ -198,3 +198,30 @@ html[data-season] .glow{display:none}
 .chat-group{margin:16px 4px 6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--tx2)}
 .chat-search{margin-bottom:10px}
 .chat-list{overflow:hidden}
+.bub>*+*{margin-top:9px}
+.bub .chat-h{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--tx2)}
+.bub .chat-list-items{padding-left:18px}.bub .chat-list-items li+li{margin-top:3px}
+.blk{border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:11px 12px}
+.blk.mut3{font-size:13px}
+.blk-title{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.blk-title span{font-size:10px;font-weight:600;text-transform:none;letter-spacing:0}
+.chat-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.chat-table th{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;text-align:right;padding:0 0 6px}
+.chat-table td{text-align:right;padding:6px 0;border-top:1px solid var(--line)}
+.chat-table :is(th,td):first-child{text-align:left}
+.chat-table tr.current td{font-weight:700}
+.change{padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.change-lab{font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.change .btns{margin-top:10px}
+.change-done{margin-top:8px;color:#5be37f;font-weight:700;font-size:14px}
+.change-off{margin-top:8px;color:var(--tx3);font-weight:700;font-size:14px}
+.change-fail{margin-top:8px;color:#ff7a70;font-weight:700;font-size:14px}
+.chat-note{width:fit-content;margin:-4px auto 12px;font-size:12px;font-weight:700;color:var(--tx2);padding:6px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
+.chat-note a{color:var(--accent-ink);text-decoration:none}
+.banner{display:flex;gap:10px;padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.4;margin-bottom:12px}
+.banner.warn{background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.3);color:#ffd08a}
+.banner.err{background:rgba(255,69,58,.12);border:1px solid rgba(255,69,58,.3);color:#ffaaa4}
+.banner b{color:var(--tx)}
+.retry{display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:12px;color:#ff7a70;margin:-6px 0 12px}
+.retry button{background:none;border:0;padding:0;color:var(--accent-ink);font:700 12px/1 inherit}
+.bub.me.unsent{opacity:.6}

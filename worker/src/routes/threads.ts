@@ -1,12 +1,14 @@
 import { openingFor } from '../coach/topics';
 import { Hono } from 'hono';
+import { decideAction } from '../coach/actions';
 import { coachClient } from '../coach/client';
+import { coachStatus } from '../coach/models';
 import { CoachUnavailable, coachReply } from '../coach/reply';
 import { addMessage, createThread, nameThread, NEW_CHAT_TITLE, readMessages, textOf } from '../coach/thread';
 import { weeklySummary } from '../coach/automatic';
 import { localDate, isDate } from '../dates';
 import type { AppEnv } from '../env';
-import type { PlanRow, ThreadRow } from '../db/rows';
+import type { MessageRow, PlanRow, ThreadRow } from '../db/rows';
 
 const KIND = { own: 'free', workout: 'run', week: 'week' } as const;
 const MAX_MESSAGE = 4000;
@@ -66,9 +68,21 @@ export const threads = new Hono<AppEnv>()
     await c.env.DB.prepare('UPDATE threads SET unread = 0 WHERE id = ?').bind(thread.id).run();
     const messages = (await readMessages(c.env.DB, thread.id))
       .filter((m) => !m.stored.hidden)
-      .map((m) => ({ id: m.id, role: m.role, text: textOf(m.stored.blocks), at: m.created_at }))
-      .filter((m) => m.text);
-    return c.json({ id: thread.id, title: thread.title, messages });
+      .map((m) => {
+        const text = textOf(m.stored.blocks);
+        return { id: m.id, role: m.role, text, parts: m.stored.view ?? (text ? [{ kind: 'text' as const, text }] : []), at: m.created_at };
+      })
+      .filter((m) => m.parts.length);
+    const coach = await coachStatus(c.env.DB, Boolean(coachClient(c.env)));
+    return c.json({ id: thread.id, title: thread.title, messages, coach });
+  })
+  .post('/:id/messages/:messageId/actions/:index', async (c) => {
+    const { decision } = await c.req.json<{ decision?: unknown }>();
+    if (decision !== 'apply' && decision !== 'dismiss') return c.json({ error: 'invalid_decision' }, 400);
+    const message = await c.env.DB.prepare("SELECT * FROM messages WHERE id = ? AND thread_id = ? AND role = 'assistant'")
+      .bind(Number(c.req.param('messageId')), c.req.param('id')).first<MessageRow>();
+    const state = message && (await decideAction(c.env, message, Number(c.req.param('index')), decision));
+    return state ? c.json({ state }) : c.json({ error: 'not_found' }, 404);
   })
   .post('/:id/messages', async (c) => {
     const client = coachClient(c.env);

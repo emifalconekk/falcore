@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import type { ChatPart, CoachStatus } from '@panel/core';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiError, useApi } from '../lib/api';
+import { ChatNotes, ChatParts } from '../ui/ChatParts';
 import { Icon } from '../ui/Icon';
 import { Empty, Pending, Screen } from '../ui/Screen';
 
@@ -10,8 +12,8 @@ function grow(box: HTMLTextAreaElement) {
   box.style.height = `${Math.min(box.scrollHeight, 124)}px`;
 }
 
-type Message = { id: number; role: 'user' | 'assistant'; text: string; at: string };
-type ThreadData = { id: string; title: string; messages: Message[] };
+type Message = { id: number; role: 'user' | 'assistant'; text: string; parts?: ChatPart[]; at: string };
+type ThreadData = { id: string; title: string; messages: Message[]; coach?: CoachStatus };
 
 function openFailure(e: unknown): string {
   if (!(e instanceof ApiError)) return 'Sin conexión: no se pudo abrir la charla.';
@@ -37,15 +39,28 @@ export function NewThread() {
   return <Screen title="Charla" back="/chat"><Empty>{error ?? 'Abriendo…'}</Empty></Screen>;
 }
 
+/** Banners for when the coach answers with the cheap model, not until next month, or not at all. */
+function CoachBanner({ coach }: { coach: CoachStatus }) {
+  const on = coach.resetsOn ? `${Number(coach.resetsOn.slice(8))}/${Number(coach.resetsOn.slice(5, 7))}` : '';
+  if (coach.state === 'cheap') return <div className="banner warn" role="status"><span>Llegaste a <b>4 USD</b> este mes. El chat sigue con el modelo barato hasta el {on}.</span></div>;
+  if (coach.state === 'capped') return <div className="banner err" role="alert"><span>Llegaste al tope de <b>5 USD</b> este mes. El coach vuelve el {on}. Tus datos y gráficas siguen funcionando.</span></div>;
+  if (coach.state === 'offline') return <div className="banner err" role="alert"><span>El coach no está conectado: falta la clave de la IA en el servidor.</span></div>;
+  return null;
+}
+
+const partsOf = (m: Message): ChatPart[] => m.parts ?? [{ kind: 'text', text: m.text }];
+
 export function Thread() {
   const { id } = useParams();
   const { data, error, reload } = useApi<ThreadData>(`/threads/${id}`);
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState<string | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  const [unsent, setUnsent] = useState<{ text: string; why: string } | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const empty = data?.messages.length === 0;
+  const coach = data?.coach ?? { state: 'ok', resetsOn: null };
+  const silent = coach.state === 'capped' || coach.state === 'offline';
 
   // An empty chat is waiting for the question.
   useEffect(() => {
@@ -57,45 +72,62 @@ export function Thread() {
     end.current?.scrollIntoView({ block: 'end' });
   }, [data, pending]);
 
-  async function send() {
-    const text = draft.trim();
+  /** A message that did not arrive stays in its place, ready to resend. */
+  async function send(text: string) {
     if (!text || pending) return;
-    setDraft('');
     setPending(text);
-    setFailed(null);
+    setUnsent(null);
     try {
       await api(`/threads/${id}/messages`, { method: 'POST', body: JSON.stringify({ text }) });
       reload();
     } catch (e) {
-      setFailed(e instanceof ApiError && e.status === 503 ? 'La IA todavía no está conectada.' : 'No llegó. Probá de nuevo.');
-      setDraft(text);
+      setUnsent({ text, why: e instanceof ApiError && e.status === 503 ? 'La IA no está conectada' : 'No llegó' });
     } finally {
       setPending(null);
     }
   }
 
+  function submit() {
+    const text = draft.trim();
+    if (!text || pending) return;
+    setDraft('');
+    void send(text);
+  }
+
+  const placeholder = pending ? 'Esperá la respuesta' : coach.state === 'capped' && coach.resetsOn ? `El coach vuelve el ${Number(coach.resetsOn.slice(8))}/${Number(coach.resetsOn.slice(5, 7))}` : 'Escribí o dictá';
   return (
     <Screen title={data?.title ?? 'Charla'} back="/chat">
       {!data && <Pending error={error} onRetry={reload} />}
+      {data && <CoachBanner coach={coach} />}
       <div className="chatlog">
-        {data?.messages.map((m) => (
-          <div key={m.id} className={m.role === 'user' ? 'bub me' : 'bub bot'} style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
-        ))}
+        {data?.messages.map((m) => (m.role === 'user' ? (
+          <div key={m.id} className="bub me" style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
+        ) : (
+          <Fragment key={m.id}>
+            <div className="bub bot rich"><ChatParts parts={partsOf(m)} actionPath={(i) => `/threads/${id}/messages/${m.id}/actions/${i}`} /></div>
+            <ChatNotes parts={partsOf(m)} />
+          </Fragment>
+        )))}
         {pending && (
           <>
-            <div className="bub me">{pending}</div>
+            <div className="bub me" style={{ whiteSpace: 'pre-wrap' }}>{pending}</div>
             <div className="bub bot typing" role="status" aria-label="El coach está escribiendo"><i /><i /><i /></div>
           </>
         )}
-        {data?.messages.length === 0 && !pending && data.title !== 'Charla nueva' && (
+        {unsent && (
+          <>
+            <div className="bub me unsent" style={{ whiteSpace: 'pre-wrap' }}>{unsent.text}</div>
+            <div className="retry" role="alert"><span>{unsent.why}</span> · <button type="button" onClick={() => void send(unsent.text)}>Reintentar</button></div>
+          </>
+        )}
+        {data?.messages.length === 0 && !pending && !unsent && data.title !== 'Charla nueva' && (
           <div className="mut" style={{ textAlign: 'center', margin: '24px 12px' }}>Preguntale lo que quieras sobre esto: ya sabe de qué se habla.</div>
         )}
-        {failed && <div className="err" role="alert">{failed}</div>}
         <div ref={end} />
       </div>
-      <form className="composer" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-        <textarea ref={box} rows={1} value={draft} onChange={(e) => { setDraft(e.target.value); grow(e.currentTarget); }} placeholder="Escribí o dictá" aria-label="Mensaje" />
-        <button type="submit" className="btn icon pri" aria-label="Enviar" disabled={!draft.trim() || Boolean(pending)}><Icon name="send" /></button>
+      <form className="composer" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <textarea ref={box} rows={1} value={draft} disabled={Boolean(pending) || silent} onChange={(e) => { setDraft(e.target.value); grow(e.currentTarget); }} placeholder={placeholder} aria-label="Mensaje" />
+        <button type="submit" className="btn icon pri" aria-label="Enviar" disabled={!draft.trim() || Boolean(pending) || silent}><Icon name="send" /></button>
       </form>
     </Screen>
   );
