@@ -97,3 +97,13 @@ test('dragging the header up with a finger takes the sheet to full height', asyn
   await fingerDrag(page, head.x + 60, head.y + 20, head.y - 300);
   await expect.poll(async () => (await sheet.boundingBox())!.height).toBeGreaterThan(half + 100);
 });
+
+test('scrolling the content of a half-height sheet scrolls it and never grows the sheet', async ({ page }) => {
+  const sheet = await openSheet(page, 'HRV', 'HRV de hoy');
+  const half = (await sheet.boundingBox())!.height;
+  const content = (await page.locator('.sheet-body').boundingBox())!;
+  await fingerDrag(page, content.x + content.width / 2, content.y + content.height - 20, content.y + 30);
+  await expect.poll(() => page.locator('.sheet-body').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.waitForTimeout(400);
+  expect(Math.round((await sheet.boundingBox())!.height)).toBe(Math.round(half));
+});
