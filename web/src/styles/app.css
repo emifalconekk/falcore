@@ -40,7 +40,7 @@ a.cbtn,a.chip{text-decoration:none}
 main:has(.pinned-screen){padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
 .pinned-screen{display:flex;flex-direction:column;min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 132px)}
 .pinned-screen .chatlog{flex:0 0 auto}
-.pinned-bar{position:sticky;top:0;z-index:6;margin:calc(-1 * (env(safe-area-inset-top) + 40px)) -16px 14px;padding:calc(env(safe-area-inset-top) + 6px) 16px 8px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid var(--line)}
+.pinned-bar{position:sticky;top:0;z-index:6;margin:calc(-1 * (env(safe-area-inset-top) + 40px)) -16px 14px;padding:calc(env(safe-area-inset-top) + 6px) 16px 8px;background:rgba(0,0,0,.84);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid var(--line)}
 .pinned-bar .back{margin-bottom:0}
 .pinned-bar .top{margin-bottom:0}
 .pinned-bar .top h1{font-size:22px;line-height:1.2}
