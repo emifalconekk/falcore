@@ -141,7 +141,17 @@ export type ProgressView = {
   };
   gym: { streak: number; perWeek: { weekStart: string; sessions: number }[]; recent: GymSessionView[] };
   goals: GoalView[];
+  races: RaceGoalView[];
+  sleepGoals: SleepGoalDetail[];
 };
+
+/** A race goal with how it is going; reached goals carry the day of the run that did it. */
+export type RaceGoalView = GoalView & {
+  predictedSec: number | null; daysLeft: number | null; reachOn: string | null;
+  attempts: { date: string; timeSec: number }[]; achievedOn: string | null;
+};
+/** A sleep goal with the last month night by night: the number that counts for it, and whether it met it. */
+export type SleepGoalDetail = SleepGoalView & { history: { date: string; met: boolean | null; value: string | number | null }[] };
 
 export type CalendarDay = {
   date: string;

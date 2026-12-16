@@ -9,6 +9,7 @@ import { PeriodChart } from '../ui/PeriodChart';
 import { Pending, Screen } from '../ui/Screen';
 import { Segmented } from '../ui/Segmented';
 import { Sheet, useSheetParam } from '../ui/Sheet';
+import { goalSheet, GoalsTab } from './GoalsProgress';
 import { GymTab, gymSheet, useGymChat } from './GymProgress';
 import { PROGRESS_DETAILS } from './ProgressDetails';
 
@@ -82,25 +83,6 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
   );
 }
 
-function Goals({ goals }: { goals: ProgressView['goals'] }) {
-  return (
-    <>
-      {goals.map((g) => (
-        <div className="card" key={g.id}>
-          <div className="kicker"><Icon name="flag" small />{g.label}{g.date && <span className="end" style={{ color: 'var(--tx2)' }}>{shortDate(g.date)}</span>}</div>
-          {g.vdotNeeded !== null && (
-            <>
-              <div className="mut">Pide VDOT {num(g.vdotNeeded, 1)}{g.vdotNow !== null && ` · hoy ${num(g.vdotNow, 1)}`}</div>
-              {g.progress !== null && <div className="minibar"><i style={{ width: `${g.progress * 100}%`, background: '#30d158' }} /></div>}
-            </>
-          )}
-        </div>
-      ))}
-      {goals.length === 0 && <div className="card mut">Sin metas. Se agregan en Ajustes → Metas.</div>}
-    </>
-  );
-}
-
 export function Progress() {
   const { data, error, reload } = useApi<ProgressView>('/progress');
   // The panel lives in the address, so back and reload keep it.
@@ -111,7 +93,8 @@ export function Progress() {
   const navigate = useNavigate();
   const shown = detail && Object.hasOwn(PROGRESS_DETAILS, detail) ? PROGRESS_DETAILS[detail]! : null;
   // The gym detail loads only when the gym tab or one of its sheets is open.
-  const gymKey = detail !== null && !shown;
+  const goal = detail && data && !shown ? goalSheet(detail, data) : null;
+  const gymKey = detail !== null && !shown && !goal;
   const gymApi = useApi<GymView>(panel === 'gimnasio' || gymKey ? '/gym' : null);
   const gym = gymKey && gymApi.data ? gymSheet(detail, gymApi.data, openDetail) : null;
   const chatGym = useGymChat();
@@ -119,11 +102,17 @@ export function Progress() {
   return (
     <Screen title="Progreso" action={history}>
       <Segmented label="Sección" value={panel} onChange={setPanel} options={[...PANELS]} style={{ marginBottom: 16 }} />
-      {!data ? <Pending error={error} onRetry={reload} /> : panel === 'running' ? <Running r={data.running} open={openDetail} /> : panel === 'gimnasio' ? <GymTab g={data.gym} gym={gymApi.data} error={gymApi.error} retry={gymApi.reload} open={openDetail} /> : <Goals goals={data.goals} />}
+      {!data ? <Pending error={error} onRetry={reload} /> : panel === 'running' ? <Running r={data.running} open={openDetail} /> : panel === 'gimnasio' ? <GymTab g={data.gym} gym={gymApi.data} error={gymApi.error} retry={gymApi.reload} open={openDetail} /> : <GoalsTab p={data} open={openDetail} />}
       <Sheet open={shown !== null && data !== undefined} title={shown?.title ?? ''} onClose={closeDetail}>
         {shown && data && shown.render(data)}
         <div className="btns">
           <button type="button" className="btn" onClick={() => navigate(`/chat/nueva?pedido=${detail}`)}><Icon name="chat" small />Chatear sobre esto</button>
+        </div>
+      </Sheet>
+      <Sheet open={goal !== null} title={goal?.title ?? ''} onClose={closeDetail}>
+        {goal?.body}
+        <div className="btns">
+          <button type="button" className="btn" onClick={() => navigate(`/chat/nueva?pedido=${goal!.topic}`)}><Icon name="chat" small />Chatear sobre esto</button>
         </div>
       </Sheet>
       <Sheet open={gym !== null} title={gym?.title ?? ''} onClose={closeDetail}>

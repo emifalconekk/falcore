@@ -7,7 +7,7 @@ import { sleepGoals } from '../db/sleep-goals';
 const GOOD_SCORE = 80;
 const WINDOW_DAYS = 28;
 
-function night(d: DayRow): NightView {
+export function night(d: DayRow): NightView {
   const stages =
     d.deep_seconds !== null && d.light_seconds !== null && d.rem_seconds !== null
       ? { deep: d.deep_seconds / 3600, light: d.light_seconds / 3600, rem: d.rem_seconds / 3600, awake: (d.awake_seconds ?? 0) / 3600 }
