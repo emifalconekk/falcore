@@ -268,3 +268,9 @@ html[data-season] .glow{display:none}
 .calleg{list-style:none;display:flex;flex-wrap:wrap;gap:8px 14px;margin:-4px 2px 16px;font-size:13px;color:var(--tx2)}
 .calleg li{display:flex;align-items:center;gap:6px}
 .lead{font-size:17px;font-weight:600;line-height:1.35;margin:2px 0 8px}
+.cell.alone{grid-column:1/-1}
+.tile,button.card.tile{display:flex;flex-direction:column;justify-content:flex-start}
+.tile .tile-main{margin-top:8px}
+.tile .tile-main>.val:first-child{margin-top:0}
+.tile .lab{white-space:nowrap;letter-spacing:.03em;gap:5px}
+.tile .lab>span{overflow:hidden;text-overflow:ellipsis}

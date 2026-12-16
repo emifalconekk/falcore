@@ -42,6 +42,20 @@ const moved = <K,>(list: K[], key: K, to: number) => {
   return next;
 };
 
+/** Half cards with no half card to pair with in their row: they take the whole row instead of leaving a gap. */
+function loneHalves<K>(order: K[], isWide: (key: K) => boolean): Set<K> {
+  const alone = new Set<K>();
+  let open: K | null = null;
+  for (const key of order) {
+    if (isWide(key)) {
+      if (open !== null) alone.add(open);
+      open = null;
+    } else open = open === null ? key : null;
+  }
+  if (open !== null) alone.add(open);
+  return alone;
+}
+
 export function ReorderGrid<K extends string>(props: Props<K>) {
   const { items, editing, label, name, isWide, render, onReorder, onRemove, onStartEditing } = props;
   const grid = useRef<HTMLDivElement>(null);
@@ -268,6 +282,7 @@ export function ReorderGrid<K extends string>(props: Props<K>) {
     setAnnouncement(`${name(key)} quitada de Hoy`);
   }
 
+  const alone = loneHalves(order, isWide);
   return (
     <>
       <div ref={grid} className={editing ? 'cards editing' : 'cards'} role={editing ? 'list' : undefined} aria-label={editing ? label : undefined}
@@ -280,7 +295,7 @@ export function ReorderGrid<K extends string>(props: Props<K>) {
         }}>
         {order.map((key) => (
           <div key={key} data-card={key} role={editing ? 'listitem' : undefined}
-            className={`cell${isWide(key) ? ' wide' : ''}${lifted === key ? ' lifted' : ''}`}
+            className={`cell${isWide(key) ? ' wide' : ''}${!editing && alone.has(key) ? ' alone' : ''}${lifted === key ? ' lifted' : ''}`}
             tabIndex={editing ? 0 : undefined}
             aria-label={editing ? name(key) : undefined}
             aria-roledescription={editing ? 'tarjeta movible' : undefined}

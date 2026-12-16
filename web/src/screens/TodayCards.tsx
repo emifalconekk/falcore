@@ -20,8 +20,8 @@ function DetailCard({ card, onOpen, label, children }: { card: TodayCard; onOpen
   const { name, icon, wide } = CARDS[card];
   return (
     <button type="button" className={wide ? 'card tap' : 'card tile tap'} aria-haspopup="dialog" aria-labelledby={`${id}l`} aria-describedby={`${id}d`} onClick={() => onOpen(card)}>
-      <div className={wide ? 'kicker' : 'lab'}><Icon name={icon} small /><span id={`${id}l`}>{label ?? name}</span>{wide && <Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} />}</div>
-      <div id={`${id}d`}>{children}</div>
+      <div className={wide ? 'kicker' : 'lab'}><Icon name={icon} small /><span id={`${id}l`}>{label ?? name}</span><Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} /></div>
+      <div id={`${id}d`} className={wide ? undefined : 'tile-main'}>{children}</div>
     </button>
   );
 }
@@ -32,7 +32,7 @@ function Empty({ card, text }: { card: TodayCard; text: string }) {
   return (
     <div className={wide ? 'card' : 'card tile'}>
       <div className={wide ? 'kicker' : 'lab'}><Icon name={icon} small />{name}</div>
-      <div className="mut" style={{ marginTop: 4 }}>{text}</div>
+      <div className={wide ? 'mut' : 'mut tile-main'} style={{ marginTop: 4 }}>{text}</div>
     </div>
   );
 }
@@ -79,7 +79,7 @@ function Week({ week, open }: { week: TodayView['week']; open: Open }) {
       <div className="row" style={{ alignItems: 'flex-end', gap: 16 }}>
         <div>
           <div className="big num" style={{ fontSize: 28 }}>{num(totals.km, 1)}<small>km</small></div>
-          <div className="mut">{totals.done} de {totals.planned} corridas</div>
+          <div className="mut">{totals.done} de {totals.planned} del plan{totals.extra > 0 && ` · ${totals.extra} ${totals.extra === 1 ? 'extra' : 'extras'}`}</div>
         </div>
         <div className="week-mini" aria-hidden="true">
           {week.map((d) => (
@@ -158,7 +158,7 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
       return (
         <DetailCard card="sueno" onOpen={open}>
           {w.sleepScore !== null ? (
-            <div className="row" style={{ marginTop: 8, gap: 12 }}>
+            <div className="row" style={{ gap: 12 }}>
               <Ring value={w.sleepScore} max={100} color={SCORE_COLOR(w.sleepScore)} label={whole(w.sleepScore)} />
               <div>
                 {w.sleepHours !== null && <div style={{ fontSize: 18, fontWeight: 800 }} className="num">{hoursMinutes(w.sleepHours)}</div>}
