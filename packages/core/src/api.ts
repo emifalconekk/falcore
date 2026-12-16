@@ -73,8 +73,11 @@ export type TodayView = {
     steps: number | null;
   };
   run: SessionView | null;
-  /** The run to show: today's, or tomorrow's once today's is done or if there is none today. */
-  upcoming: { day: 'today' | 'tomorrow'; session: SessionView; alerts: WeatherAlert[]; moveOptions: string[] } | null;
+  /** The run to show: today's, done or not, or tomorrow's if there is none today. `finished` once today's synced. */
+  upcoming: {
+    day: 'today' | 'tomorrow'; session: SessionView; alerts: WeatherAlert[]; moveOptions: string[];
+    finished?: { analyzed: boolean; verdict: string | null };
+  } | null;
   gym: { name: string; done: boolean } | null;
   /** dewC is missing while the stored forecast predates it. */
   /** `tomorrow` when no good hour is left today. */
