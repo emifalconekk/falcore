@@ -37,3 +37,22 @@ export function raceAttempts(goal: RaceGoalTarget, runs: RunAtDistance[]): { att
     .map((r) => ({ date: r.date, timeSec: Math.round((r.durationSec * goal.distanceM) / r.distanceM) }));
   return { attempts, achievedOn: attempts.find((a) => a.timeSec <= goal.targetSec)?.date ?? null };
 }
+
+/** How much of the improvement the goal asks for is done: 0 at the mark when it was set, 1 at the target. */
+export function goalBar(startSec: number, nowSec: number, targetSec: number): number {
+  if (startSec <= targetSec) return nowSec <= targetSec ? 1 : 0;
+  return Math.min(1, Math.max(0, (startSec - nowSec) / (startSec - targetSec)));
+}
+
+// Reaching it in the last two weeks before the race leaves no room for a bad week.
+const TIGHT_DAYS = 14;
+
+export type GoalPace = 'green' | 'yellow' | 'red';
+
+/** Whether the trend reaches the goal in time: with room to spare, just in time, or not. */
+export function goalPace(reachOn: string | null, raceDate: string | null): GoalPace {
+  if (reachOn === null) return 'red';
+  if (raceDate === null) return 'green';
+  if (reachOn > raceDate) return 'red';
+  return reachOn > addDays(raceDate, -TIGHT_DAYS) ? 'yellow' : 'green';
+}

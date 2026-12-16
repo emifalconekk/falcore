@@ -8,9 +8,9 @@ test('a half card left alone takes the whole row, with no gap beside it', async 
   await mockApi(page, withCards(['sueno', 'battery', 'load', 'week', 'weight']));
   await page.goto('/');
   const grid = (await page.locator('.cards').boundingBox())!;
+  // Cards grow in when they appear: wait until they settle before measuring.
   for (const card of ['load', 'weight']) {
-    const box = (await cell(page, card).boundingBox())!;
-    expect(Math.round(box.width)).toBe(Math.round(grid.width));
+    await expect.poll(async () => Math.round((await cell(page, card).boundingBox())!.width)).toBe(Math.round(grid.width));
   }
   const pair = [(await cell(page, 'sueno').boundingBox())!, (await cell(page, 'battery').boundingBox())!];
   expect(pair[0]!.width).toBeLessThan(grid.width / 2 + 1);
