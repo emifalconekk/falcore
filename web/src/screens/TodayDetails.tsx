@@ -2,7 +2,7 @@
 // The sheet opens with the reading; pulled up, it shows the charts behind it.
 import type { ReactNode } from 'react';
 import {
-  averageSplit, bedtimeSpread, bodyBatteryLevel, hrvStatus, nightsInRange, restingHrStatus, weekChange,
+  averageSplit, bedtimeSpread, bodyBatteryLevel, bodyBatteryReading, hrvReading, hrvStatus, nightsInRange, restingHrReading, restingHrStatus, sleepReading, weekChange,
   type DayTrend, type SleepView, type TodayView,
 } from '@panel/core';
 import { useApi } from '../lib/api';
@@ -50,6 +50,7 @@ function SleepDetail({ history }: { history: DayTrend[] }) {
               {n.start && n.end && <div className="mut num">{n.start} → {n.end}</div>}
             </div>
           </div>
+          {n.score !== null && <Reading title={sleepReading(n.score)[0]}>{sleepReading(n.score)[1]}</Reading>}
           {n.stages && (
             <>
               <StageBar {...n.stages} />
@@ -94,15 +95,9 @@ function SleepDetail({ history }: { history: DayTrend[] }) {
   );
 }
 
-const HRV_READING = {
-  balanced: ['Dentro de tu rango', 'Estás recuperado: el entrenamiento de hoy va como está planeado.'],
-  low: ['Por debajo de tu rango', 'Puede ser cansancio, poco sueño o algo que se viene. Si hoy toca calidad, hablalo con el coach antes.'],
-  high: ['Por encima de tu rango', 'Suele pasar después de descansar. Si te sentís bien, entrená normal.'],
-} as const;
-
 function HrvDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   if (w.hrv === null) return <p className="mut">Garmin todavía no mandó la HRV de anoche.</p>;
-  const [title, text] = w.hrvRange ? HRV_READING[hrvStatus(w.hrv, w.hrvRange)] : ['Sin rango todavía', 'Garmin arma tu rango con unas semanas de datos.'];
+  const [title, text] = w.hrvRange ? hrvReading(hrvStatus(w.hrv, w.hrvRange)) : ['Sin rango todavía', 'Garmin arma tu rango con unas semanas de datos.'];
   const inRange = nightsInRange(history.map((d) => ({ value: d.hrv, low: d.hrvLow, high: d.hrvHigh })));
   const change = weekChange(history.map((d) => d.hrv));
   return (
@@ -123,14 +118,9 @@ function HrvDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   );
 }
 
-const RESTING_HR_READING = {
-  normal: ['En tu línea de base', 'Tu pulso en reposo está como siempre: nada que cambiar.'],
-  elevated: ['Más alta que de costumbre', 'Cinco o más pulsaciones sobre tu promedio. Puede ser cansancio, calor o algo que se viene: si además dormiste mal, bajá la intensidad.'],
-} as const;
-
 function RestingHrDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   if (w.restingHr === null) return <p className="mut">Garmin todavía no mandó la FC en reposo de hoy.</p>;
-  const [title, text] = w.restingHrBaseline === null ? ['Sin promedio todavía', 'Hace falta una semana de datos para compararla.'] : RESTING_HR_READING[restingHrStatus(w.restingHr, w.restingHrBaseline)];
+  const [title, text] = w.restingHrBaseline === null ? ['Sin promedio todavía', 'Hace falta una semana de datos para compararla.'] : restingHrReading(restingHrStatus(w.restingHr, w.restingHrBaseline));
   const values = history.map((d) => d.restingHr);
   const change = weekChange(values);
   const high = w.restingHrBaseline === null ? null : present(values).filter((v) => restingHrStatus(v, w.restingHrBaseline!) === 'elevated').length;
@@ -151,18 +141,11 @@ function RestingHrDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   );
 }
 
-const BATTERY_READING = {
-  low: ['Baja', 'Tu cuerpo está pidiendo descanso: si hay corrida, que sea suave o movela.'],
-  medium: ['Media', 'Alcanza para algo suave. Una sesión de calidad hoy te va a costar más.'],
-  good: ['Buena', 'Podés hacer lo que está planeado.'],
-  high: ['Alta', 'Buen día para la sesión exigente de la semana.'],
-} as const;
-
 const plus = (v: number | null) => (v === null ? '—' : `+${Math.round(v)}`);
 
 function BatteryDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   if (w.bodyBattery === null) return <p className="mut">Garmin todavía no mandó el Body Battery de hoy.</p>;
-  const [title, text] = BATTERY_READING[bodyBatteryLevel(w.bodyBattery)];
+  const [title, text] = bodyBatteryReading(bodyBatteryLevel(w.bodyBattery));
   const today = history.at(-1);
   const bySleep = averageSplit(history.map((d) => ({ key: d.sleepScore, value: d.batteryCharged })), GOOD_SLEEP);
   return (
