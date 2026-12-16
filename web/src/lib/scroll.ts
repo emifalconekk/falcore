@@ -23,7 +23,11 @@ export function useScreenScroll() {
 
   useLayoutEffect(() => {
     keyRef.current = location.key;
-    if (lastPath.current === location.pathname) return;
+    if (lastPath.current === location.pathname) {
+      // A sheet opens over the same page: its entry keeps the page's scroll, for coming back to it.
+      positions.current.set(location.key, window.scrollY);
+      return;
+    }
     lastPath.current = location.pathname;
     if (navigation !== 'POP') {
       window.scrollTo(0, 0);

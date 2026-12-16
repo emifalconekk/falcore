@@ -1,3 +1,4 @@
+import type { PanelBlock } from './chat';
 // Response shapes shared by the Worker and the web app.
 import type { Comparison } from './compare';
 import type { WeatherAlert } from './weather-alerts';
@@ -128,6 +129,14 @@ export type SleepView = {
 
 /** A sleep goal with how the last nights went against it. */
 export type SleepGoalView = SleepGoal & { progress: SleepGoalProgress };
+
+/** How one activity went: what the list shows plus weather, effort and, for runs with laps, the rep table and heart rate. */
+export type ActivityDetail = {
+  activity: ActivityView;
+  tempC: number | null; aerobicTe: number | null; vdot: number | null;
+  series: PanelBlock | null; hr: PanelBlock | null;
+  threadId: string | null; analyzed: boolean;
+};
 
 export type ActivityView = {
   id: string;

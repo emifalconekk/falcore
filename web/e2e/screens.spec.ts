@@ -51,9 +51,9 @@ test('a new chat sends a message and shows the reply', async ({ page }) => {
   await mockApi(page);
   await page.goto('/chat');
   await page.getByRole('link', { name: 'Nueva charla' }).click();
-  await expect(page).toHaveURL(/\/chat\/t1$/);
   await page.getByRole('textbox', { name: 'Mensaje' }).fill('¿Corro hoy?');
   await page.getByRole('button', { name: 'Enviar' }).click();
+  await expect(page).toHaveURL(/\/chat\/t1$/);
   await expect(page.getByText('Dale, vamos con eso.')).toBeVisible();
 });
 

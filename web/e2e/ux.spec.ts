@@ -171,13 +171,14 @@ test.describe('navigation', () => {
   });
 
   test('a new screen starts at the top and back restores the scroll', async ({ page }) => {
-    await mockApi(page);
+    await mockApi(page, { 'GET /activities/a19': () => ({ activity: { id: 'a19', date: '2030-02-14', sport: 'run', surface: 'street', name: 'Rodaje 20', distanceKm: 8, durationMin: 48, paceSecPerKm: 360, avgHr: 140, load: 80, threadId: 't9' }, tempC: null, aerobicTe: null, vdot: null, series: null, hr: null, threadId: 't9', analyzed: false }), 'POST /activities/a19/chat': () => ({ id: 't9' }) });
     await page.goto('/actividades');
-    const row = page.getByRole('link', { name: /Rodaje 20/ });
+    const row = page.getByRole('button', { name: /Rodaje 20/ });
     await row.scrollIntoViewIfNeeded();
     const y = await page.evaluate(() => window.scrollY);
     expect(y).toBeGreaterThan(300);
     await row.click();
+    await page.getByRole('dialog', { name: 'Rodaje 20' }).getByRole('button', { name: 'Ir al chat' }).click();
     await expect(h1(page)).toHaveText('Rodaje 20');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await page.goBack();
