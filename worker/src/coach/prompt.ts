@@ -1,7 +1,8 @@
-import { readProfile, readSetting } from '../db/profile';
+import { absorbCoachContext } from '../db/memory';
+import { readProfile } from '../db/profile';
 import type { MemoryRow } from '../db/rows';
 
-// Stable across requests so it stays cached. Personal context comes from the database.
+// Stable across requests so it stays cached. What the coach knows about the athlete is the memory table.
 export const COACH_PROMPT = `You are the athlete's running and recovery coach inside their personal training panel.
 
 How you work:
@@ -15,16 +16,12 @@ How you work:
 - When you write the weekly summary: plan compliance, streaks, sleep trend, how fitness is moving, and one thing to focus on next week.`;
 
 export async function contextBlock(db: D1Database, today: string): Promise<string> {
-  const [profile, personal, memory] = await Promise.all([
-    readProfile(db),
-    readSetting<string>(db, 'coachContext'),
-    db.prepare('SELECT * FROM memory ORDER BY id').all<MemoryRow>(),
-  ]);
+  await absorbCoachContext(db);
+  const [profile, memory] = await Promise.all([readProfile(db), db.prepare('SELECT * FROM memory ORDER BY category, id').all<MemoryRow>()]);
   const lines = [
     `Today is ${today}.`,
     `Profile: max HR ${profile.maxHr}; zone floors ${profile.zoneFloors.join(', ')}; easy HR ${profile.easyHr.join('-')}.`,
   ];
-  if (personal) lines.push('', 'About the athlete:', personal);
-  if (memory.results.length) lines.push('', 'Things to remember:', ...memory.results.map((m) => `- (${m.category}) ${m.text}`));
+  if (memory.results.length) lines.push('', 'What you know about the athlete:', ...memory.results.map((m) => `- (${m.category}) ${m.text}`));
   return lines.join('\n');
 }
