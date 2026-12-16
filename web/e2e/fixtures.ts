@@ -36,9 +36,20 @@ export const today = {
   })),
 };
 
+const doneRun = { id: 'a4', date: '2030-03-04', sport: 'run', surface: 'street', name: 'Suave 8 km', distanceKm: 8.2 };
+const calendarRuns: Record<string, object> = {
+  [TODAY]: session,
+  '2030-03-04': { ...session, id: 's0', date: '2030-03-04', kind: 'easy', title: 'Suave 45 min', status: 'done', activityId: 'a4' },
+  '2030-03-02': { ...session, id: 's-1', date: '2030-03-02', kind: 'long', title: 'Larga 90 min', status: 'missed' },
+};
+const calendarGym: Record<string, string> = { '2030-03-05': 'Pierna', '2030-03-12': 'Pierna' };
+
 const calendar = Array.from({ length: 35 }, (_, i) => {
   const date = new Date(Date.UTC(2030, 2, 6 + i - 16)).toISOString().slice(0, 10);
-  return { date, run: date === TODAY ? session : null, gym: null, done: { runs: [], gym: false } };
+  return {
+    date, run: calendarRuns[date] ?? null, gym: calendarGym[date] ?? null,
+    done: { runs: date === doneRun.date ? [doneRun] : [], gym: date === '2030-03-05' },
+  };
 });
 
 export const sleepTraining = {

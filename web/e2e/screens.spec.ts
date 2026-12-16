@@ -31,16 +31,18 @@ test('moving a run shows the reason when the day is not allowed', async ({ page 
     'PUT /plan/sessions/s1/date': (route) => route.fulfill({ status: 409, json: { error: 'not_allowed', reason: 'Ese día ya tenés pierna.' } }),
   });
   await page.goto('/calendario');
+  await page.getByRole('button', { name: /^Running: / }).click();
   await page.getByRole('button', { name: 'Mover a otro día' }).click();
-  await page.getByRole('dialog').getByRole('button').first().click();
+  await page.getByRole('dialog', { name: 'Mover a otro día' }).getByRole('button').first().click();
   await expect(page.getByRole('status')).toHaveText('Ese día ya tenés pierna.');
 });
 
 test('moving a run to an allowed day offers undo', async ({ page }) => {
   await mockApi(page, { 'PUT /plan/sessions/s1/date': () => ({ ok: true }) });
   await page.goto('/calendario');
+  await page.getByRole('button', { name: /^Running: / }).click();
   await page.getByRole('button', { name: 'Mover a otro día' }).click();
-  await page.getByRole('dialog').getByRole('button').first().click();
+  await page.getByRole('dialog', { name: 'Mover a otro día' }).getByRole('button').first().click();
   await expect(page.getByRole('status')).toContainText('Movida');
   await expect(page.getByRole('button', { name: 'Deshacer' })).toBeVisible();
 });

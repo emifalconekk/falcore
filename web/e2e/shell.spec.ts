@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const TABS = [
   { label: 'Hoy', title: 'Hoy' },
-  { label: 'Calendario', title: 'Calendario' },
+  { label: 'Calendario', title: /^(Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Setiembre|Octubre|Noviembre|Diciembre)$/ },
   { label: 'Chat', title: 'Charlas' },
   { label: 'Progreso', title: 'Progreso' },
   { label: 'Sueño', title: 'Sueño' },
