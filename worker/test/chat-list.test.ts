@@ -28,7 +28,9 @@ afterAll(async () => { await ctx.dispose(); });
 describe('the chat list', () => {
   it('keeps pinned chats on top, and a chat can be unpinned', async () => {
     const older = await createThread(ctx.db, 'own', 'Viejo');
-    await createThread(ctx.db, 'own', 'Nuevo');
+    await addMessage(ctx.db, older, 'user', { blocks: [{ type: 'text', text: 'hola' }] });
+    const newer = await createThread(ctx.db, 'own', 'Nuevo');
+    await addMessage(ctx.db, newer, 'user', { blocks: [{ type: 'text', text: 'hola' }] });
     expect((await call(`/threads/${older}/pin`, { method: 'PUT', body: JSON.stringify({ pinned: true }) })).status).toBe(200);
     const list = (await (await call('/threads')).json()) as Summary[];
     expect(list.map((t) => [t.title, t.pinned])).toEqual([['Viejo', true], ['Nuevo', false]]);
