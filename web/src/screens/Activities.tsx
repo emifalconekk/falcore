@@ -1,13 +1,46 @@
-import { Link } from 'react-router';
-import type { ActivityView } from '@panel/core';
+import type { ActivityDetail, ActivityView, ChatPart } from '@panel/core';
 import { useApi } from '../lib/api';
 import { useRunChat } from '../lib/runChat';
-import { num, pace, shortDate, whole } from '../lib/format';
+import { clock, longDate, num, pace, shortDate, whole } from '../lib/format';
+import { ChatParts } from '../ui/ChatParts';
 import { Icon } from '../ui/Icon';
 import { Pending, Screen } from '../ui/Screen';
+import { Sheet, useSheetParam } from '../ui/Sheet';
+import { Kv, Section, Stats } from '../ui/SheetParts';
 
-function Row({ a }: { a: ActivityView }) {
+const SHEET = 'actividad:';
+
+/** How the activity went; the chat is a button away, and only that button creates it (#50). */
+function ActivitySheetBody({ id }: { id: string }) {
+  const { data, error, reload } = useApi<ActivityDetail>(`/activities/${id}`);
   const openRunChat = useRunChat();
+  if (!data || data.activity.id !== id) return <Pending error={error} onRetry={reload} />;
+  const a = data.activity;
+  const blocks: ChatPart[] = [data.series, data.hr].filter((b) => b !== null).map((block) => ({ kind: 'block', block: block! }));
+  return (
+    <>
+      <div className="mut">{longDate(a.date)}</div>
+      {a.distanceKm !== null && <div className="big num">{num(a.distanceKm, a.distanceKm % 1 ? 2 : 0)}<small>km</small></div>}
+      <Stats items={[
+        ['Tiempo', a.durationMin === null ? '—' : clock(a.durationMin * 60)],
+        ['Ritmo', a.paceSecPerKm === null ? '—' : pace(a.paceSecPerKm)],
+        ['FC media', a.avgHr === null ? '—' : `${whole(a.avgHr)} lpm`],
+      ]} />
+      <Section title="Esfuerzo y clima">
+        <Kv label="Carga de entrenamiento">{a.load === null ? '—' : whole(a.load)}</Kv>
+        {a.sport === 'run' && <Kv label="Efecto aeróbico">{data.aerobicTe === null ? '—' : `${num(data.aerobicTe, 1)} de 5`}</Kv>}
+        {a.sport === 'run' && <Kv label="VDOT de esta corrida">{data.vdot === null ? '—' : num(data.vdot, 1)}</Kv>}
+        <Kv label="Temperatura">{data.tempC === null ? '—' : `${Math.round(data.tempC)} °C`}</Kv>
+      </Section>
+      {blocks.length > 0 && <div className="act-blocks"><ChatParts parts={blocks} actionPath={() => ''} /></div>}
+      {a.sport === 'run' && (
+        <div className="btns"><button type="button" className="btn pri" onClick={() => void openRunChat(a.id)}><Icon name="chat" small />Ir al chat</button></div>
+      )}
+    </>
+  );
+}
+
+function Row({ a, onOpen }: { a: ActivityView; onOpen: () => void }) {
   const detail = [a.distanceKm !== null && `${num(a.distanceKm, 1)} km`, a.paceSecPerKm !== null && pace(a.paceSecPerKm), a.avgHr !== null && `${whole(a.avgHr)} lpm`].filter(Boolean).join(' · ');
   const body = (
     <>
@@ -16,30 +49,34 @@ function Row({ a }: { a: ActivityView }) {
       {a.threadId && <Icon name="chat" small />}
     </>
   );
-  if (a.threadId) return <Link className="act linkcard" to={`/chat/${a.threadId}`}>{body}</Link>;
-  // Every run has its chat: tapping one without it opens it.
-  if (a.sport === 'run') return <button type="button" className="act linkcard rowbtn" onClick={() => void openRunChat(a.id)}>{body}</button>;
-  return <div className="act">{body}</div>;
+  return <button type="button" className="act linkcard rowbtn" aria-haspopup="dialog" onClick={onOpen}>{body}</button>;
 }
 
 export function Activities() {
   const { data, error, reload } = useApi<ActivityView[]>('/activities');
   const runs = data?.filter((a) => a.sport === 'run') ?? [];
   const other = data?.filter((a) => a.sport !== 'run') ?? [];
+  const [sheet, openSheet, closeSheet] = useSheetParam();
+  const openId = sheet?.startsWith(SHEET) ? sheet.slice(SHEET.length) : null;
+  const opened = data?.find((a) => a.id === openId);
+  const row = (a: ActivityView) => <Row key={a.id} a={a} onOpen={() => openSheet(SHEET + a.id)} />;
   return (
     <Screen title="Actividades" back="/progreso">
       {!data ? <Pending error={error} onRetry={reload} /> : (
         <>
           <div className="grphead"><span>Running</span><span>{runs.length}</span></div>
-          <div className="card list">{runs.length ? runs.map((a) => <Row key={a.id} a={a} />) : <div className="act mut">Sin corridas.</div>}</div>
+          <div className="card list">{runs.length ? runs.map(row) : <div className="act mut">Sin corridas.</div>}</div>
           {other.length > 0 && (
             <>
               <div className="grphead"><span>Otras</span><span>{other.length}</span></div>
-              <div className="card list">{other.map((a) => <Row key={a.id} a={a} />)}</div>
+              <div className="card list">{other.map(row)}</div>
             </>
           )}
         </>
       )}
+      <Sheet open={openId !== null} title={opened?.name ?? 'Actividad'} onClose={closeSheet}>
+        {openId && <ActivitySheetBody id={openId} />}
+      </Sheet>
     </Screen>
   );
 }

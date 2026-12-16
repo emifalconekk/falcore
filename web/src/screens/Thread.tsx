@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ChatPart, CoachStatus } from '@panel/core';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiError, useApi } from '../lib/api';
 import { ChatNotes, ChatParts } from '../ui/ChatParts';
 import { Icon } from '../ui/Icon';
@@ -28,14 +28,17 @@ export function NewThread() {
   const [params] = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
+  const draft = !week && !params.get('sesion') && !params.get('pedido');
   useEffect(() => {
-    if (started.current) return;
+    if (draft || started.current) return;
     started.current = true;
     const body = week ? { kind: 'week', weekStart: week } : { kind: params.get('sesion') ? 'session' : 'free', sessionId: params.get('sesion'), request: params.get('pedido') };
     api<{ id: string }>('/threads', { method: 'POST', body: JSON.stringify(body) })
       .then(({ id }) => navigate(`/chat/${id}`, { replace: true }))
       .catch((e: unknown) => setError(openFailure(e)));
-  }, [navigate, params, week]);
+  }, [draft, navigate, params, week]);
+  // A free chat is created with its first message, so opening one and leaving creates nothing.
+  if (draft) return <Thread unsaved />;
   return <Screen title="Charla" back="/chat"><Empty>{error ?? 'Abriendo…'}</Empty></Screen>;
 }
 
@@ -63,9 +66,16 @@ export function suggestionsFor(now: Date): string[] {
   ];
 }
 
-export function Thread() {
+const DRAFT: ThreadData = { id: '', title: NEW_CHAT, messages: [], coach: { state: 'ok', resetsOn: null } };
+
+/** `unsaved`: a new free chat that does not exist yet; its first message creates it. */
+export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   const { id } = useParams();
-  const { data, error, reload } = useApi<ThreadData>(`/threads/${id}`);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const loaded = useApi<ThreadData>(unsaved ? null : `/threads/${id}`);
+  const { error, reload } = loaded;
+  const data = unsaved ? DRAFT : loaded.data;
   const [draft, setDraft] = useState('');
   const [pending, setPending] = useState<string | null>(null);
   const [unsent, setUnsent] = useState<{ text: string; why: string } | null>(null);
@@ -88,6 +98,7 @@ export function Thread() {
   /** A message that did not arrive stays in its place, ready to resend. */
   async function send(text: string) {
     if (!text || pending) return;
+    if (unsaved) return startWith(text);
     setPending(text);
     setUnsent(null);
     try {
@@ -99,6 +110,24 @@ export function Thread() {
       setPending(null);
     }
   }
+
+  /** The draft becomes a chat now; its page sends the first message. */
+  async function startWith(text: string) {
+    try {
+      const { id: created } = await api<{ id: string }>('/threads', { method: 'POST', body: JSON.stringify({ kind: 'free' }) });
+      navigate(`/chat/${created}`, { replace: true, state: { first: text } });
+    } catch (e) {
+      setUnsent({ text, why: e instanceof ApiError && e.status === 503 ? 'La IA no está conectada' : 'No llegó' });
+    }
+  }
+
+  const first = (location.state as { first?: string } | null)?.first;
+  const sentFirst = useRef(false);
+  useEffect(() => {
+    if (unsaved || !first || sentFirst.current) return;
+    sentFirst.current = true;
+    void send(first);
+  });
 
   function submit() {
     const text = draft.trim();

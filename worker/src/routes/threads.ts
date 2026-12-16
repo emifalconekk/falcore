@@ -21,7 +21,10 @@ function unavailable(error: unknown) {
 
 export const threads = new Hono<AppEnv>()
   .get('/', async (c) => {
-    const { results } = await c.env.DB.prepare('SELECT * FROM threads ORDER BY pinned DESC, updated_at DESC LIMIT 100').all<ThreadRow>();
+    // A chat with nothing visible yet (opened but never written in) stays out of the list.
+    const { results } = await c.env.DB.prepare(
+      "SELECT * FROM threads t WHERE EXISTS (SELECT 1 FROM messages m WHERE m.thread_id = t.id AND COALESCE(json_extract(m.content, '$.hidden'), 0) = 0) ORDER BY pinned DESC, updated_at DESC LIMIT 100",
+    ).all<ThreadRow>();
     return c.json(results.map((t) => ({ id: t.id, title: t.title, kind: KIND[t.kind], updatedAt: t.updated_at, unread: Boolean(t.unread), pinned: Boolean(t.pinned), preview: null })));
   })
   .post('/', async (c) => {

@@ -10,6 +10,9 @@ import { buildGym } from '../views/gym';
 import { buildProgress } from '../views/progress';
 import { buildSeries } from '../views/series';
 import { activityView } from '../views/shared';
+import { cardForCoach } from '../coach/blocks';
+import type { ActivityRow } from '../db/rows';
+import type { ActivityDetail } from '@panel/core';
 import { buildSleep } from '../views/sleep';
 import { buildToday } from '../views/today';
 
@@ -45,6 +48,23 @@ export const screens = new Hono<AppEnv>()
     const rows = await recentActivities(c.env.DB, 100);
     const views = await Promise.all(rows.map(async (r) => activityView(r, await threadIdFor(c.env.DB, 'workout', r.id))));
     return c.json(views);
+  })
+  // Opening an activity only reads: its chat is created by Analizar or Charlar sobre esto (#50).
+  .get('/activities/:id', async (c) => {
+    const row = await c.env.DB.prepare('SELECT * FROM activities WHERE id = ?').bind(c.req.param('id')).first<ActivityRow>();
+    if (!row) return c.json({ error: 'not_found' }, 404);
+    const today = localDate(c.env.TIMEZONE);
+    const card = async (name: string) => {
+      const { part } = await cardForCoach(c.env.DB, `${name} ${row.id}`, today);
+      return part.kind === 'block' ? part.block : null;
+    };
+    const threadId = await threadIdFor(c.env.DB, 'workout', row.id);
+    const [series, hr] = row.sport === 'run' ? await Promise.all([card('series'), card('hr')]) : [null, null];
+    const detail: ActivityDetail = {
+      activity: activityView(row, threadId), tempC: row.temp_c, aerobicTe: row.aerobic_te, vdot: row.effective_vdot,
+      series, hr, threadId, analyzed: row.analyzed_at !== null,
+    };
+    return c.json(detail);
   })
   // Analizar, Charlar sobre esto and Ver análisis all land in the run's one chat.
   .post('/activities/:id/chat', async (c) => {
