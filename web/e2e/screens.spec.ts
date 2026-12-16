@@ -13,7 +13,7 @@ test('Today shows the run in both versions, the VDOT gauge and the goal mark', a
   await page.getByRole('tab', { name: 'Cinta' }).click();
   await expect(page.getByText('5 × (3\' FC 170–180 + 2\' recuperación)')).toBeVisible();
   await expect(page.getByText('▍44,6 → 5K sub-22')).toBeVisible();
-  await expect(page.getByText('Armame una caminata suave')).toBeVisible();
+  await expect(page.getByText('Armame una caminata suave')).toHaveCount(0);
 });
 
 test('Today keeps the last data when the API is down', async ({ page }) => {

@@ -17,7 +17,7 @@ export const today = {
   date: TODAY, isSunday: false, sync: { lastAt: new Date().toISOString(), hasToday: true },
   widgets: { sleepScore: 74, sleepHours: 6.5, bodyBattery: 70, restingHr: 52, restingHrBaseline: 51, hrv: 60, hrvWeekly: 58, hrvRange: [50, 70], vdot: 40.2, loadRatio: 1.1, steps: 8400 },
   run: session, gym: { name: 'Push', done: false }, bestHour: { time: '20:00', tempC: 21 },
-  calories: { burned: 1500, goal: 2400, suggestWalk: true }, goals, weeklySummary: null,
+  calories: { burned: 1500 }, goals, weeklySummary: null,
   // Two weeks: HRV climbs 52 → 65 inside 50–70, resting HR dips to 48 on day 10.
   week: [
     { date: '2030-03-04', kind: 'easy', status: 'done', km: 8 }, { date: '2030-03-05', kind: null, status: null, km: 0 },
@@ -85,7 +85,7 @@ export async function mockApi(page: Page, overrides: Record<string, Handler> = {
     'GET /today': () => today,
     'GET /calendar': () => calendar,
     'GET /goals': () => goals,
-    'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0.42, aiConfigured: true, todayCards: null }),
+    'GET /settings': () => ({ aiUsdThisMonth: 0.42, aiConfigured: true, todayCards: null }),
     'PUT /settings/today-cards': () => ({ ok: true }),
     'GET /memory': () => [],
     'GET /sleep': () => sleep,

@@ -51,9 +51,9 @@ describe('buildToday', () => {
     expect((await buildToday(ctx.db, THURSDAY)).bestHour).toEqual({ time: '21:00', tempC: 18 });
   });
 
-  it('suggests a walk when short of the 4-week average and tomorrow is easy', async () => {
+  it('gives the calories burned today, with no goal nor walk suggestion', async () => {
     const view = await buildToday(ctx.db, THURSDAY);
-    expect(view.calories).toEqual({ burned: 2300, goal: 2600, suggestWalk: true });
+    expect(view.calories).toEqual({ burned: 2300 });
   });
 
   it('shows goals with the VDOT they need', async () => {

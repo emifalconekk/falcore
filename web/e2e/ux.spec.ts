@@ -253,10 +253,18 @@ test.describe('touch and feedback', () => {
   });
 
   test('a save that fails says so', async ({ page }) => {
-    await mockApi(page, { 'PUT /settings/calorie-phase': (route) => route.fulfill({ status: 500, json: {} }) });
+    await mockApi(page, { 'POST /memory': (route) => route.fulfill({ status: 500, json: {} }) });
     await page.goto('/ajustes');
-    await page.getByRole('radio', { name: 'Bajar' }).click();
+    await page.getByRole('textbox', { name: 'Nuevo recuerdo' }).fill('Tomo melatonina');
+    await page.getByRole('button', { name: 'Agregar' }).click();
     await expect(page.getByRole('status')).toHaveText(/No se pudo guardar/);
+  });
+
+  test('Settings has no calorie phase', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/ajustes');
+    await expect(page.getByText('Gasto del mes')).toBeVisible();
+    await expect(page.getByText(/Fase de calorías/)).toHaveCount(0);
   });
 
   test('deleting a goal can be undone', async ({ page }) => {
@@ -379,7 +387,7 @@ test.describe('editing Today in place, like the iPhone home screen', () => {
 });
 
 test.describe('the optional cards and their sheets', () => {
-  const withCards = (cards: string[]) => ({ 'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0, aiConfigured: true, todayCards: cards }) });
+  const withCards = (cards: string[]) => ({ 'GET /settings': () => ({ aiUsdThisMonth: 0, aiConfigured: true, todayCards: cards }) });
   async function open(page: Page, cards: string[], name: string, sheet: string, extra = {}) {
     await mockApi(page, { ...withCards(cards), ...extra });
     await page.goto('/');
@@ -461,14 +469,14 @@ test.describe('the sheets go deeper when you pull them up', () => {
 
 test.describe('a saved layout', () => {
   test('keeps the layout after a reload', async ({ page }) => {
-    await mockApi(page, { 'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0, aiConfigured: true, todayCards: ['load', 'hrv'] }) });
+    await mockApi(page, { 'GET /settings': () => ({ aiUsdThisMonth: 0, aiConfigured: true, todayCards: ['load', 'hrv'] }) });
     await page.goto('/');
     await expect(page.getByRole('button', { name: 'Carga', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sueño', exact: true })).toHaveCount(0);
   });
 
   test('the training load card explains its ratio', async ({ page }) => {
-    await mockApi(page, { 'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0, aiConfigured: true, todayCards: ['load'] }) });
+    await mockApi(page, { 'GET /settings': () => ({ aiUsdThisMonth: 0, aiConfigured: true, todayCards: ['load'] }) });
     await page.goto('/');
     await page.getByRole('button', { name: 'Carga', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Tu carga de entrenamiento' }).getByText('En zona')).toBeVisible();

@@ -8,8 +8,12 @@ describe('openingFor', () => {
     expect(opening?.text).toMatch(/\?$/);
   });
 
-  it('keeps the walk request', () => {
-    expect(openingFor('caminata')).toEqual({ title: 'Caminata', text: 'Me faltan calorías para la meta de hoy. Armame una caminata suave que no me canse para mañana.' });
+  it('no longer asks for a walk to reach a calorie goal', () => {
+    expect(openingFor('caminata')).toBeNull();
+  });
+
+  it('asks about calories without a goal', () => {
+    expect(openingFor('calories')?.text).not.toMatch(/meta|objetivo/);
   });
 
   it('ignores anything else', () => {

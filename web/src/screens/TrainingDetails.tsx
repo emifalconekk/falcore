@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type DayTrend, type GoalView, type ProgressView, type TodayView } from '@panel/core';
 import { useApi } from '../lib/api';
 import { clock, km, longDate, num, pace, shortDate, weekdayShort, whole } from '../lib/format';
-import { Bars, Gauge, Ring, TrendLine } from '../ui/charts';
+import { Bars, Gauge, TrendLine } from '../ui/charts';
 import { GOAL_COLORS } from '../ui/colors';
 import { PeriodChart } from '../ui/PeriodChart';
 import { historyOf, Kv, mean, present, Reading, Section, signed, Stats } from '../ui/SheetParts';
@@ -167,21 +167,13 @@ function StepsDetail({ steps, history }: { steps: number | null; history: DayTre
 
 function CaloriesDetail({ calories, history }: { calories: TodayView['calories']; history: DayTrend[] }) {
   const today = history.at(-1);
-  const reached = calories.goal === null ? null : present(history.slice(0, -1).map((d) => d.calories)).filter((c) => c >= calories.goal!).length;
   return (
     <>
-      <div className="row" style={{ gap: 16 }}>
-        {calories.goal !== null && calories.burned !== null && <Ring value={calories.burned} max={calories.goal} color="#ff9f0a" size={84} />}
-        <div>
-          <div className="big num" style={{ fontSize: 30 }}>{calories.burned === null ? '—' : num(calories.burned)}{calories.goal !== null && <small>/ {num(calories.goal)}</small>}</div>
-          {calories.goal !== null && calories.burned !== null && calories.burned < calories.goal && <div className="mut">Faltan {num(calories.goal - calories.burned)}</div>}
-        </div>
-      </div>
-      {today && <Stats items={[['En movimiento', today.caloriesActive === null ? '—' : num(today.caloriesActive)], ['En reposo', today.calories !== null && today.caloriesActive !== null ? num(today.calories - today.caloriesActive) : '—'], ['Días en la meta', reached === null ? '—' : `${reached} de ${history.length - 1}`]]} />}
+      <div className="big num">{calories.burned === null ? '—' : whole(calories.burned)}<small>kcal</small></div>
+      {today && <Stats items={[['En movimiento', today.caloriesActive === null ? '—' : whole(today.caloriesActive)], ['En reposo', today.calories !== null && today.caloriesActive !== null ? whole(today.calories - today.caloriesActive) : '—']]} />}
       {history.some((d) => d.calories !== null) && (
         <Section title="Últimas 2 semanas">
-          <Bars label="Calorías de las últimas 2 semanas" values={history.map((d) => d.calories ?? 0)} labels={history.map((d) => weekdayShort(d.date))} tips={history.map((d) => shortDate(d.date))} color="#ff9f0a" target={calories.goal} />
-          <div className="leg"><span><i style={{ background: 'rgba(255,255,255,.4)' }} />Tu meta de hoy</span></div>
+          <Bars label="Calorías de las últimas 2 semanas" values={history.map((d) => d.calories ?? 0)} labels={history.map((d) => weekdayShort(d.date))} tips={history.map((d) => shortDate(d.date))} color="#ff9f0a" format={(v) => `${whole(v)} kcal`} />
         </Section>
       )}
     </>

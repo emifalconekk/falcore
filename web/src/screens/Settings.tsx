@@ -5,36 +5,10 @@ import { api, useApi } from '../lib/api';
 import { num, shortDate } from '../lib/format';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
-import { Segmented } from '../ui/Segmented';
 import { useToast } from '../ui/Toast';
 
-type SettingsData = { caloriePhase: 'maintain' | 'cut' | 'bulk'; aiUsdThisMonth: number; aiConfigured: boolean };
-const PHASES = [
-  { id: 'cut', label: 'Bajar' },
-  { id: 'maintain', label: 'Mantener' },
-  { id: 'bulk', label: 'Volumen' },
-] as const;
+type SettingsData = { aiUsdThisMonth: number; aiConfigured: boolean };
 const SAVE_FAILED = 'No se pudo guardar. Probá de nuevo.';
-
-function CaloriePhase({ value, onChange }: { value: SettingsData['caloriePhase']; onChange: () => void }) {
-  const toast = useToast();
-  async function set(phase: SettingsData['caloriePhase']) {
-    try {
-      await api('/settings/calorie-phase', { method: 'PUT', body: JSON.stringify({ phase }) });
-      onChange();
-      toast('Fase guardada.');
-    } catch {
-      toast(SAVE_FAILED);
-    }
-  }
-  return (
-    <div className="card">
-      <div className="kicker"><Icon name="flame" small />Fase de calorías</div>
-      <Segmented kind="radio" label="Fase de calorías" value={value} onChange={set} options={PHASES.map((p) => ({ value: p.id, label: p.label }))} />
-      <div className="mut3" style={{ marginTop: 8 }}>Mantener usa tu promedio de 28 días; bajar suma 300 de gasto; volumen no pone meta.</div>
-    </div>
-  );
-}
 
 function Memory() {
   const { data, reload } = useApi<MemoryItem[]>('/memory');
@@ -81,7 +55,7 @@ function Memory() {
 }
 
 export function Settings() {
-  const { data, reload } = useApi<SettingsData>('/settings');
+  const { data } = useApi<SettingsData>('/settings');
   const { data: goals } = useApi<GoalView[]>('/goals');
   return (
     <Screen title="Ajustes" back="/">
@@ -92,7 +66,6 @@ export function Settings() {
           <Icon name="chev" small />
         </Link>
       </div>
-      {data && <CaloriePhase value={data.caloriePhase} onChange={reload} />}
       <Memory />
       {data && (
         <div className="card">

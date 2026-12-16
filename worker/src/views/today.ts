@@ -1,10 +1,8 @@
 import {
   addDays,
   bestRunWindow,
-  calorieGoal,
   loadSeries,
   mondayOf,
-  shouldSuggestWalk,
   weekdayOf,
   type HourForecast,
   type DayTrend,
@@ -16,7 +14,6 @@ import type { ActivityRow, DayRow, PlanRow } from '../db/rows';
 import { currentVdot, goalView, sessionView } from './shared';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
-const HARD_KINDS = new Set(['quality', 'long', 'test']);
 
 function average(values: (number | null)[]): number | null {
   const present = values.filter((v): v is number => v !== null);
@@ -118,8 +115,6 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
   const runRow = plan.find((p) => p.date === today);
   const gymName = profile.gymSplit[WEEKDAY_KEYS[weekdayOf(today)]!];
   const burned = day?.calories_total ?? null;
-  const goal = calorieGoal(profile.caloriePhase, days.filter((d) => d.date < today && d.calories_total).map((d) => d.calories_total!));
-  const tomorrowIsHard = plan.some((p) => p.date === tomorrow && HARD_KINDS.has(p.kind));
   const isSunday = weekdayOf(today) === 0;
   const best = runRow ? bestRunWindow((forecast ?? []).filter((h) => h.time.startsWith(today))) : null;
 
@@ -131,7 +126,7 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
     run: runRow ? sessionView(runRow, profile) : null,
     gym: gymName ? { name: gymName, done: gym.length > 0 } : null,
     bestHour: best ? { time: best.time.slice(11, 16), tempC: best.tempC } : null,
-    calories: { burned, goal, suggestWalk: burned !== null && shouldSuggestWalk({ burned, goal, tomorrowIsHard }) },
+    calories: { burned },
     goals: goals.map((g) => goalView(g, vdot)),
     weeklySummary: isSunday ? { weekStart, threadId: await threadIdFor(db, 'week', weekStart) } : null,
     history: days.filter((d) => d.date > addDays(today, -TREND_DAYS)).map(trend),

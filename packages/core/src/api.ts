@@ -71,7 +71,7 @@ export type TodayView = {
   run: SessionView | null;
   gym: { name: string; done: boolean } | null;
   bestHour: { time: string; tempC: number } | null;
-  calories: { burned: number | null; goal: number | null; suggestWalk: boolean };
+  calories: { burned: number | null };
   goals: GoalView[];
   weeklySummary: { weekStart: string; threadId: string | null } | null;
   history: DayTrend[];
