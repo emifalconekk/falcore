@@ -1,6 +1,8 @@
 // A running plan as data (weeks of sessions), and how each session is rendered for the street
 // (min/km, trot warm-up, no walking) or the treadmill (walk warm-up and cool-down, intervals by HR).
 // The real plan lives in the database, never in this public repo.
+import { kmhFromPace } from './training';
+
 export type Range = readonly [number, number];
 export type RunStep =
   | { kind: 'run' | 'recover'; minutes?: number; km?: number; hr?: Range; pace?: readonly [string, string]; note?: string }
@@ -25,9 +27,24 @@ export function sessionsFromWeeks(weeks: WeekPlan[]): PlannedSession[] {
   );
 }
 
+function secondsOf(pace: string): number {
+  const [min, sec] = pace.split(':').map(Number) as [number, number];
+  return min * 60 + sec;
+}
+
+function kmh(pace: string): string {
+  return kmhFromPace(secondsOf(pace)).toFixed(1).replace('.', ',');
+}
+
+/** A treadmill is set in km/h, so a pace range becomes its speed range, slow to fast. */
+function speedNote(pace: readonly [string, string], note?: string): string {
+  const speed = `${kmh(pace[1])}–${kmh(pace[0])} km/h`;
+  return note ? `${speed}, ${note}` : speed;
+}
+
 export type WarmupRules = { streetTrotMinutes: number; easyHr: Range; treadmillWalk: string };
 
-/** Full step list for a surface: warm-up rules from the coach, treadmill intervals by HR only. */
+/** Full step list for a surface: warm-up rules from the coach; on the treadmill the watch goes by HR and the note gives the speed. */
 export function stepsFor(session: PlannedSession, surface: Surface, rules: WarmupRules): RunStep[] {
   const needsWarmup = session.kind === 'quality' || session.kind === 'test';
   if (surface === 'street') {
@@ -36,7 +53,7 @@ export function stepsFor(session: PlannedSession, surface: Surface, rules: Warmu
   }
   const walk: RunStep = { kind: 'recover', minutes: 5, note: rules.treadmillWalk };
   const byHr = (steps: RunStep[]): RunStep[] =>
-    steps.map((s) => (s.kind === 'repeat' ? { ...s, steps: byHr(s.steps) } : { ...s, pace: undefined }));
+    steps.map((s) => (s.kind === 'repeat' ? { ...s, steps: byHr(s.steps) } : s.pace ? { ...s, pace: undefined, note: speedNote(s.pace, s.note) } : s));
   return [walk, ...byHr(session.main), walk];
 }
 

@@ -39,6 +39,16 @@ describe('stepsFor', () => {
     expect(JSON.stringify(steps)).not.toContain('4:00');
   });
 
+  it('treadmill: each step with a pace says its speed in km/h, slow to fast', () => {
+    const [, repeat] = stepsFor(quality!, 'treadmill', RULES);
+    expect(repeat).toMatchObject({ steps: [{ hr: [170, 180], note: '14,4–15,0 km/h' }, { kind: 'recover' }] });
+  });
+
+  it('treadmill: the speed goes before the step\'s own note', () => {
+    const session = { date: '2030-03-06', kind: 'quality' as const, title: 'Umbral', main: [{ kind: 'run' as const, minutes: 8, pace: ['4:45', '4:55'] as const, note: 'sin llegar al techo' }] };
+    expect(stepsFor(session, 'treadmill', RULES)[1]).toMatchObject({ note: '12,2–12,6 km/h, sin llegar al techo' });
+  });
+
   it('easy runs get no extra warm-up on the street', () => {
     expect(stepsFor(easy!, 'street', RULES)).toEqual(easy!.main);
   });
