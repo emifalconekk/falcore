@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { MemoryItem } from '@panel/core';
+import { absorbCoachContext } from '../db/memory';
 import type { AppEnv } from '../env';
 
 type Row = { id: number; category: string; text: string; source: 'ai' | 'emilio'; updated_at: string };
@@ -13,6 +14,7 @@ function validText(text: unknown): text is string {
 
 export const memory = new Hono<AppEnv>()
   .get('/', async (c) => {
+    await absorbCoachContext(c.env.DB);
     const { results } = await c.env.DB.prepare('SELECT * FROM memory ORDER BY category, updated_at DESC').all<Row>();
     return c.json(results.map(toItem));
   })

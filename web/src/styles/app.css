@@ -187,3 +187,4 @@ html[data-season=winter]{--accent:#a6dcff;--accent-rgb:166,220,255;--accent-ink:
 html[data-season=spring]{--accent:#a3e06a;--accent-rgb:163,224,106;--accent-ink:#a3e06a}
 html[data-season] :is(.btn.pri,.cbtn.pri,.bub.me){background:rgba(var(--accent-rgb),.14);color:var(--accent-ink);border:1px solid rgba(var(--accent-rgb),.45);box-shadow:none}
 html[data-season] .glow{display:none}
+.mem-section{margin:14px 0 2px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--tx2)}

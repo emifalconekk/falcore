@@ -10,6 +10,46 @@ import { useToast } from '../ui/Toast';
 type SettingsData = { aiUsdThisMonth: number; aiConfigured: boolean };
 const SAVE_FAILED = 'No se pudo guardar. Probá de nuevo.';
 
+function MemoryLine({ item, onRemove, onSaved }: { item: MemoryItem; onRemove: () => void; onSaved: () => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const toast = useToast();
+  async function save() {
+    if (!draft?.trim()) return;
+    try {
+      await api(`/memory/${item.id}`, { method: 'PUT', body: JSON.stringify({ text: draft.trim() }) });
+      setDraft(null);
+      onSaved();
+    } catch {
+      toast(SAVE_FAILED);
+    }
+  }
+  if (draft !== null) {
+    return (
+      <form className="row goal" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); void save(); }}>
+        <input className="input" value={draft} maxLength={500} autoFocus onChange={(e) => setDraft(e.target.value)} aria-label="Editar recuerdo" />
+        <button type="submit" className="btn icon" aria-label="Guardar"><Icon name="check" /></button>
+        <button type="button" className="chip icon" aria-label="Cancelar" onClick={() => setDraft(null)}><Icon name="close" small /></button>
+      </form>
+    );
+  }
+  return (
+    <div className="row goal" style={{ justifyContent: 'space-between', gap: 8 }}>
+      <div><div>{item.text}</div><div className="mut3">{item.source === 'ai' ? 'Lo anotó el coach' : 'Lo anotaste vos'}</div></div>
+      <div className="row" style={{ gap: 6 }}>
+        <button type="button" className="chip icon" aria-label={`Editar: ${item.text}`} onClick={() => setDraft(item.text)}><Icon name="edit" small /></button>
+        <button type="button" className="chip icon danger" aria-label={`Borrar: ${item.text}`} onClick={onRemove}><Icon name="trash" small /></button>
+      </div>
+    </div>
+  );
+}
+
+/** The lines grouped by their section, in the order the API sends them. */
+function bySection(items: MemoryItem[]): [string, MemoryItem[]][] {
+  const sections = new Map<string, MemoryItem[]>();
+  for (const item of items) sections.set(item.category, [...(sections.get(item.category) ?? []), item]);
+  return [...sections];
+}
+
 function Memory() {
   const { data, reload } = useApi<MemoryItem[]>('/memory');
   const [text, setText] = useState('');
@@ -39,11 +79,12 @@ function Memory() {
   return (
     <div className="card">
       <div className="kicker"><Icon name="brain" small />Lo que el coach sabe de vos</div>
-      {(data ?? []).map((m) => (
-        <div className="row goal" key={m.id} style={{ justifyContent: 'space-between' }}>
-          <div><div>{m.text}</div><div className="mut3">{m.source === 'ai' ? 'Lo anotó el coach' : 'Lo anotaste vos'}</div></div>
-          <button type="button" className="chip icon danger" aria-label={`Borrar: ${m.text}`} onClick={() => remove(m)}><Icon name="trash" small /></button>
-        </div>
+      <div className="mut3">Es todo lo que el coach usa sobre vos: lo que cambies acá cambia la próxima charla.</div>
+      {bySection(data ?? []).map(([section, items]) => (
+        <section key={section}>
+          <h3 className="mem-section">{section === 'general' ? 'General' : section}</h3>
+          {items.map((m) => <MemoryLine key={m.id} item={m} onRemove={() => remove(m)} onSaved={reload} />)}
+        </section>
       ))}
       {data?.length === 0 && <div className="mut">Todavía nada. Lo va llenando el coach cuando charlan.</div>}
       <form className="row" style={{ gap: 8, marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); void add(); }}>
