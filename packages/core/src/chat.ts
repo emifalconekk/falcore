@@ -40,7 +40,8 @@ export type PanelBlock =
   | { type: 'night'; title: string; stages: { deep: number; light: number; rem: number; awake: number } }
   | { type: 'similar'; title: string; runs: RunCompare[] }
   | { type: 'gym'; title: string; sessions: ExerciseSession[] }
-  | { type: 'series'; title: string; reps: SeriesRep[] }
+  /** `treadmill` on a treadmill run: the watch's pace and distance are wrong there, so the reps go with this speed. */
+  | { type: 'series'; title: string; reps: SeriesRep[]; treadmill?: { kmh: readonly [number, number]; from: 'athlete' | 'plan' } | null }
   | { type: 'hr'; title: string; points: { t: number; hr: number }[]; ceiling: number; minutesAbove: number; paceAtHr: { hr: number; secKm: number } | null };
 
 /** One rep: watch laps of the same workout step joined; `steadyHr` leaves out its first 2 minutes. */

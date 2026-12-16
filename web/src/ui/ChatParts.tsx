@@ -81,20 +81,31 @@ function Similar({ block }: { block: Extract<PanelBlock, { type: 'similar' }> })
   );
 }
 
+/** On a treadmill: the speed the athlete said, with its pace, or the plan's range. */
+function treadmillSpeedText({ kmh: [slow, fast], from }: NonNullable<Extract<PanelBlock, { type: 'series' }>['treadmill']>): string {
+  if (from === 'athlete') return `${num(slow, 1)} km/h · ${pace(3600 / slow)} · según tu aclaración`;
+  return `${slow === fast ? num(slow, 1) : `${num(slow, 1)}–${num(fast, 1)}`} km/h · del plan`;
+}
+
+/** On a treadmill the watch's pace and distance are wrong, so the table drops them and says the speed above. */
 function Series({ block }: { block: Extract<PanelBlock, { type: 'series' }> }) {
+  const onTreadmill = block.treadmill !== undefined;
   return (
-    <table className="chat-table" aria-label={block.title}>
-      <thead><tr><th>#</th><th>Tiempo</th><th>Dist.</th><th>Ritmo</th><th>FC estable</th><th>Máx.</th></tr></thead>
-      <tbody>
-        {block.reps.map((r) => (
-          <tr key={r.n}>
-            <td>{r.n}</td><td className="num">{clock(r.seconds)}</td><td className="num">{num(r.meters / 1000, 1)} km</td>
-            <td className="num">{r.paceSecKm === null ? '—' : pace(r.paceSecKm)}</td>
-            <td className="num">{r.steadyHr ?? '—'}</td><td className="num">{r.maxHr ?? '—'}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <>
+      {block.treadmill && <div className="mut" style={{ marginBottom: 6 }}>{treadmillSpeedText(block.treadmill)}</div>}
+      <table className="chat-table" aria-label={block.title}>
+        <thead><tr><th>#</th><th>Tiempo</th>{!onTreadmill && <><th>Dist.</th><th>Ritmo</th></>}<th>FC estable</th><th>Máx.</th></tr></thead>
+        <tbody>
+          {block.reps.map((r) => (
+            <tr key={r.n}>
+              <td>{r.n}</td><td className="num">{clock(r.seconds)}</td>
+              {!onTreadmill && <><td className="num">{num(r.meters / 1000, 1)} km</td><td className="num">{r.paceSecKm === null ? '—' : pace(r.paceSecKm)}</td></>}
+              <td className="num">{r.steadyHr ?? '—'}</td><td className="num">{r.maxHr ?? '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 

@@ -8,7 +8,7 @@ export { gymStreak, runningWeekDone, type PlannedRun } from './streaks';
 export { kmhFromPace, paceAtHeartRate, trainingPaces, zoneOf, type EasyRun, type TrainingPaces, type ZoneFloors } from './training';
 export { RACE_DISTANCES_M, PREDICTION_DISTANCES_M, raceTimeForVdot, vdotFromRace } from './vdot';
 export { calibrationFactor, effectiveVdot, vdotNow, vdotShape, type QualitySample, type RunForVdot, type VdotNow, type VdotSample } from './vdot-shape';
-export { addDays, mondayOf, sessionsFromWeeks, stepsFor, type EasyPace, watchName, weekdayOf, type PlannedSession, type RunStep, type SessionKind, type Surface, type WarmupRules, type WeekPlan, type Weekday } from './plan';
+export { addDays, mondayOf, sessionsFromWeeks, stepsFor, workSpeed, type EasyPace, watchName, weekdayOf, type PlannedSession, type RunStep, type SessionKind, type Surface, type WarmupRules, type WeekPlan, type Weekday } from './plan';
 export type * from './api';
 export { checkMove, type MoveCheck, type WeekRun } from './move';
 export * from './watch';

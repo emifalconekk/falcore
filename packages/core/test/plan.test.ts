@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mondayOf, sessionsFromWeeks, stepsFor, watchName, type WeekPlan } from '../src/plan';
+import { mondayOf, sessionsFromWeeks, stepsFor, watchName, workSpeed, type WeekPlan } from '../src/plan';
 
 const EASY = [120, 140] as const;
 const RULES = { streetTrotMinutes: 10, easyHr: EASY, treadmillWalk: 'caminata' };
@@ -74,5 +74,16 @@ describe('watchName and mondayOf', () => {
   it('finds the Monday of any day, Sunday included', () => {
     expect(mondayOf('2030-03-10')).toBe('2030-03-04');
     expect(mondayOf('2030-03-04')).toBe('2030-03-04');
+  });
+});
+
+describe('workSpeed', () => {
+  it('is the first paced work step in km/h, slow to fast, inside repeats too', () => {
+    expect(workSpeed([{ kind: 'run', minutes: 10, hr: [120, 140] }, { kind: 'repeat', times: 3, steps: [{ kind: 'run', minutes: 8, pace: ['4:45', '4:55'] }, { kind: 'recover', minutes: 2 }] }]))
+      .toEqual([12.2, 12.6]);
+  });
+
+  it('is null when no step has a pace', () => {
+    expect(workSpeed([{ kind: 'run', minutes: 30, hr: [120, 140] }])).toBeNull();
   });
 });
