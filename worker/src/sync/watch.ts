@@ -9,7 +9,7 @@ export async function sendToWatch(call: ToolCaller, row: PlanRow, profile: Profi
   const created = await call<{ workoutId?: number; id?: number }>('create_workout', {
     name: watchName(session, surface),
     sport: 'running',
-    steps: watchSteps(stepsFor(session, surface, profile.warmup)),
+    steps: watchSteps(stepsFor(session, surface, profile.warmup), { floors: profile.zoneFloors, maxHr: profile.maxHr }),
   });
   const workoutId = created.workoutId ?? created.id;
   if (typeof workoutId !== 'number') throw new Error('Garmin did not return a workout id');
