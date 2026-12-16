@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { addDays, mondayOf, type CalendarDay } from '@panel/core';
+import { useRunChat } from '../lib/runChat';
 import { api, ApiError, useApi } from '../lib/api';
 import { longDate, monthName, weekdayShort } from '../lib/format';
 import { Icon } from '../ui/Icon';
@@ -35,6 +36,7 @@ function Dot({ day }: { day: CalendarDay }) {
 
 export function Calendar() {
   // The selected day lives in the address, so coming back from a chat keeps it.
+  const openRunChat = useRunChat();
   const [params, setParams] = useSearchParams();
   const selected = /^\d{4}-\d{2}-\d{2}$/.test(params.get('dia') ?? '') ? params.get('dia')! : today();
   const setSelected = (date: string) => setParams(date === today() ? {} : { dia: date }, { replace: true });
@@ -111,7 +113,10 @@ export function Calendar() {
         </>
       )}
       {day && day.done.runs.filter((r) => r.id !== day.run?.activityId).map((r) => (
-        <div className="card" key={r.id}><div className="kicker"><Icon name="run" small />Corrida extra</div><div className="h2">{r.name}</div></div>
+        <div className="card" key={r.id} role="group" aria-label={`Corrida extra: ${r.name}`}>
+          <div className="kicker"><Icon name="run" small />Corrida extra</div><div className="h2">{r.name}</div>
+          <div className="btns"><button type="button" className="btn" onClick={() => void openRunChat(r.id)}><Icon name="chat" small />Charlar sobre esto</button></div>
+        </div>
       ))}
       {day?.gym && <div className="card"><div className="kicker"><Icon name="gym" small />Gimnasio · {day.gym}{day.done.gym && <span className="tag t-green" style={{ marginLeft: 'auto' }}>Hecho</span>}</div></div>}
       {data && (!day || (!day.run && !day.gym && day.done.runs.length === 0)) && <Empty>Día libre.</Empty>}

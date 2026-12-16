@@ -12,11 +12,20 @@ async function kickoff(db: D1Database, client: CoachClient, threadId: string, pr
   await db.prepare('UPDATE threads SET unread = 1 WHERE id = ?').bind(threadId).run();
 }
 
-export async function analyzeRun(db: D1Database, client: CoachClient, activityId: string, today: string): Promise<string | null> {
+/** Every run has one chat; whichever button is tapped first creates it. Null when the run does not exist. */
+export async function runThread(db: D1Database, activityId: string): Promise<string | null> {
+  const run = await db.prepare('SELECT name FROM activities WHERE id = ?').bind(activityId).first<Pick<ActivityRow, 'name'>>();
+  if (!run) return null;
+  return (await threadIdFor(db, 'workout', activityId)) ?? (await createThread(db, 'workout', run.name, activityId));
+}
+
+/** Writes the analysis in the run's chat, once. `note` is what Emilio added (e.g. the treadmill speed). Null if already analyzed. */
+export async function analyzeRun(db: D1Database, client: CoachClient, activityId: string, today: string, note?: string): Promise<string | null> {
   const run = await db.prepare('SELECT * FROM activities WHERE id = ?').bind(activityId).first<ActivityRow>();
-  if (!run || run.analyzed_at || (await threadIdFor(db, 'workout', activityId))) return null;
-  const threadId = await createThread(db, 'workout', run.name, activityId);
-  const prompt = `Analizá la corrida ${activityId} del ${run.date} ("${run.name}"). Mirá el plan de esa semana y corridas parecidas de las últimas semanas antes de opinar.`;
+  if (!run || run.analyzed_at) return null;
+  const threadId = (await runThread(db, activityId))!;
+  const clarified = note?.trim() ? ` Aclaración del atleta: "${note.trim()}".` : '';
+  const prompt = `Analizá la corrida ${activityId} del ${run.date} ("${run.name}").${clarified} Mirá el plan de esa semana y corridas parecidas de las últimas semanas antes de opinar.`;
   const session = await db.prepare('SELECT kind FROM plan_sessions WHERE activity_id = ?').bind(activityId).first<Pick<PlanRow, 'kind'>>();
   await kickoff(db, client, threadId, prompt, runTemplate(session?.kind ?? null, activityId), today, 'run_analysis');
   await db.prepare('UPDATE activities SET analyzed_at = ? WHERE id = ?').bind(new Date().toISOString(), activityId).run();

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { SessionView, Surface, TodayView } from '@panel/core';
 import { api, ApiError } from '../lib/api';
+import { useRunChat } from '../lib/runChat';
 import { stepLines, totalMinutes } from '../lib/steps';
 import { Icon } from './Icon';
 import { Segmented } from './Segmented';
@@ -13,6 +14,7 @@ export function SessionCard({ session, kicker, bestHour }: { session: SessionVie
   const [surface, setSurface] = useState<Surface>('street');
   const [sending, setSending] = useState(false);
   const toast = useToast();
+  const openRunChat = useRunChat();
   const navigate = useNavigate();
   const steps = surface === 'street' ? session.street : session.treadmill;
   const minutes = totalMinutes(steps);
@@ -55,6 +57,11 @@ export function SessionCard({ session, kicker, bestHour }: { session: SessionVie
             <span className="mut"><b style={{ color: 'var(--tx)' }}>{bestHour.time}</b> · {Math.round(bestHour.tempC)} °C{bestHour.dewC !== undefined && ` · rocío ${Math.round(bestHour.dewC)} °C`}</span>
           </div>
         </>
+      )}
+      {session.status === 'done' && session.activityId && (
+        <div className="btns">
+          <button type="button" className="btn" aria-label="Chatear sobre esto" onClick={() => void openRunChat(session.activityId!)}><Icon name="chat" />Charlar sobre esto</button>
+        </div>
       )}
       {session.status !== 'done' && (
         <div className="btns">

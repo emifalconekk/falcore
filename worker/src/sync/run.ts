@@ -1,4 +1,4 @@
-import { analyzeRun, weeklySummary } from '../coach/automatic';
+import { weeklySummary } from '../coach/automatic';
 import { coachClient } from '../coach/client';
 import { localDate } from '../dates';
 import { dailyBackup } from './backup';
@@ -43,7 +43,7 @@ export async function syncAll(env: Env, fetcher: typeof fetch = fetch): Promise<
     logged(env.DB, 'weather', () => syncWeather(env.DB, fetcher)),
   ]);
   await reconcilePlan(env.DB, today);
-  await coachOnItsOwn(env, today, typeof garmin === 'string' ? [] : garmin.newRunIds);
+  await coachOnItsOwn(env, today);
   await logged(env.DB, 'backup', () => dailyBackup(env.DB, env.BACKUPS, today));
   return { garmin, openGym, weather };
 }
@@ -54,11 +54,10 @@ function localHour(timezone: string): number {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
 }
 
-/** New runs get their analysis; Sunday evening gets the week's summary. Failures only get logged. */
-async function coachOnItsOwn(env: Env, today: string, newRunIds: string[]): Promise<void> {
+/** Sunday evening gets the week's summary. Runs are analyzed only when Emilio taps Analizar. Failures only get logged. */
+async function coachOnItsOwn(env: Env, today: string): Promise<void> {
   const client = coachClient(env);
   if (!client) return;
-  for (const id of newRunIds) await logged(env.DB, 'coach', () => analyzeRun(env.DB, client, id, today));
   if (new Date(`${today}T12:00:00Z`).getUTCDay() === 0 && localHour(env.TIMEZONE) >= SUMMARY_HOUR) {
     await logged(env.DB, 'coach', () => weeklySummary(env.DB, client, today));
   }
