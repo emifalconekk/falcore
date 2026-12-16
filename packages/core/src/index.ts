@@ -19,9 +19,10 @@ export { PERIODS, periodSeries, periodStart, SERIES_METRICS, type Combine, type 
 export { memoryFromMarkdown, type MemoryLine } from './memory-import';
 export { meanClock, nightMeetsGoal, SLEEP_GOAL_KINDS, sleepGoalProgress, validSleepTarget, type GoalNight, type SleepGoal, type SleepGoalKind, type SleepGoalProgress } from './sleep-goals';
 export { splitMarkers, type ActionState, type ChatAction, type ChatPart, type CoachStatus, type Marker, type PanelBlock, type RunCompare, type Segment, type WeekDay } from './chat';
-export { runTemplate, weekTemplate, type ReplyTemplate } from './templates';
+export { runTemplate, weekTemplate, type ReplyTemplate, type RunDetailFacts } from './templates';
 export * from './gym';
 export * from './race-goal';
 export * from './sleep-night';
 export * from './compare';
 export * from './weather-alerts';
+export * from './run-detail';

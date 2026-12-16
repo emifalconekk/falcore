@@ -39,7 +39,12 @@ export type PanelBlock =
   | { type: 'week'; title: string; days: WeekDay[]; runs: { done: number; planned: number }; gym: number; vdot: { from: number; to: number } | null; sleepHours: number | null }
   | { type: 'night'; title: string; stages: { deep: number; light: number; rem: number; awake: number } }
   | { type: 'similar'; title: string; runs: RunCompare[] }
-  | { type: 'gym'; title: string; sessions: ExerciseSession[] };
+  | { type: 'gym'; title: string; sessions: ExerciseSession[] }
+  | { type: 'series'; title: string; reps: SeriesRep[] }
+  | { type: 'hr'; title: string; points: { t: number; hr: number }[]; ceiling: number; minutesAbove: number; paceAtHr: { hr: number; secKm: number } | null };
+
+/** One rep: watch laps of the same workout step joined; `steadyHr` leaves out its first 2 minutes. */
+export type SeriesRep = { n: number; seconds: number; meters: number; paceSecKm: number | null; avgHr: number | null; steadyHr: number | null; maxHr: number | null };
 
 export type ActionState = 'pending' | 'done' | 'dismissed' | 'failed';
 export type ChatAction =
