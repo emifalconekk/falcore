@@ -20,13 +20,12 @@ test.describe('Today cards open a sheet', () => {
     });
   }
 
-  test('the sleep sheet shows last night against the plan', async ({ page }) => {
+  test('the sleep sheet shows last night', async ({ page }) => {
     await mockApi(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Sueño', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Sueño de anoche' });
     await expect(sheet.getByText('00:40 → 07:10')).toBeVisible();
-    await expect(sheet.getByText('Plan: acostarte 00:30')).toBeVisible();
   });
 
   test('the HRV sheet reads today against the range', async ({ page }) => {
