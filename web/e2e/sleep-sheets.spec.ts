@@ -23,8 +23,10 @@ test('the night sheet: stages through the night, HRV and resting HR against your
   await expect(sheet).toContainText('arriba de tu rango');
   await expect(sheet).toContainText('+58');
   await expect(sheet).toContainText('2 veces');
+  // The new chat replaces this address as soon as it starts: listen before tapping.
+  const opened = page.waitForURL(/\/chat\/nueva\?pedido=noche%3A2030-03-06$/);
   await sheet.getByRole('button', { name: 'Chatear sobre esto' }).click();
-  await expect(page).toHaveURL(/\/chat\/nueva\?pedido=noche%3A2030-03-06$/);
+  await opened;
 });
 
 test('the trend sheet: score, hours, when you slept and how regular it is', async ({ page }) => {

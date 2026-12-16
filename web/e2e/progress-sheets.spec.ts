@@ -37,6 +37,8 @@ test('the chat from a Progress sheet starts on that topic', async ({ page }) => 
   await mockApi(page, { 'GET /progress': () => full });
   await page.goto('/progreso');
   await page.getByRole('button', { name: 'Predicciones · VDOT', exact: true }).click();
+  // The new chat replaces this address as soon as it starts: listen before tapping.
+  const opened = page.waitForURL(/\/chat\/nueva\?pedido=predictions$/);
   await page.getByRole('dialog', { name: 'Predicciones' }).getByRole('button', { name: 'Chatear sobre esto' }).click();
-  await expect(page).toHaveURL(/\/chat\/nueva\?pedido=predictions$/);
+  await opened;
 });
