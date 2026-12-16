@@ -253,10 +253,18 @@ test.describe('touch and feedback', () => {
   });
 
   test('a save that fails says so', async ({ page }) => {
-    await mockApi(page, { 'PUT /settings/calorie-phase': (route) => route.fulfill({ status: 500, json: {} }) });
+    await mockApi(page, { 'POST /memory': (route) => route.fulfill({ status: 500, json: {} }) });
     await page.goto('/ajustes');
-    await page.getByRole('radio', { name: 'Bajar' }).click();
+    await page.getByRole('textbox', { name: 'Nuevo recuerdo' }).fill('Tomo melatonina');
+    await page.getByRole('button', { name: 'Agregar' }).click();
     await expect(page.getByRole('status')).toHaveText(/No se pudo guardar/);
+  });
+
+  test('Settings has no calorie phase', async ({ page }) => {
+    await mockApi(page);
+    await page.goto('/ajustes');
+    await expect(page.getByText('Gasto del mes')).toBeVisible();
+    await expect(page.getByText(/Fase de calorías/)).toHaveCount(0);
   });
 
   test('deleting a goal can be undone', async ({ page }) => {

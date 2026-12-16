@@ -121,6 +121,13 @@ describe('screens', () => {
   });
 });
 
+describe('settings', () => {
+  it('no longer has a calorie phase', async () => {
+    expect(await (await call('/settings')).json()).not.toHaveProperty('caloriePhase');
+    expect((await call('/settings/calorie-phase', json({ phase: 'cut' }, 'PUT'))).status).toBe(404);
+  });
+});
+
 describe('Today cards', () => {
   it('start empty (the app uses its default), save, and come back in order', async () => {
     expect(((await (await call('/settings')).json()) as { todayCards: unknown }).todayCards).toBeNull();
