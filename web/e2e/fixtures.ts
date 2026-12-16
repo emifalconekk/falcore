@@ -55,6 +55,15 @@ export const progress = {
   },
   gym: { streak: 2, perWeek: [], recent: [] },
   goals,
+  races: [
+    { ...goals[0], predictedSec: 1395, daysLeft: 56, reachOn: '2030-04-20', attempts: [{ date: '2030-02-10', timeSec: 1410 }], achievedOn: null },
+    { ...goals[0], id: 2, label: '10K < 55:00', distanceM: 10000, targetSec: 3300, vdotNeeded: 36.5, progress: 1, predictedSec: 2950, daysLeft: null, date: null, reachOn: '2030-03-06', attempts: [{ date: '2030-02-20', timeSec: 3240 }], achievedOn: '2030-02-20' },
+  ],
+  sleepGoals: [{
+    kind: 'hours', target: 7,
+    progress: { week: ['2030-02-28', '2030-03-01', '2030-03-02', '2030-03-03', '2030-03-04', '2030-03-05', '2030-03-06'].map((date, i) => ({ date, met: i !== 5 })), met: 6, nights: 7, streak: 1 },
+    history: [{ date: '2030-03-04', met: true, value: 7.5 }, { date: '2030-03-05', met: false, value: 6.2 }, { date: '2030-03-06', met: true, value: 7.1 }],
+  }],
 };
 
 export const gym = {

@@ -22,3 +22,4 @@ export { meanClock, nightMeetsGoal, SLEEP_GOAL_KINDS, sleepGoalProgress, validSl
 export { splitMarkers, type ActionState, type ChatAction, type ChatPart, type CoachStatus, type Marker, type PanelBlock, type RunCompare, type Segment, type WeekDay } from './chat';
 export { runTemplate, weekTemplate, type ReplyTemplate } from './templates';
 export * from './gym';
+export * from './race-goal';
