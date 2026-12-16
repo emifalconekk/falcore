@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { api, useApi } from '../lib/api';
 import { CHAT_GROUPS, chatGroup } from '../lib/chatGroups';
@@ -17,6 +17,53 @@ function plain(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 }
 
+// The notice offers Deshacer this long; the chat is only deleted on the server after it.
+const UNDO_MS = 5000;
+
+/**
+ * Deleting asks nothing and can be undone, like the rest of the app. The chat leaves the list at once and
+ * the server deletes it when the notice ends, so Deshacer brings it back with all its messages.
+ */
+function useUndoableDelete(reload: () => void) {
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const pending = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const toast = useToast();
+  const show = (id: string, on: boolean) => setHidden((set) => {
+    const next = new Set(set);
+    if (on) next.add(id); else next.delete(id);
+    return next;
+  });
+  async function commit(id: string) {
+    pending.current.delete(id);
+    try {
+      await api(`/threads/${id}`, { method: 'DELETE', keepalive: true });
+      reload();
+    } catch {
+      show(id, false);
+      toast('No se pudo borrar. Probá de nuevo.');
+    }
+  }
+  const latestCommit = useRef(commit);
+  useEffect(() => { latestCommit.current = commit; });
+  // Leaving the screen ends the notice: what was deleted stays deleted.
+  useEffect(() => {
+    const timers = pending.current;
+    const flush = () => { for (const [id, timer] of timers) { clearTimeout(timer); void latestCommit.current(id); } };
+    window.addEventListener('pagehide', flush);
+    return () => { window.removeEventListener('pagehide', flush); flush(); };
+  }, []);
+  function remove(t: ThreadSummary) {
+    show(t.id, true);
+    pending.current.set(t.id, setTimeout(() => void latestCommit.current(t.id), UNDO_MS));
+    toast('Charla borrada.', () => {
+      clearTimeout(pending.current.get(t.id));
+      pending.current.delete(t.id);
+      show(t.id, false);
+    });
+  }
+  return { hidden, remove };
+}
+
 export function Chats() {
   const { data, error, reload } = useApi<ThreadSummary[]>('/threads');
   const [searching, setSearching] = useState(false);
@@ -31,17 +78,9 @@ export function Chats() {
       toast('No se pudo fijar. Probá de nuevo.');
     }
   }
-  async function remove(t: ThreadSummary) {
-    if (!window.confirm(`¿Borrar la charla "${t.title}"? No se puede deshacer.`)) return;
-    try {
-      await api(`/threads/${t.id}`, { method: 'DELETE' });
-      reload();
-    } catch {
-      toast('No se pudo borrar. Probá de nuevo.');
-    }
-  }
+  const { hidden, remove } = useUndoableDelete(reload);
 
-  const shown = (data ?? []).filter((t) => plain(t.title).includes(plain(query.trim())));
+  const shown = (data ?? []).filter((t) => !hidden.has(t.id) && plain(t.title).includes(plain(query.trim())));
   const groups = CHAT_GROUPS.map((g) => [g, shown.filter((t) => chatGroup(t.updatedAt, t.pinned) === g)] as const).filter(([, list]) => list.length);
   const stopSearching = () => { setSearching(false); setQuery(''); };
   // Like the iOS search bar: the field takes the buttons' place, with Cancelar on its right.
@@ -67,7 +106,7 @@ export function Chats() {
           <h3 className="chat-group">{group}</h3>
           <div className="card list chat-list">
             {list.map((t) => (
-              <SwipeRow key={t.id} pinned={t.pinned} label={t.title} onPin={() => void pin(t)} onDelete={() => void remove(t)}>
+              <SwipeRow key={t.id} pinned={t.pinned} label={t.title} onPin={() => void pin(t)} onDelete={() => remove(t)}>
                 <Link to={`/chat/${t.id}`} className="act linkcard">
                   <div className="aico"><Icon name={t.pinned ? 'pin' : ICON[t.kind]} /></div>
                   <div className="ab"><div className="an">{t.title}</div><div className="am">{shortDate(t.updatedAt.slice(0, 10))}{t.preview && ` · ${t.preview}`}</div></div>
