@@ -32,20 +32,33 @@ function secondsOf(pace: string): number {
   return min * 60 + sec;
 }
 
-function kmh(pace: string): string {
-  return kmhFromPace(secondsOf(pace)).toFixed(1).replace('.', ',');
+function kmh(secPerKm: number): string {
+  return kmhFromPace(secPerKm).toFixed(1).replace('.', ',');
+}
+
+function withNote(text: string, note?: string): string {
+  return note ? `${text}, ${note}` : text;
 }
 
 /** A treadmill is set in km/h, so a pace range becomes its speed range, slow to fast. */
 function speedNote(pace: readonly [string, string], note?: string): string {
-  const speed = `${kmh(pace[1])}–${kmh(pace[0])} km/h`;
-  return note ? `${speed}, ${note}` : speed;
+  return withNote(`${kmh(secondsOf(pace[1]))}–${kmh(secondsOf(pace[0]))} km/h`, note);
+}
+
+/** Easy pace range in s/km (`fast` is the lower number), from the current VDOT. */
+export type EasyPace = { fast: number; slow: number };
+
+function isEasy(hr: Range, easyHr: Range): boolean {
+  return hr[0] >= easyHr[0] && hr[1] <= easyHr[1];
 }
 
 export type WarmupRules = { streetTrotMinutes: number; easyHr: Range; treadmillWalk: string };
 
-/** Full step list for a surface: warm-up rules from the coach; on the treadmill the watch goes by HR and the note gives the speed. */
-export function stepsFor(session: PlannedSession, surface: Surface, rules: WarmupRules): RunStep[] {
+/**
+ * Full step list for a surface: warm-up rules from the coach; on the treadmill the watch goes by HR and the note gives
+ * the speed, from the step's pace or, for an easy step, from the easy pace.
+ */
+export function stepsFor(session: PlannedSession, surface: Surface, rules: WarmupRules, easyPace?: EasyPace): RunStep[] {
   const needsWarmup = session.kind === 'quality' || session.kind === 'test';
   if (surface === 'street') {
     const trot: RunStep = { kind: 'run', minutes: rules.streetTrotMinutes, hr: rules.easyHr, note: 'trote suave de calentamiento' };
@@ -53,7 +66,14 @@ export function stepsFor(session: PlannedSession, surface: Surface, rules: Warmu
   }
   const walk: RunStep = { kind: 'recover', minutes: 5, note: rules.treadmillWalk };
   const byHr = (steps: RunStep[]): RunStep[] =>
-    steps.map((s) => (s.kind === 'repeat' ? { ...s, steps: byHr(s.steps) } : s.pace ? { ...s, pace: undefined, note: speedNote(s.pace, s.note) } : s));
+    steps.map((s) => {
+      if (s.kind === 'repeat') return { ...s, steps: byHr(s.steps) };
+      if (s.pace) return { ...s, pace: undefined, note: speedNote(s.pace, s.note) };
+      if (s.kind === 'run' && s.hr && easyPace && isEasy(s.hr, rules.easyHr)) {
+        return { ...s, note: withNote(`${kmh(easyPace.slow)}–${kmh(easyPace.fast)} km/h, ajustá por FC`, s.note) };
+      }
+      return s;
+    });
   return [walk, ...byHr(session.main), walk];
 }
 

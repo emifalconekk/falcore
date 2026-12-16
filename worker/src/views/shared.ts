@@ -1,6 +1,9 @@
 import {
+  addDays,
   formatDuration,
   stepsFor,
+  trainingPaces,
+  type EasyPace,
   vdotFromRace,
   vdotNow as qualityVdot,
   type VdotNow,
@@ -12,7 +15,8 @@ import {
 } from '@panel/core';
 import type { Profile } from '../db/profile';
 import type { ActivityRow, GoalRow, PlanRow } from '../db/rows';
-import { watchSent } from '../sync/watch';
+import { activitiesBetween, allGoals } from '../db/queries';
+import { watchSent } from '../sync/watch-sent';
 
 function watchOf(row: PlanRow): SessionView['watch'] {
   if (!row.watch_sent) return null;
@@ -20,7 +24,17 @@ function watchOf(row: PlanRow): SessionView['watch'] {
   return { surface, current: row.watch_sent === watchSent(row, surface) };
 }
 
-export function sessionView(row: PlanRow, profile: Profile): SessionView {
+/** The easy pace of the current VDOT; none without one. */
+export function easyPaceOf(vdot: number | null): EasyPace | undefined {
+  return vdot === null ? undefined : trainingPaces(vdot).easy;
+}
+
+export async function easyPaceNow(db: D1Database, profile: Profile, today: string): Promise<EasyPace | undefined> {
+  const [runs, goals] = await Promise.all([activitiesBetween(db, addDays(today, -60), today), allGoals(db)]);
+  return easyPaceOf(currentVdot(runs, today, profile, raceDates(goals)));
+}
+
+export function sessionView(row: PlanRow, profile: Profile, easyPace?: EasyPace): SessionView {
   const session: PlannedSession = { date: row.date, kind: row.kind, title: row.title, main: JSON.parse(row.detail) };
   return {
     id: row.id,
@@ -30,7 +44,7 @@ export function sessionView(row: PlanRow, profile: Profile): SessionView {
     status: row.status,
     activityId: row.activity_id,
     street: stepsFor(session, 'street', profile.warmup),
-    treadmill: stepsFor(session, 'treadmill', profile.warmup),
+    treadmill: stepsFor(session, 'treadmill', profile.warmup, easyPace),
     watch: watchOf(row),
   };
 }
