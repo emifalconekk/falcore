@@ -2,7 +2,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { logCost, MAIN_MODEL, modelFor, spentThisMonth } from './models';
 import { COACH_PROMPT, contextBlock } from './prompt';
-import { addMessage, readMessages, textOf } from './thread';
+import { addMessage, readMessages, textOf, type Stored } from './thread';
 import { runTool, TOOLS } from './tools';
 
 type Message = Anthropic.Beta.Messages.BetaMessage;
@@ -21,6 +21,17 @@ function paramsFor(model: string, system: Params['system'], messages: Params['me
   return model === MAIN_MODEL ? { ...base, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : base;
 }
 
+/** One turn per role change: a chat's hidden topic and the first question go to the coach as one message. */
+function asTurns(stored: { role: 'user' | 'assistant'; stored: Stored }[]): Params['messages'] {
+  const turns: Params['messages'] = [];
+  for (const m of stored) {
+    const last = turns.at(-1);
+    if (last?.role === m.role) (last.content as Stored['blocks']).push(...m.stored.blocks);
+    else turns.push({ role: m.role, content: [...m.stored.blocks] });
+  }
+  return turns;
+}
+
 export async function coachReply(db: D1Database, client: CoachClient, threadId: string, today: string, purpose: string): Promise<string> {
   const model = modelFor(await spentThisMonth(db));
   if (!model) throw new CoachUnavailable('monthly AI budget reached');
@@ -28,7 +39,7 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
     { type: 'text', text: COACH_PROMPT, cache_control: { type: 'ephemeral' } },
     { type: 'text', text: await contextBlock(db, today) },
   ];
-  const messages: Params['messages'] = (await readMessages(db, threadId)).map((m) => ({ role: m.role, content: m.stored.blocks }));
+  const messages = asTurns(await readMessages(db, threadId));
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const response = await client.create({ ...paramsFor(model, system, messages), cache_control: { type: 'ephemeral' } });
