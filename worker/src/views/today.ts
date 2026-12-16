@@ -73,6 +73,12 @@ async function verdictOf(db: D1Database, threadId: string): Promise<string | nul
   return sentence ? sentence.slice(0, VERDICT_MAX) : null;
 }
 
+/** The watch's average pace; none on a treadmill, where the watch runs slow. */
+function watchPace(run: ActivityRow): number | null {
+  if (run.surface === 'treadmill' || !run.duration_s || !run.distance_m) return null;
+  return Math.round(run.duration_s / (run.distance_m / 1000));
+}
+
 async function lastRunOf(db: D1Database, runs: ActivityRow[]): Promise<TodayView['lastRun']> {
   const r = runs.filter((a) => a.sport === 'run' && a.distance_m).at(-1);
   if (!r) return null;
@@ -82,7 +88,7 @@ async function lastRunOf(db: D1Database, runs: ActivityRow[]): Promise<TodayView
   return {
     threadId, analyzed, verdict: analyzed && threadId ? await verdictOf(db, threadId) : null,
     id: r.id, date: r.date, name: r.name, km: Math.round(km * 100) / 100, durationSec: r.duration_s ?? 0,
-    paceSecPerKm: r.duration_s ? Math.round(r.duration_s / km) : null,
+    paceSecPerKm: watchPace(r),
     avgHr: r.avg_hr, load: r.training_load, aerobicTe: r.aerobic_te, vdot: r.effective_vdot,
   };
 }
@@ -121,7 +127,7 @@ async function finishedOf(db: D1Database, run: ActivityRow | undefined): Promise
   return {
     analyzed, verdict: threadId ? await verdictOf(db, threadId) : null,
     km: Math.round(km * 100) / 100, durationSec: run.duration_s ?? 0,
-    paceSecPerKm: run.duration_s && km ? Math.round(run.duration_s / km) : null, avgHr: run.avg_hr,
+    paceSecPerKm: watchPace(run), avgHr: run.avg_hr,
   };
 }
 

@@ -3,7 +3,6 @@ import { clock, num, pace, whole } from '../lib/format';
 import { useRunChat } from '../lib/runChat';
 import { Icon } from './Icon';
 import { RunAnalysis } from './RunAnalysis';
-import { Stats } from './SheetParts';
 
 const KIND_LABEL = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
 
@@ -17,7 +16,11 @@ export function FinishedRunCard({ session, run }: { session: SessionView & { act
         <span className={`tag ${run.analyzed ? 't-green' : 't-blue'}`} style={{ marginLeft: 'auto' }}>{run.analyzed ? 'Hecha' : KIND_LABEL[session.kind]}</span>
       </div>
       <div className="big num">{num(run.km, 1)}<small>km</small></div>
-      <Stats items={[['Ritmo', run.paceSecPerKm ? pace(run.paceSecPerKm) : '—'], ['FC media', run.avgHr === null ? '—' : whole(run.avgHr)], ['Tiempo', clock(run.durationSec)]]} />
+      <div className="stats">
+        {run.paceSecPerKm !== null && <div><b className="num">{pace(run.paceSecPerKm)}</b>Ritmo</div>}
+        <div><b className="num">{run.avgHr === null ? '—' : whole(run.avgHr)}</b>FC media</div>
+        <div><b className="num">{clock(run.durationSec)}</b>Tiempo</div>
+      </div>
       <div style={{ marginTop: 12 }}>
         {run.analyzed ? (
           <>
