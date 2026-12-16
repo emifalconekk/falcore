@@ -113,7 +113,7 @@ export function Line({ values, labels, color, invert = false, format }: { values
   const max = Math.max(...values);
   const y = (v: number) => {
     const t = max === min ? 0.5 : (v - min) / (max - min);
-    return 12 + (invert ? t : 1 - t) * 70;
+    return 24 + (invert ? t : 1 - t) * 62; // room on top for the last point's label
   };
   const step = values.length > 1 ? 280 / (values.length - 1) : 0;
   const pts = values.map((v, i) => [10 + i * step, y(v)] as const);
@@ -142,7 +142,8 @@ export function TrendLine({ values, labels, color, label, format, band, baseline
   const min = Math.min(...present, ...bandValues, ...secondValues, baseline ?? Infinity);
   const max = Math.max(...present, ...bandValues, ...secondValues, baseline ?? -Infinity);
   const x = (i: number) => 12 + (i * 276) / (values.length - 1);
-  const y = (v: number) => (max === min ? 50 : 88 - ((v - min) / (max - min)) * 72);
+  // Room on top for the label over the last point.
+  const y = (v: number) => (max === min ? 62 : 96 - ((v - min) / (max - min)) * 68);
   const segments: string[][] = [[]];
   values.forEach((v, i) => (v === null ? segments.push([]) : segments.at(-1)!.push(`${x(i)},${y(v)}`)));
   const bandPoints = band && band.every((b) => b.low !== null && b.high !== null)
