@@ -43,17 +43,21 @@ export function Chats() {
 
   const shown = (data ?? []).filter((t) => plain(t.title).includes(plain(query.trim())));
   const groups = CHAT_GROUPS.map((g) => [g, shown.filter((t) => chatGroup(t.updatedAt, t.pinned) === g)] as const).filter(([, list]) => list.length);
-  const action = (
+  const stopSearching = () => { setSearching(false); setQuery(''); };
+  // Like the iOS search bar: the field takes the buttons' place, with Cancelar on its right.
+  const action = searching ? (
+    <div className="chat-searchbar">
+      <input className="input chat-search" type="search" autoFocus placeholder="Buscar" aria-label="Buscar charlas" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <button type="button" className="link-btn" onClick={stopSearching}>Cancelar</button>
+    </div>
+  ) : (
     <div className="row" style={{ gap: 6 }}>
-      <button type="button" className="chip icon" aria-label="Buscar" aria-pressed={searching} onClick={() => { setSearching(!searching); setQuery(''); }}><Icon name="search" small /></button>
+      <button type="button" className="chip icon" aria-label="Buscar" onClick={() => setSearching(true)}><Icon name="search" small /></button>
       <Link to="/chat/nueva" className="chip" aria-label="Nueva charla"><Icon name="edit" small />Nueva</Link>
     </div>
   );
   return (
     <Screen title="Charlas" action={action}>
-      {searching && (
-        <input className="input chat-search" type="search" autoFocus placeholder="Buscar por título" aria-label="Buscar charlas" value={query} onChange={(e) => setQuery(e.target.value)} />
-      )}
       {!data ? <Pending error={error} onRetry={reload} /> : data.length === 0 ? (
         <Empty>Todavía no hay charlas. Cada corrida nueva trae su análisis acá.</Empty>
       ) : shown.length === 0 ? (

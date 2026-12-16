@@ -59,3 +59,23 @@ test('sliding right pins a chat on top, sliding left offers to delete with confi
   await expect(page.getByRole('link', { name: /Mi HRV/ })).toHaveCount(0);
   expect(log.slice(1)).toEqual(['¿Borrar la charla "Mi HRV"? No se puede deshacer.', 'delete b']);
 });
+
+test('the search field opens where the magnifier is, with Cancelar on its right that closes it', async ({ page }) => {
+  await openList(page);
+  const button = (await page.getByRole('button', { name: 'Buscar' }).boundingBox())!;
+  await page.getByRole('button', { name: 'Buscar' }).click();
+  const field = page.getByRole('searchbox', { name: 'Buscar charlas' });
+  await expect(field).toBeFocused();
+  const box = (await field.boundingBox())!;
+  const middle = box.y + box.height / 2;
+  expect(middle).toBeGreaterThan(button.y);
+  expect(middle).toBeLessThan(button.y + button.height);
+  const cancel = page.getByRole('button', { name: 'Cancelar' });
+  const cancelBox = (await cancel.boundingBox())!;
+  expect(cancelBox.x).toBeGreaterThan(box.x + box.width);
+  expect(cancelBox.height).toBeGreaterThanOrEqual(44);
+  await field.fill('hrv');
+  await cancel.click();
+  await expect(field).toBeHidden();
+  await expect(page.locator('a.act')).not.toHaveCount(1);
+});
