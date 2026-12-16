@@ -16,7 +16,8 @@ const goals = [
 export const today = {
   date: TODAY, isSunday: false, sync: { lastAt: new Date().toISOString(), hasToday: true },
   widgets: { sleepScore: 74, sleepHours: 6.5, bodyBattery: 70, restingHr: 52, restingHrBaseline: 51, hrv: 60, hrvWeekly: 58, hrvRange: [50, 70], vdot: 40.2, loadRatio: 1.1, steps: 8400 },
-  run: session, gym: { name: 'Push', done: false }, bestHour: { time: '20:00', tempC: 21 },
+  run: session, upcoming: { day: 'today', session, alerts: ['heat'], moveOptions: ['2030-03-07', '2030-03-09'] },
+  gym: { name: 'Push', done: false }, bestHour: { time: '20:00', tempC: 21 },
   calories: { burned: 1500 }, goals, weeklySummary: null,
   // Two weeks: HRV climbs 52 → 65 inside 50–70, resting HR dips to 48 on day 10.
   week: [
@@ -43,12 +44,14 @@ const calendarRuns: Record<string, object> = {
   '2030-03-02': { ...session, id: 's-1', date: '2030-03-02', kind: 'long', title: 'Larga 90 min', status: 'missed' },
 };
 const calendarGym: Record<string, string> = { '2030-03-05': 'Pierna', '2030-03-12': 'Pierna' };
+const calendarAlerts: Record<string, string[]> = { [TODAY]: ['heat'], '2030-03-07': ['storm', 'wind'] };
 
 const calendar = Array.from({ length: 35 }, (_, i) => {
   const date = new Date(Date.UTC(2030, 2, 6 + i - 16)).toISOString().slice(0, 10);
   return {
     date, run: calendarRuns[date] ?? null, gym: calendarGym[date] ?? null,
     done: { runs: date === doneRun.date ? [doneRun] : [], gym: date === '2030-03-05' },
+    alerts: calendarAlerts[date] ?? [], moveOptions: date === TODAY ? ['2030-03-09'] : [],
   };
 });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockApi, session, today, TODAY } from './fixtures';
+import { mockApi, today, TODAY } from './fixtures';
 
 const lastRun = { ...today.lastRun, threadId: null, analyzed: false, verdict: null };
 const cards = { 'GET /settings': () => ({ aiUsdThisMonth: 0, aiConfigured: true, todayCards: ['lastRun'] }) };
@@ -48,7 +48,7 @@ test('a run outside the plan has its chat from the Calendar', async ({ page }) =
   const posted: unknown[] = [];
   await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00Z`));
   await mockApi(page, {
-    'GET /calendar': () => [{ date: TODAY, run: null, gym: null, done: { runs: [{ id: 'x7', name: 'Cinta suave 30 min' }], gym: false } }],
+    'GET /calendar': () => [{ date: TODAY, run: null, gym: null, done: { runs: [{ id: 'x7', name: 'Cinta suave 30 min' }], gym: false }, alerts: [], moveOptions: [] }],
     'POST /activities/x7/chat': (_r, body) => { posted.push(body); return { id: 't9' }; },
   });
   await page.goto(`/calendario?dia=${TODAY}`);
@@ -60,12 +60,10 @@ test('a run outside the plan has its chat from the Calendar', async ({ page }) =
 test('a planned session already run chats in its run chat', async ({ page }) => {
   const posted: unknown[] = [];
   await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00Z`));
-  await mockApi(page, {
-    'GET /today': () => ({ ...today, run: { ...session, status: 'done', activityId: 'a0' } }),
-    'POST /activities/a0/chat': (_r, body) => { posted.push(body); return { id: 't9' }; },
-  });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Chatear sobre esto' }).first().click();
+  await mockApi(page, { 'POST /activities/a4/chat': (_r, body) => { posted.push(body); return { id: 't9' }; } });
+  await page.goto('/calendario?dia=2030-03-04');
+  await page.getByRole('button', { name: 'Running: Suave 45 min' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Chatear sobre esto' }).click();
   await expect(page).toHaveURL(/\/chat\/t9$/);
   expect(posted).toEqual([{}]);
 });
