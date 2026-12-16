@@ -201,3 +201,15 @@ export type SleepTrainingView = {
   afterTraining: { byDay: Comparison; byHour: Comparison };
   inRuns: { easyHr: Comparison };
 };
+
+/** What the AI cost this month, for the detail in Settings. Amounts in USD. */
+export type AiSpendView = {
+  spentUsd: number;
+  capUsd: number;
+  cheapFromUsd: number;
+  /** Spent so far, extended at the same daily pace to the end of the month. */
+  projectedUsd: number;
+  byDay: { date: string; usd: number }[];
+  byKind: { chats: number; analyses: number };
+  topChats: { threadId: string; title: string; usd: number }[];
+};

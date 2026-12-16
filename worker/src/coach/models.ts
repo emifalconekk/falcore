@@ -44,9 +44,10 @@ export async function coachStatus(db: D1Database, connected: boolean, now = new 
   return { state: spent >= MONTHLY_CAP_USD ? 'capped' : 'cheap', resetsOn };
 }
 
-export async function logCost(db: D1Database, model: string, purpose: string, usage: Usage): Promise<void> {
+/** `threadId` is the chat the call belongs to, so the spend detail can show the chats that cost the most. */
+export async function logCost(db: D1Database, model: string, purpose: string, usage: Usage, threadId: string | null = null): Promise<void> {
   await db
-    .prepare('INSERT INTO ai_costs (at, model, purpose, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(new Date().toISOString(), model, purpose, usage.input_tokens, usage.output_tokens, usage.cache_read_input_tokens ?? 0, usage.cache_creation_input_tokens ?? 0, costUsd(model, usage))
+    .prepare('INSERT INTO ai_costs (at, model, purpose, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, usd, thread_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(new Date().toISOString(), model, purpose, usage.input_tokens, usage.output_tokens, usage.cache_read_input_tokens ?? 0, usage.cache_creation_input_tokens ?? 0, costUsd(model, usage), threadId)
     .run();
 }
