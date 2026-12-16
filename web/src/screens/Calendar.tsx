@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import type { CalendarDay, GymView } from '@panel/core';
 import { useRunChat } from '../lib/runChat';
 import { prefetch, useApi } from '../lib/api';
-import { km, longDate, monthName, shortDate, whole } from '../lib/format';
+import { km, longDate, monthName, shortDate, todayDate, whole } from '../lib/format';
 import { Icon } from '../ui/Icon';
 import { Empty, Pending, Screen } from '../ui/Screen';
 import { SessionCard } from '../ui/SessionCard';
@@ -13,7 +13,6 @@ import { KIND_COLOR, MonthGrid, MonthLegend, monthPath, MonthSkeleton, monthSumm
 import { gymSheet, useGymChat } from './GymProgress';
 import { Section } from '../ui/SheetParts';
 
-const today = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
 const KIND_LABEL = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
 
 function DayCard({ label, icon, color, title, tag, onOpen }: { label: string; icon: 'run' | 'gym'; color: string; title: string; tag: string; onOpen: () => void }) {
@@ -55,8 +54,8 @@ export function Calendar() {
   const openGymChat = useGymChat();
   const [params, setParams] = useSearchParams();
   const [detail, openDetail, closeDetail] = useSheetParam();
-  const selected = /^\d{4}-\d{2}-\d{2}$/.test(params.get('dia') ?? '') ? params.get('dia')! : today();
-  const setSelected = (date: string) => setParams(date === today() ? {} : { dia: date }, { replace: true });
+  const selected = /^\d{4}-\d{2}-\d{2}$/.test(params.get('dia') ?? '') ? params.get('dia')! : todayDate();
+  const setSelected = (date: string) => setParams(date === todayDate() ? {} : { dia: date }, { replace: true });
   const [month, setMonth] = useState(() => `${selected.slice(0, 8)}01`);
   const { data: loaded, dataPath, error, reload: reloadMonth } = useApi<CalendarDay[]>(monthPath(month));
   // Until its own answer arrives, useApi may still hold the month before: that one is not this month.
@@ -74,11 +73,11 @@ export function Calendar() {
   const byDate = useMemo(() => new Map((data ?? []).map((d) => [d.date, d])), [data]);
   const day = byDate.get(selected);
   const monthLabel = monthName(Number(month.slice(5, 7)) - 1);
-  const summary = monthSummary((data ?? []).filter((d) => d.date.slice(0, 7) === month.slice(0, 7)), today());
+  const summary = monthSummary((data ?? []).filter((d) => d.date.slice(0, 7) === month.slice(0, 7)), todayDate());
   const gymDone = day?.done.gym ? gym?.sessions.find((s) => s.date === selected) : undefined;
   const gymDetail = detail && gym ? gymSheet(detail, gym, openDetail) : null;
 
-  const goToday = () => { setMonth(`${today().slice(0, 8)}01`); setSelected(today()); };
+  const goToday = () => { setMonth(`${todayDate().slice(0, 8)}01`); setSelected(todayDate()); };
   const nav = (
     <div className="row" style={{ gap: 6 }}>
       <button type="button" className="chip icon" aria-label="Mes anterior" onClick={() => setMonth(shiftMonth(month, -1))}><Icon name="chev" small style={{ transform: 'rotate(180deg)' }} /></button>
@@ -90,7 +89,7 @@ export function Calendar() {
   return (
     <Screen title={monthLabel} subtitle={month.slice(0, 4)} action={nav}>
       {data ? (
-        <MonthGrid month={month} byDate={byDate} selected={selected} today={today()} onSelect={setSelected} onSwipe={(by) => setMonth(shiftMonth(month, by))} label={`${monthLabel} ${month.slice(0, 4)}`} />
+        <MonthGrid month={month} byDate={byDate} selected={selected} today={todayDate()} onSelect={setSelected} onSwipe={(by) => setMonth(shiftMonth(month, by))} label={`${monthLabel} ${month.slice(0, 4)}`} />
       ) : error ? <Pending error={error} onRetry={reload} /> : <MonthSkeleton />}
       <MonthLegend />
 

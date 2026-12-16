@@ -39,6 +39,12 @@ export function longDate(date: string): string {
   return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
+/** Today's date in Uruguay (UTC−3), as the panel counts days. */
+export const todayDate = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
+
+/** A chart's right edge: the date of its last point, or "hoy" when that is today. */
+export const endLabel = (labels: string[]) => (labels.at(-1) === shortDate(todayDate()) ? 'hoy' : labels.at(-1) ?? '');
+
 export function shortDate(date: string): string {
   const d = new Date(`${date}T12:00:00Z`);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
