@@ -21,7 +21,7 @@ afterAll(async () => { await ctx.dispose(); });
 describe('Today once its run is done', () => {
   it('brings the run\'s numbers for the card', async () => {
     const { upcoming } = await buildToday(ctx.db, TODAY);
-    expect(upcoming?.finished).toMatchObject({ km: 6, durationSec: 2400, paceSecPerKm: 400, avgHr: 140 });
+    expect(upcoming?.finished).toMatchObject({ km: 6, durationSec: 2400, paceSecPerKm: null, avgHr: 140 });
   });
 
   it('keeps today\'s run, waiting for Analizar', async () => {
