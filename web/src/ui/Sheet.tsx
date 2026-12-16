@@ -15,7 +15,7 @@ const EXIT_MS = 180;
 type Props = { open: boolean; title: string; onClose: () => void; children: ReactNode };
 type Detent = 'medium' | 'large';
 
-/** Bottom sheet (Apple HIG): opens at half height, drag up to grow, drag down to shrink or close. */
+/** Bottom sheet (Apple HIG): opens at half height; only the handle and title grow it, so scrolling the content never changes its size. */
 export function Sheet({ open, title, onClose, children }: Props) {
   if (!open) return null;
   // Portal: inside <main> the sheet would sit under the tab bar's stacking context.
@@ -95,11 +95,6 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
   }
   useContentPullDown(body, { startDrag, moveDrag, endDrag });
 
-  // Scrolling the content up at half height grows the sheet, as on iOS.
-  function onBodyScroll() {
-    if (detent === 'medium' && (body.current?.scrollTop ?? 0) > 8 && heights && heights.large > heights.medium + 4) setDetent('large');
-  }
-
   const style = (() => {
     if (rest === null || leaving || !heights) return undefined;
     if (live === null) return { height: rest };
@@ -115,7 +110,7 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
           <div className="grab" aria-hidden="true" />
           <h2 id={titleId}>{title}</h2>
         </div>
-        <div ref={body} className="sheet-body" onScroll={onBodyScroll}><div>{children}</div></div>
+        <div ref={body} className="sheet-body"><div>{children}</div></div>
         {/* Last in reading order, first on screen: the content is what you came for. */}
         <button ref={closeButton} type="button" className="chip icon sheet-close" aria-label="Cerrar" onClick={requestClose}>
           <Icon name="close" small />
