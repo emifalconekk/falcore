@@ -163,18 +163,47 @@ async function buildAction(db: D1Database, [sessionId, target]: string[], name: 
   return null;
 }
 
-async function partFor(db: D1Database, marker: Marker, today: string): Promise<ChatPart | null> {
-  if (marker.what === 'action') {
-    const action = await buildAction(db, marker.args, marker.name, today);
-    return action && { kind: 'action', action };
-  }
+const markerText = (marker: Marker) => `[[${marker.what} ${[marker.name, ...marker.args].join(' ')}]]`;
+
+async function blockPart(db: D1Database, marker: Marker, today: string): Promise<ChatPart> {
   const build = Object.hasOwn(BLOCKS, marker.name) ? BLOCKS[marker.name]! : null;
   if (!build) return { kind: 'missing', text: NOT_BUILT };
   try {
     return { kind: 'block', block: await build(db, marker.args, today) };
   } catch (error) {
-    return { kind: 'missing', text: error instanceof Missing ? error.message : NOT_BUILT };
+    return { kind: 'missing', text: error instanceof Missing ? error.message : NOT_BUILT, marker: markerText(marker) };
   }
+}
+
+async function partFor(db: D1Database, marker: Marker, today: string): Promise<ChatPart | null> {
+  if (marker.what === 'action') {
+    const action = await buildAction(db, marker.args, marker.name, today);
+    return action && { kind: 'action', action };
+  }
+  return blockPart(db, marker, today);
+}
+
+/** What the coach reads before writing about a card: the same data the card shows, or why it is missing. */
+export async function cardForCoach(db: D1Database, card: string, today: string): Promise<{ marker: string; part: ChatPart }> {
+  const [name = '', ...args] = card.trim().split(/\s+/);
+  const marker: Marker = { what: 'block', name, args };
+  return { marker: markerText(marker), part: await blockPart(db, marker, today) };
+}
+
+/** Cards that had no data when the coach answered; null when none of them can be built yet. */
+export async function rebuildMissing(db: D1Database, view: ChatPart[], today: string): Promise<ChatPart[] | null> {
+  let changed = false;
+  const rebuilt = await Promise.all(
+    view.map(async (part) => {
+      if (part.kind !== 'missing' || !part.marker) return part;
+      const [segment] = splitMarkers(part.marker);
+      if (segment?.kind !== 'marker') return part;
+      const again = await blockPart(db, segment.marker, today);
+      if (again.kind === 'block') changed = true;
+      return again.kind === 'block' ? again : part;
+    }),
+  );
+  return changed ? rebuilt : null;
 }
 
 /** A reply as the chat shows it. A block that fails becomes a short notice; the rest still shows. */

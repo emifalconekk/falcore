@@ -1,9 +1,9 @@
 import type { HourForecast } from '@panel/core';
 import { writeSetting } from '../db/profile';
 
-// Montevideo; the forecast only needs the city. Today, tomorrow and the day after.
+// Montevideo; the forecast only needs the city. A week ahead, so the coach can talk about the weekend.
 const FIELDS = 'temperature_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,weather_code';
-const FORECAST_URL = `https://api.open-meteo.com/v1/forecast?latitude=-34.9&longitude=-56.16&hourly=${FIELDS}&timezone=America%2FMontevideo&forecast_days=3`;
+const FORECAST_URL = `https://api.open-meteo.com/v1/forecast?latitude=-34.9&longitude=-56.16&hourly=${FIELDS}&timezone=America%2FMontevideo&forecast_days=7`;
 
 // WMO weather codes 95 to 99 are thunderstorms.
 const STORM_FROM = 95;
