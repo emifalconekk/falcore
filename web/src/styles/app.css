@@ -47,10 +47,10 @@ main:has(.pinned-screen){padding-bottom:calc(env(safe-area-inset-bottom) + 92px)
 .suggest{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;margin:24px 0 8px}
 .suggest .chip{font-size:15px;color:var(--tx)}
 .input{flex:1;min-width:0;min-height:44px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--tx);font-family:inherit;font-size:16px;color-scheme:dark}
-.calrow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+.calrow{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:4px}
 .calrow.head span{text-align:center;font-size:11px;font-weight:700;color:var(--tx3)}
 .calday{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:48px;padding:6px 0;border-radius:12px;background:none;border:1px solid transparent;color:var(--tx);font-family:inherit;font-size:15px;cursor:pointer}
-.calday small{font-size:10px;color:var(--tx3)}
+.calday small{font-size:var(--fs-axis);color:var(--tx3)}
 .calday b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%}
 .calday.now b{background:var(--accent);color:var(--accent-on)}
 /* Days already gone step back; today and what is ahead keep full color. */
@@ -225,9 +225,9 @@ html[data-season] .glow{display:none}
 .blk{border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:11px 12px}
 .blk.mut3{font-size:13px}
 .blk-title{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
-.blk-title span{font-size:10px;font-weight:600;text-transform:none;letter-spacing:0}
+.blk-title span{font-size:var(--fs-axis);font-weight:600;text-transform:none;letter-spacing:0}
 .chat-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-.chat-table th{font-size:10px;font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;text-align:right;padding:0 0 6px}
+.chat-table th{font-size:var(--fs-axis);font-weight:700;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em;text-align:right;padding:0 0 6px}
 .chat-table td{text-align:right;padding:6px 0;border-top:1px solid var(--line)}
 .chat-table :is(th,td):first-child{text-align:left}
 .chat-table tr.current td{font-weight:700}
@@ -237,13 +237,13 @@ html[data-season] .glow{display:none}
 .change-done{margin-top:8px;color:#5be37f;font-weight:700;font-size:14px}
 .change-off{margin-top:8px;color:var(--tx3);font-weight:700;font-size:14px}
 .change-fail{margin-top:8px;color:#ff7a70;font-weight:700;font-size:14px}
-.chat-note{width:fit-content;margin:-4px auto 12px;font-size:12px;font-weight:700;color:var(--tx2);padding:6px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
+.chat-note{width:fit-content;margin:-4px auto 12px;font-size:var(--fs-small);font-weight:700;color:var(--tx2);padding:6px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
 .chat-note a{color:var(--accent-ink);text-decoration:none}
 .banner{display:flex;gap:10px;padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.4;margin-bottom:12px}
 .banner.warn{background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.3);color:#ffd08a}
 .banner.err{background:rgba(255,69,58,.12);border:1px solid rgba(255,69,58,.3);color:#ffaaa4}
 .banner b{color:var(--tx)}
-.retry{display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:12px;color:#ff7a70;margin:-6px 0 12px}
+.retry{display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:var(--fs-small);color:#ff7a70;margin:-6px 0 12px}
 .retry button{background:none;border:0;padding:0;color:var(--accent-ink);font:700 12px/1 inherit}
 .bub.me.unsent{opacity:.6}
 .rowbtn{width:100%;background:none;border:0;border-top:1px solid var(--line);font:inherit;text-align:left;cursor:pointer}.rowbtn:first-child{border-top:0}
@@ -251,7 +251,7 @@ html[data-season] .glow{display:none}
 .card-open:focus-visible{outline:2px solid var(--blue,#0a84ff);outline-offset:4px;border-radius:8px}
 .calday.out{opacity:.4}
 .calsqs{display:flex;gap:2px;justify-content:center;min-height:14px}
-.calsq{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:4px;font-size:9px;font-weight:800;font-style:normal;line-height:1;box-sizing:border-box}
+.calsq{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:4px;font-size:var(--fs-axis);font-weight:800;font-style:normal;line-height:1;box-sizing:border-box}
 .wx{width:12px;height:12px;fill:none;stroke:#ffb340;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .calwx{display:flex;gap:1px;justify-content:center;min-height:12px}
 .wxstrip{margin:-4px -4px 12px;padding:10px 12px;border-radius:12px;background:rgba(255,179,64,.12);border:1px solid rgba(255,179,64,.35)}

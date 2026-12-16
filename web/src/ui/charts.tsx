@@ -4,6 +4,12 @@ import { hoursMinutes, num, whole } from '../lib/format';
 
 const WIDTH = 300;
 
+// Text inside the 300-wide charts. They are drawn a bit wider than 300 px on an iPhone, and a little
+// narrower inside a chat bubble, so these sizes keep axis text at 11 px or more on screen.
+export const AXIS_TEXT = 11.5;
+export const AXIS_TITLE = 12.5;
+const SCRUB_TEXT = 12;
+
 /** Index of the x closest to `at`, skipping points with no value. */
 function nearest(xs: (number | null)[], at: number): number | null {
   let best: number | null = null;
@@ -57,14 +63,14 @@ export function useScrub(xs: (number | null)[], { axis = 'x', span = WIDTH }: { 
 
 /** The point under the finger: a vertical line, a dot on the curve and "date · value" on top. */
 export function ScrubMark({ x, y, text, bottom }: { x: number; y?: number; text: string; bottom: number }) {
-  const width = text.length * 6.2 + 14;
+  const width = text.length * SCRUB_TEXT * 0.6 + 14;
   const left = Math.min(Math.max(x - width / 2, 0), WIDTH - width);
   return (
     <g className="scrub-mark">
       <line x1={x} x2={x} y1="16" y2={bottom} stroke="rgba(255,255,255,.55)" strokeWidth="1" />
       {y !== undefined && <circle cx={x} cy={y} r="4.5" fill="#fff" />}
-      <rect x={left} y="0" width={width} height="16" rx="8" fill="#2c2c2e" />
-      <text x={left + width / 2} y="11.5" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#fff" className="num">{text}</text>
+      <rect x={left} y="-1" width={width} height="18" rx="9" fill="#2c2c2e" />
+      <text x={left + width / 2} y="11.5" textAnchor="middle" fontSize={SCRUB_TEXT} fontWeight="700" fill="#fff" className="num">{text}</text>
     </g>
   );
 }
@@ -101,8 +107,8 @@ export function Gauge({ value, min, max, marks = [], text }: { value: number; mi
         return <line key={m.value} x1={x1} y1={y1} x2={x2} y2={y2} stroke={m.color} strokeWidth="3.5" strokeLinecap="round" />;
       })}
       <text x="150" y="128" textAnchor="middle" fontSize="50" fontWeight="800" fill="#fff" className="num">{text}</text>
-      <text x="40" y="168" textAnchor="middle" fontSize="12" fill="rgba(235,235,245,.45)">{min}</text>
-      <text x="260" y="168" textAnchor="middle" fontSize="12" fill="rgba(235,235,245,.45)">{max}</text>
+      <text x="40" y="168" textAnchor="middle" fontSize="18" fill="rgba(235,235,245,.45)">{min}</text>
+      <text x="260" y="168" textAnchor="middle" fontSize="18" fill="rgba(235,235,245,.45)">{max}</text>
     </svg>
   );
 }
@@ -113,12 +119,12 @@ export function RangeBar({ value, low, high, color = '#30d158', span = 140 }: { 
   const hi = Math.max(high, value) + 10;
   const x = (v: number) => ((v - lo) / (hi - lo)) * span;
   return (
-    <svg viewBox={`0 0 ${span} 34`} style={{ width: '100%', marginTop: 10 }} aria-hidden="true">
+    <svg viewBox={`0 0 ${span} 36`} style={{ width: '100%', marginTop: 10 }} aria-hidden="true">
       <rect x="0" y="12" width={span} height="8" rx="4" fill="rgba(255,255,255,.08)" />
       <rect x={x(low)} y="12" width={x(high) - x(low)} height="8" rx="4" fill="rgba(48,209,88,.45)" />
       <circle cx={x(value)} cy="16" r="6" fill="#fff" stroke={color} strokeWidth="2.5" />
-      <text x={x(low)} y="32" fontSize="9" fill="rgba(235,235,245,.45)">{whole(low)}</text>
-      <text x={x(high)} y="32" fontSize="9" fill="rgba(235,235,245,.45)" textAnchor="end">{whole(high)}</text>
+      <text x={x(low)} y="33" fontSize="13.5" fill="rgba(235,235,245,.45)">{whole(low)}</text>
+      <text x={x(high)} y="33" fontSize="13.5" fill="rgba(235,235,245,.45)" textAnchor="end">{whole(high)}</text>
     </svg>
   );
 }
@@ -183,7 +189,7 @@ export function Bars({ values, labels, tips = labels, color, unit = '', format =
       {axisTicks(max, values.every(Number.isInteger)).map((v) => (
         <g key={v} className="axis">
           <line x1="0" x2="300" y1={100 - (v / max) * 90} y2={100 - (v / max) * 90} stroke="rgba(255,255,255,.07)" />
-          <text className="axis-value num" x="300" y={100 - (v / max) * 90 - 2} textAnchor="end" fontSize="9" fill="rgba(235,235,245,.45)">{format(v)}</text>
+          <text className="axis-value num" x="300" y={100 - (v / max) * 90 - 2} textAnchor="end" fontSize={AXIS_TEXT} fill="rgba(235,235,245,.45)">{format(v)}</text>
         </g>
       ))}
       {target !== undefined && target !== null && <line x1="0" x2="300" y1={100 - (target / max) * 90} y2={100 - (target / max) * 90} stroke="rgba(255,255,255,.4)" strokeDasharray="3 4" />}
@@ -193,7 +199,7 @@ export function Bars({ values, labels, tips = labels, color, unit = '', format =
         return (
           <g key={i}>
             <rect className="grow" style={{ animationDelay: `${i * Math.min(30, 450 / values.length)}ms` }} x={i * w + gap / 2} y={100 - h} width={w - gap} height={Math.max(h, 1)} rx={Math.min(3, (w - gap) / 2)} fill={color} opacity={lit ? 1 : 0.55} />
-            {showsLabel(i, values.length) && <text x={i * w + w / 2} y="116" textAnchor={values.length > 14 ? (i === 0 ? 'start' : 'end') : 'middle'} fontSize="9" fill="rgba(235,235,245,.45)">{labels[i]}</text>}
+            {showsLabel(i, values.length) && <text x={i * w + w / 2} y="116" textAnchor={values.length > 14 ? (i === 0 ? 'start' : 'end') : 'middle'} fontSize={AXIS_TEXT} fill="rgba(235,235,245,.45)">{labels[i]}</text>}
           </g>
         );
       })}
@@ -227,8 +233,8 @@ export function Line({ values, labels, color, invert = false, format, band }: {
       {index === null
         ? <text x={pts.at(-1)![0]} y={pts.at(-1)![1] - 8} textAnchor="end" fontSize="11" fontWeight="700" fill="#fff">{format(values.at(-1)!)}</text>
         : <ScrubMark x={pts[index]![0]} y={pts[index]![1]} text={`${labels[index]} · ${format(values[index]!)}`} bottom={92} />}
-      <text x="10" y="104" fontSize="9" fill="rgba(235,235,245,.45)">{labels[0]}</text>
-      <text x="290" y="104" fontSize="9" fill="rgba(235,235,245,.45)" textAnchor="end">{labels.at(-1)}</text>
+      <text x="10" y="104" fontSize={AXIS_TEXT} fill="rgba(235,235,245,.45)">{labels[0]}</text>
+      <text x="290" y="104" fontSize={AXIS_TEXT} fill="rgba(235,235,245,.45)" textAnchor="end">{labels.at(-1)}</text>
     </svg>
   );
 }
@@ -269,8 +275,8 @@ export function TrendLine({ values, labels, color, label, format, band, baseline
       {index === null
         ? <text x={x(lastIndex)} y={y(values[lastIndex]!) - 10} textAnchor="end" fontSize="11" fontWeight="700" fill="#fff" className="num">{format(values[lastIndex]!)}</text>
         : <ScrubMark x={x(index)} y={y(values[index]!)} text={`${labels[index]} · ${format(values[index]!)}`} bottom={100} />}
-      <text x="12" y="112" fontSize="9" fill={AXIS}>{labels[0]}</text>
-      <text x="288" y="112" fontSize="9" fill={AXIS} textAnchor="end">hoy</text>
+      <text x="12" y="112" fontSize={AXIS_TEXT} fill={AXIS}>{labels[0]}</text>
+      <text x="288" y="112" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">hoy</text>
     </svg>
   );
 }
@@ -290,8 +296,8 @@ export function RangeBars({ lows, highs, labels, color, label }: { lows: (number
         return <rect key={i} className="grow" style={{ animationDelay: `${i * 25}ms` }} x={12 + i * w + 2} y={y(h)} width={w - 4} height={Math.max(y(lo) - y(h), 2)} rx="3" fill={color} opacity={lit ? 1 : 0.5} />;
       })}
       {index !== null && <ScrubMark x={12 + index * w + w / 2} text={`${labels[index]} · ${lows[index] ?? '—'} a ${highs[index]}`} bottom={92} />}
-      <text x="12" y="108" fontSize="9" fill={AXIS}>{labels[0]}</text>
-      <text x="288" y="108" fontSize="9" fill={AXIS} textAnchor="end">hoy</text>
+      <text x="12" y="108" fontSize={AXIS_TEXT} fill={AXIS}>{labels[0]}</text>
+      <text x="288" y="108" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">hoy</text>
     </svg>
   );
 }
@@ -322,8 +328,8 @@ export function StageBars({ nights, labels, label }: { nights: Stages[]; labels:
         );
       })}
       {night && <ScrubMark x={12 + index! * w + w / 2} text={`${labels[index!]} · ${hoursMinutes(total(night))} · profundo ${hoursMinutes(night.deep ?? 0)}`} bottom={100} />}
-      <text x="12" y="116" fontSize="9" fill={AXIS}>{labels[0]}</text>
-      <text x="288" y="116" fontSize="9" fill={AXIS} textAnchor="end">anoche</text>
+      <text x="12" y="116" fontSize={AXIS_TEXT} fill={AXIS}>{labels[0]}</text>
+      <text x="288" y="116" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">anoche</text>
     </svg>
   );
 }
@@ -360,14 +366,14 @@ export function SleepWindows({ nights, labels, tips = labels, label }: { nights:
       aria-label={`${label}. ${nights.map((n, i) => `${tips[i]}: ${n.bed ?? '—'} a ${n.wake ?? '—'}`).join(', ')}`}>
       {nights.map((n, i) => (
         <g key={i}>
-          {named && <text className="bar-day" x="0" y={top + i * row + row - 4} fontSize="9" fill={AXIS}>{labels[i]}</text>}
+          {named && <text className="bar-day" x="0" y={top + i * row + row - 4} fontSize={AXIS_TEXT} fill={AXIS}>{labels[i]}</text>}
           {n.bed && n.wake && (
             <rect className="grow-x" style={{ animationDelay: `${i * 25}ms` }} x={x(n.bed)} y={top + i * row + 2} width={Math.max(x(n.wake) - x(n.bed), 2)} height={row - 4} rx="2.5" fill="#b26bff"
               opacity={(index === null ? i === nights.length - 1 : i === index) ? 1 : 0.55} />
           )}
         </g>
       ))}
-      {['22:00', '01:00', '04:00', '07:00', '10:00'].map((t) => <text key={t} className="axis-value" x={x(t)} y={height - 3} fontSize="9" fill={AXIS} textAnchor={edgeAnchor(x(t))}>{t}</text>)}
+      {['22:00', '01:00', '04:00', '07:00', '10:00'].map((t) => <text key={t} className="axis-value" x={x(t)} y={height - 3} fontSize={AXIS_TEXT} fill={AXIS} textAnchor={edgeAnchor(x(t))}>{t}</text>)}
       {picked?.bed && picked.wake && <ScrubMark x={(x(picked.bed) + x(picked.wake)) / 2} text={`${tips[index!]} · ${picked.bed} a ${picked.wake}`} bottom={top + index! * row + 2} />}
     </svg>
   );
@@ -402,7 +408,7 @@ export function Hypnogram({ levels, label }: { levels: { start: string; end: str
       {levels.map((l, i) => (
         <rect key={i} x={x(l.start)} y={top + STAGE_ROWS[l.stage] * 18} width={Math.max(x(l.end) - x(l.start), 1)} height="14" rx="2" fill={STAGE_COLORS[l.stage]} />
       ))}
-      {hours.map((m) => <text key={m} className="axis-value" x={xAt(m)} y="106" fontSize="9" fill={AXIS} textAnchor={edgeAnchor(xAt(m))}>{hhmm(m)}</text>)}
+      {hours.map((m) => <text key={m} className="axis-value" x={xAt(m)} y="106" fontSize={AXIS_TEXT} fill={AXIS} textAnchor={edgeAnchor(xAt(m))}>{hhmm(m)}</text>)}
       {at !== null && stage && <ScrubMark x={xAt(at)} text={`${hhmm(at).replace(/^0/, '')} · ${STAGE_TITLES[stage]}`} bottom={top + 4 * 18} />}
     </svg>
   );

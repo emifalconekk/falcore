@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Comparison, SleepTrainingView } from '@panel/core';
 import { num, shortDate, whole } from '../lib/format';
-import { ScrubMark, useScrub } from '../ui/charts';
+import { AXIS_TEXT, AXIS_TITLE, ScrubMark, useScrub } from '../ui/charts';
 import { Icon, type IconName } from '../ui/Icon';
 import { Section } from '../ui/SheetParts';
 
@@ -50,13 +50,13 @@ function Scatter({ points }: { points: SleepTrainingView['hrv']['points'] }) {
     <svg ref={ref} className="scrub" viewBox="0 0 300 140" style={{ width: '100%', marginTop: 8 }} role="img"
       aria-label={`Puntaje de cada noche contra la HRV de la mañana. ${points.length} noches, HRV de ${whole(lo)} a ${whole(hi)} ms.`}>
       <line x1={x(80)} x2={x(80)} y1="20" y2="104" stroke="rgba(255,255,255,.25)" strokeDasharray="3 3" />
-      <text x={x(80) + 4} y="28" fontSize="9" fill={AXIS}>80</text>
+      <text x={x(80) + 4} y="28" fontSize={AXIS_TEXT} fill={AXIS}>80</text>
       {sorted.map((p, i) => <circle key={p.date} cx={x(p.score)} cy={y(p.hrv)} r={i === index ? 5 : 3} fill="#64d2ff" opacity={index === null || i === index ? 0.9 : 0.4} />)}
-      {[40, 60, 80, 100].map((s) => <text key={s} className="axis-value" x={x(s)} y="116" fontSize="9" fill={AXIS} textAnchor={s === 100 ? 'end' : 'middle'}>{s}</text>)}
-      <text x="162" y="134" fontSize="10" fill={AXIS} textAnchor="middle">Puntaje de la noche</text>
-      <text className="axis-value" x="30" y={y(hi) + 3} fontSize="9" fill={AXIS} textAnchor="end">{whole(hi)}</text>
-      <text className="axis-value" x="30" y={y(lo) + 3} fontSize="9" fill={AXIS} textAnchor="end">{whole(lo)}</text>
-      <text x="0" y="62" fontSize="10" fill={AXIS} transform="rotate(-90 8 62)" textAnchor="middle">HRV (ms)</text>
+      {[40, 60, 80, 100].map((s) => <text key={s} className="axis-value" x={x(s)} y="116" fontSize={AXIS_TEXT} fill={AXIS} textAnchor={s === 100 ? 'end' : 'middle'}>{s}</text>)}
+      <text x="162" y="134" fontSize={AXIS_TITLE} fill={AXIS} textAnchor="middle">Puntaje de la noche</text>
+      <text className="axis-value" x="30" y={y(hi) + 3} fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">{whole(hi)}</text>
+      <text className="axis-value" x="30" y={y(lo) + 3} fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">{whole(lo)}</text>
+      <text x="0" y="62" fontSize={AXIS_TITLE} fill={AXIS} transform="rotate(-90 8 62)" textAnchor="middle">HRV (ms)</text>
       {picked && <ScrubMark x={x(picked.score)} y={y(picked.hrv)} text={`${shortDate(picked.date)} · puntaje ${picked.score} · ${whole(picked.hrv)} ms`} bottom={104} />}
     </svg>
   );
