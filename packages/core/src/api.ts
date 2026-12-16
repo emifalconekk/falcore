@@ -16,6 +16,8 @@ export type SessionView = {
   activityId: string | null;
   street: RunStep[];
   treadmill: RunStep[];
+  /** The version on the watch; `current` until the session changes after it was sent. */
+  watch?: { surface: Surface; current: boolean } | null;
 };
 
 export type GoalView = {

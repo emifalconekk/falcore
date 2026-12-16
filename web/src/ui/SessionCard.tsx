@@ -11,6 +11,7 @@ import { useToast } from './Toast';
 import { ALERT_NAME, AlertIcon, alertWhy } from './Weather';
 
 const KIND_LABEL = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
+const SURFACE_LABEL = { street: 'Calle', treadmill: 'Cinta' } as const;
 
 function AlertStrip({ alerts, onTreadmill, onMove, onChat }: { alerts: WeatherAlert[]; onTreadmill: () => void; onMove?: () => void; onChat: () => void }) {
   return (
@@ -34,7 +35,8 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove, fi
   session: SessionView; kicker: string; bestHour?: TodayView['bestHour'] | null; alerts?: WeatherAlert[]; onMove?: () => void;
   finished?: NonNullable<TodayView['upcoming']>['finished'];
 }) {
-  const [surface, setSurface] = useState<Surface>('street');
+  const [surface, setSurface] = useState<Surface>(session.watch?.surface ?? 'street');
+  const [onWatch, setOnWatch] = useState(session.watch ?? null);
   const [sending, setSending] = useState(false);
   const toast = useToast();
   const openRunChat = useRunChat();
@@ -46,7 +48,8 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove, fi
     setSending(true);
     try {
       await api(`/plan/sessions/${session.id}/watch`, { method: 'POST', body: JSON.stringify({ surface }) });
-      toast('Listo: está en el reloj para hoy.');
+      setOnWatch({ surface, current: true });
+      toast('Listo: está en el reloj.');
     } catch (e) {
       toast(e instanceof ApiError && e.status === 503 ? 'Falta conectar Garmin.' : 'No se pudo mandar al reloj.');
     } finally {
@@ -99,9 +102,13 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove, fi
       )}
       {session.status !== 'done' && (
         <div className="btns">
-          <button type="button" className="btn pri" onClick={sendToWatch} disabled={sending}>
-            <Icon name="watch" />{sending ? 'Mandando…' : 'Mandar al reloj'}
-          </button>
+          {onWatch?.current && onWatch.surface === surface ? (
+            <span className="tag t-green" role="status"><Icon name="check" small />En el reloj · {SURFACE_LABEL[surface]}</span>
+          ) : (
+            <button type="button" className="btn pri" onClick={sendToWatch} disabled={sending}>
+              <Icon name="watch" />{sending ? 'Mandando…' : onWatch ? 'Volver a mandar' : 'Mandar al reloj'}
+            </button>
+          )}
           <button type="button" className="btn icon" aria-label="Chatear sobre esto" onClick={() => navigate(`/chat/nueva?sesion=${session.id}`)}>
             <Icon name="chat" />
           </button>

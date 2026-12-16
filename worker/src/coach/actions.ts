@@ -7,7 +7,7 @@ import { readProfile } from '../db/profile';
 import type { MessageRow, PlanRow } from '../db/rows';
 import { mcpCaller } from '../sync/mcp-client';
 import { writeGymNote } from '../sync/opengym';
-import { sendToWatch } from '../sync/watch';
+import { replaceOnWatch } from '../sync/watch';
 import type { Stored } from './thread';
 
 async function carryOut(env: Env, action: ChatAction): Promise<boolean> {
@@ -24,7 +24,7 @@ async function carryOut(env: Env, action: ChatAction): Promise<boolean> {
     return true;
   }
   if (!env.GARMIN_URL || !env.GARMIN_KEY) return false;
-  await sendToWatch(mcpCaller(env.GARMIN_URL, env.GARMIN_KEY), run, await readProfile(env.DB), action.surface);
+  await replaceOnWatch(env.DB, mcpCaller(env.GARMIN_URL, env.GARMIN_KEY), run, await readProfile(env.DB), action.surface);
   return true;
 }
 
