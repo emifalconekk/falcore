@@ -75,8 +75,9 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
       {r.load.length > 0 && (
         <div className="card">
           <Opens sheet="load" label="Carga aguda vs crónica" open={open}><div className="kicker"><Icon name="pulse" small />Carga aguda vs crónica{chev}</div></Opens>
-          <Line values={r.load.map((p) => p.ratio ?? 0)} labels={r.load.map((p) => shortDate(p.date))} color="#ff9f0a" format={(v) => num(v, 2)} />
-          <div className="mut3">Entre 0,8 y 1,3 es la zona tranquila.</div>
+          <Line values={r.load.map((p) => p.ratio ?? 0)} labels={r.load.map((p) => shortDate(p.date))} color="#ff9f0a" format={(v) => num(v, 2)}
+            band={{ low: 0.8, high: 1.3, text: 'zona tranquila de 0,8 a 1,3' }} />
+          <div className="leg"><span><i style={{ background: 'rgba(48,209,88,.45)' }} />Zona tranquila: entre 0,8 y 1,3</span></div>
         </div>
       )}
     </>

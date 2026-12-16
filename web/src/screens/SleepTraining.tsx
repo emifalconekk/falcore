@@ -1,7 +1,8 @@
 // Sleep against training: three comparisons computed by the panel, each with how many cases it has.
 import type { ReactNode } from 'react';
 import type { Comparison, SleepTrainingView } from '@panel/core';
-import { num, whole } from '../lib/format';
+import { num, shortDate, whole } from '../lib/format';
+import { ScrubMark, useScrub } from '../ui/charts';
 import { Icon, type IconName } from '../ui/Icon';
 import { Section } from '../ui/SheetParts';
 
@@ -33,22 +34,42 @@ function GroupsTable({ c, unit, cases }: { c: Comparison; unit: string; cases: s
   );
 }
 
+const AXIS = 'rgba(235,235,245,.45)';
+
+/** Each night: its score across, its HRV up. The finger picks the night closest in score. */
 function Scatter({ points }: { points: SleepTrainingView['hrv']['points'] }) {
-  if (points.length < 2) return null;
-  const hrvs = points.map((p) => p.hrv);
+  const sorted = [...points].sort((a, b) => a.score - b.score);
+  const hrvs = sorted.map((p) => p.hrv);
   const [lo, hi] = [Math.min(...hrvs), Math.max(...hrvs)];
-  const x = (score: number) => 24 + ((score - 40) / 60) * 266;
-  const y = (hrv: number) => 100 - ((hrv - lo) / Math.max(hi - lo, 1)) * 88;
+  const x = (score: number) => 34 + ((Math.max(40, score) - 40) / 60) * 256;
+  const y = (hrv: number) => 100 - ((hrv - lo) / Math.max(hi - lo, 1)) * 76;
+  const { ref, index } = useScrub(sorted.map((p) => x(p.score)));
+  if (points.length < 2) return null;
+  const picked = index === null ? null : sorted[index]!;
   return (
-    <svg viewBox="0 0 300 120" style={{ width: '100%', marginTop: 8 }} role="img"
-      aria-label={`Puntaje de cada noche contra la HRV. ${points.length} noches, HRV de ${whole(lo)} a ${whole(hi)} ms.`}>
-      <line x1={x(80)} x2={x(80)} y1="6" y2="104" stroke="rgba(255,255,255,.25)" strokeDasharray="3 3" />
-      {points.map((p) => <circle key={p.date} cx={x(Math.max(40, p.score))} cy={y(p.hrv)} r="3" fill="#64d2ff" opacity="0.8" />)}
-      {[40, 60, 80, 100].map((s) => <text key={s} x={x(s)} y="116" fontSize="9" fill="rgba(235,235,245,.45)" textAnchor="middle">{s}</text>)}
-      <text x="4" y="12" fontSize="9" fill="rgba(235,235,245,.45)">{whole(hi)} ms</text>
-      <text x="4" y="102" fontSize="9" fill="rgba(235,235,245,.45)">{whole(lo)}</text>
+    <svg ref={ref} className="scrub" viewBox="0 0 300 140" style={{ width: '100%', marginTop: 8 }} role="img"
+      aria-label={`Puntaje de cada noche contra la HRV de la mañana. ${points.length} noches, HRV de ${whole(lo)} a ${whole(hi)} ms.`}>
+      <line x1={x(80)} x2={x(80)} y1="20" y2="104" stroke="rgba(255,255,255,.25)" strokeDasharray="3 3" />
+      <text x={x(80) + 4} y="28" fontSize="9" fill={AXIS}>80</text>
+      {sorted.map((p, i) => <circle key={p.date} cx={x(p.score)} cy={y(p.hrv)} r={i === index ? 5 : 3} fill="#64d2ff" opacity={index === null || i === index ? 0.9 : 0.4} />)}
+      {[40, 60, 80, 100].map((s) => <text key={s} className="axis-value" x={x(s)} y="116" fontSize="9" fill={AXIS} textAnchor={s === 100 ? 'end' : 'middle'}>{s}</text>)}
+      <text x="162" y="134" fontSize="10" fill={AXIS} textAnchor="middle">Puntaje de la noche</text>
+      <text className="axis-value" x="30" y={y(hi) + 3} fontSize="9" fill={AXIS} textAnchor="end">{whole(hi)}</text>
+      <text className="axis-value" x="30" y={y(lo) + 3} fontSize="9" fill={AXIS} textAnchor="end">{whole(lo)}</text>
+      <text x="0" y="62" fontSize="10" fill={AXIS} transform="rotate(-90 8 62)" textAnchor="middle">HRV (ms)</text>
+      {picked && <ScrubMark x={x(picked.score)} y={y(picked.hrv)} text={`${shortDate(picked.date)} · puntaje ${picked.score} · ${whole(picked.hrv)} ms`} bottom={104} />}
     </svg>
   );
+}
+
+/** One sentence with what the comparison says, the numbers first. */
+function hrvConclusion(c: Comparison): string {
+  const [good, poor] = c.groups;
+  if (c.verdict === 'few' || good?.mean == null || poor?.mean == null) return 'Todavía no hay suficientes noches para comparar tu HRV según cómo dormiste.';
+  const gap = Math.round(good.mean - poor.mean);
+  const direction = gap >= 0 ? `${whole(gap)} ms más` : `${whole(-gap)} ms menos`;
+  const sure = c.verdict === 'clear' ? '' : ', aunque la diferencia no es clara';
+  return `Las noches de 80 o más, tu HRV da ${direction} que las de menos de 80 (${whole(good.mean)} contra ${whole(poor.mean)} ms)${sure}.`;
 }
 
 type Open = (key: string) => void;
@@ -85,7 +106,9 @@ export function trainingSheet(key: string, t: SleepTrainingView): { title: strin
       title: 'Sueño y HRV',
       body: (
         <>
+          <p className="lead">{hrvConclusion(t.hrv.byScore)}</p>
           <Scatter points={t.hrv.points} />
+          <p className="mut3">Cada punto es una noche: cuanto más a la derecha, mejor dormiste; cuanto más arriba, más alta tu HRV a la mañana.</p>
           <Section title="HRV según cómo dormiste"><GroupsTable c={t.hrv.byScore} unit=" ms" cases="noches" /></Section>
           <p className="mut3">{RULE}</p>
         </>

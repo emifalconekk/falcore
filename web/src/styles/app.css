@@ -267,3 +267,4 @@ html[data-season] .glow{display:none}
 .calmonth{transition:transform .25s cubic-bezier(.2,.9,.3,1)}
 .calleg{list-style:none;display:flex;flex-wrap:wrap;gap:8px 14px;margin:-4px 2px 16px;font-size:13px;color:var(--tx2)}
 .calleg li{display:flex;align-items:center;gap:6px}
+.lead{font-size:17px;font-weight:600;line-height:1.35;margin:2px 0 8px}
