@@ -10,7 +10,7 @@ const session = {
 };
 
 const goals = [
-  { id: 1, kind: 'race', label: '5K sub-22', date: '2030-05-01', distanceM: 5000, targetSec: 1320, surface: 'street', wakeTime: null, vdotNeeded: 44.6, vdotNow: 40.2, progress: 0.4 },
+  { id: 1, kind: 'race', label: '5K sub-22', date: '2030-05-01', distanceM: 5000, targetSec: 1320, surface: 'street', vdotNeeded: 44.6, vdotNow: 40.2, progress: 0.4 },
 ];
 
 export const today = {
@@ -45,7 +45,7 @@ export const sleep = {
   lastNight: { date: TODAY, score: 74, hours: 6.5, stages: { deep: 1.2, light: 3.7, rem: 1.4, awake: 0.2 }, start: '00:40', end: '07:10', hrv: 60, restingHr: 52 },
   week: [], averages: { score: 76, hours: 6.8, hrv: 58, bedtime: '00:35', wake: '07:20' },
   schedule: { wake: '08:00', bedtime: '00:30', phoneDown: '00:00', reachedGoal: false },
-  streaks: { wake: 3, score: 1 }, hrvByScore: { good: null, poor: null },
+  streaks: { wake: 3, score: 1 }, hrvByScore: { good: null, poor: null }, goals: [],
 };
 
 export const progress = {
@@ -88,6 +88,7 @@ export async function mockApi(page: Page, overrides: Record<string, Handler> = {
     'GET /settings': () => ({ aiUsdThisMonth: 0.42, aiConfigured: true, todayCards: null }),
     'PUT /settings/today-cards': () => ({ ok: true }),
     'GET /memory': () => [],
+    'GET /sleep-goals': () => [],
     'GET /sleep': () => sleep,
     'GET /progress': () => progress,
     'GET /series': (route) => {
