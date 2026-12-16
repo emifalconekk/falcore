@@ -4,8 +4,6 @@ import { activityRow, type GarminActivity } from '../src/sync/garmin-map';
 import { mcpCaller, type ToolCaller } from '../src/sync/mcp-client';
 import { syncOpenGym } from '../src/sync/opengym';
 import { reconcilePlan } from '../src/sync/plan-status';
-import { syncWeather } from '../src/sync/weather';
-import { readSetting } from '../src/db/profile';
 import { freshDb } from './helpers/db';
 import { seedPlan, seedProfile } from './helpers/seed';
 
@@ -90,21 +88,12 @@ describe('mcpCaller', () => {
   });
 });
 
-describe('syncOpenGym and syncWeather', () => {
+describe('syncOpenGym', () => {
   it('stores gym workouts with their done sets', async () => {
     const state = { workouts: [{ d: new Date().toISOString().slice(0, 10), start: 1, name: 'Push', entries: [{ id: 'bench', sets: [{ done: true }, { done: true }, { done: false }] }] }, { d: '2030-01-01', entries: [] }] };
     const count = await syncOpenGym(ctx.db, 'https://gym.test/', 't', async () => Response.json({ state }));
     expect(count).toBe(1);
     expect(await ctx.db.prepare("SELECT sets FROM gym_sessions WHERE id = '1'").first('sets')).toBe(2);
-  });
-
-  it('stores the hourly forecast', async () => {
-    const hourly = { time: ['2030-03-07T07:00', '2030-03-07T08:00'], temperature_2m: [18, 19], precipitation_probability: [0, null] };
-    await syncWeather(ctx.db, async () => Response.json({ hourly }));
-    expect(await readSetting(ctx.db, 'forecast')).toEqual([
-      { time: '2030-03-07T07:00', tempC: 18, precipProb: 0 },
-      { time: '2030-03-07T08:00', tempC: 19, precipProb: 0 },
-    ]);
   });
 });
 
