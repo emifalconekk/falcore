@@ -57,6 +57,24 @@ export const progress = {
   goals,
 };
 
+export const gym = {
+  sessions: [
+    { id: 'g2', date: '2030-03-05', name: 'Pierna', routineId: 'r1', durationMin: 62, volume: 2760, prs: ['Sentadilla'], exercises: [
+      { id: 'sq', name: 'Sentadilla', group: 'Piernas', sets: [{ w: 65, r: 8 }, { w: 65, r: 8 }], oneRm: 82.3, pr: true },
+      { id: 'curl', name: 'Curl femoral', group: 'Piernas', sets: [{ w: 40, r: 10 }], oneRm: 53.3, pr: false },
+    ] },
+    { id: 'g1', date: '2030-02-26', name: 'Pierna', routineId: 'r1', durationMin: 58, volume: 2640, prs: [], exercises: [
+      { id: 'sq', name: 'Sentadilla', group: 'Piernas', sets: [{ w: 60, r: 10 }, { w: 60, r: 8 }], oneRm: 80, pr: false },
+    ] },
+  ],
+  routines: [{ id: 'r1', name: 'Pierna', policy: 'Progresión lineal', perWeek: 1, sessions: [{ date: '2030-02-26', volume: 2640 }, { date: '2030-03-05', volume: 2760 }], exercises: [{ id: 'sq', name: 'Sentadilla' }, { id: 'curl', name: 'Curl femoral' }] }],
+  exercises: [
+    { id: 'sq', name: 'Sentadilla', group: 'Piernas', policy: 'Progresión lineal', history: [{ date: '2030-02-26', oneRm: 80, topW: 60 }, { date: '2030-03-05', oneRm: 82.3, topW: 65 }], prs: ['2030-03-05'] },
+    { id: 'curl', name: 'Curl femoral', group: 'Piernas', policy: 'Progresión lineal', history: [{ date: '2030-03-05', oneRm: 53.3, topW: 40 }], prs: [] },
+  ],
+  muscles: { weeks: ['2030-01-13', '2030-01-20', '2030-01-27', '2030-02-03', '2030-02-10', '2030-02-17', '2030-02-24', '2030-03-03'], groups: [{ group: 'Piernas', sets: [0, 0, 0, 0, 0, 0, 2, 3] }, { group: 'Espalda', sets: [0, 0, 0, 0, 0, 0, 4, 0] }] },
+};
+
 const SERIES_LENGTH: Record<string, [number, number]> = { week: [7, 1], month: [30, 1], year: [53, 7], all: [60, 7] };
 
 /** A metric over a period: daily points ending today or weekly ones ending this Monday, climbing from 50 by one each point. */
@@ -91,6 +109,7 @@ export async function mockApi(page: Page, overrides: Record<string, Handler> = {
     'GET /sleep-goals': () => [],
     'GET /sleep': () => sleep,
     'GET /progress': () => progress,
+    'GET /gym': () => gym,
     'GET /series': (route) => {
       const q = new URL(route.request().url()).searchParams;
       return series(q.get('metric')!, q.get('period')!);

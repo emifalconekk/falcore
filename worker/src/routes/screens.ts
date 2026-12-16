@@ -6,6 +6,7 @@ import { isDate, localDate } from '../dates';
 import type { AppEnv } from '../env';
 import { recentActivities, threadIdFor } from '../db/queries';
 import { buildCalendar } from '../views/calendar';
+import { buildGym } from '../views/gym';
 import { buildProgress } from '../views/progress';
 import { buildSeries } from '../views/series';
 import { activityView } from '../views/shared';
@@ -30,6 +31,7 @@ export const screens = new Hono<AppEnv>()
     }
     return c.json(await buildCalendar(c.env.DB, from, to));
   })
+  .get('/gym', async (c) => c.json(await buildGym(c.env.DB, localDate(c.env.TIMEZONE))))
   .get('/activities', async (c) => {
     const rows = await recentActivities(c.env.DB, 100);
     const views = await Promise.all(rows.map(async (r) => activityView(r, await threadIdFor(c.env.DB, 'workout', r.id))));

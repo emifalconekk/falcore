@@ -47,7 +47,7 @@ export type ActivityRow = {
   analyzed_at: string | null;
 };
 
-export type GymRow = { id: string; date: string; name: string; sets: number; exercises: string; entries: string };
+export type GymRow = { id: string; date: string; name: string; sets: number; exercises: string; entries: string; routine_id: string | null; duration_s: number | null; prs: string };
 
 export type PlanRow = {
   id: string;
