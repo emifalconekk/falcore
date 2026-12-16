@@ -250,3 +250,7 @@ html[data-season] .glow{display:none}
 .calwx{display:flex;gap:1px;justify-content:center;min-height:12px}
 .wxstrip{margin:-4px -4px 12px;padding:10px 12px;border-radius:12px;background:rgba(255,179,64,.12);border:1px solid rgba(255,179,64,.35)}
 .wxstrip .wx{width:16px;height:16px}
+
+.kcal-list{list-style:none}
+.kcal-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-top:1px solid var(--line);font-size:15px}
+.kcal-list li:first-child{border-top:0}

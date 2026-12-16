@@ -175,6 +175,10 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
     gym: gymName ? { name: gymName, done: gym.length > 0 } : null,
     bestHour: runRow ? bestHourFrom(forecast ?? [], today, now) : null,
     calories: { burned },
+    caloriesByActivity: runs
+      .filter((r) => r.date === today && r.calories !== null)
+      .sort((a, b) => b.calories! - a.calories!)
+      .map((r) => ({ name: r.name, sport: r.sport, kcal: r.calories! })),
     goals: goals.map((g) => goalView(g, vdot)),
     weeklySummary: isSunday ? { weekStart, threadId: await threadIdFor(db, 'week', weekStart) } : null,
     history: days.filter((d) => d.date > addDays(today, -TREND_DAYS)).map(trend),

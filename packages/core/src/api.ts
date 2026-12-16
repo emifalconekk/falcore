@@ -78,6 +78,8 @@ export type TodayView = {
   /** `tomorrow` when no good hour is left today. */
   bestHour: { time: string; tempC: number; dewC?: number; tomorrow?: true } | null;
   calories: { burned: number | null };
+  /** What each of today's activities burned, biggest first. */
+  caloriesByActivity?: { name: string; sport: string; kcal: number }[];
   goals: GoalView[];
   weeklySummary: { weekStart: string; threadId: string | null } | null;
   history: DayTrend[];

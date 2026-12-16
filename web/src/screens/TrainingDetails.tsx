@@ -196,12 +196,21 @@ function StepsDetail({ steps, history }: { steps: number | null; history: DayTre
   );
 }
 
-function CaloriesDetail({ calories, history }: { calories: TodayView['calories']; history: DayTrend[] }) {
+/** Today first: the total, how it splits, and what each activity added; the last two weeks are context below. */
+function CaloriesDetail({ calories, activities, history }: { calories: TodayView['calories']; activities: NonNullable<TodayView['caloriesByActivity']>; history: DayTrend[] }) {
   const today = history.at(-1);
   return (
     <>
       <div className="big num">{calories.burned === null ? '—' : whole(calories.burned)}<small>kcal</small></div>
-      {today && <Stats items={[['En movimiento', today.caloriesActive === null ? '—' : whole(today.caloriesActive)], ['En reposo', today.calories !== null && today.caloriesActive !== null ? whole(today.calories - today.caloriesActive) : '—']]} />}
+      <div className="mut">Quemadas hoy hasta ahora</div>
+      {today && <Stats items={[['En reposo', today.calories !== null && today.caloriesActive !== null ? whole(today.calories - today.caloriesActive) : '—'], ['Activas', today.caloriesActive === null ? '—' : whole(today.caloriesActive)]]} />}
+      {activities.length > 0 && (
+        <Section title="Actividades de hoy">
+          <ul className="kcal-list" aria-label="Actividades de hoy">
+            {activities.map((a, i) => <li key={i}><span>{a.name}</span><b className="num">{whole(a.kcal)} kcal</b></li>)}
+          </ul>
+        </Section>
+      )}
       {history.some((d) => d.calories !== null) && (
         <Section title="Últimas 2 semanas">
           <Bars label="Calorías de las últimas 2 semanas" values={history.map((d) => d.calories ?? 0)} labels={history.map((d) => weekdayShort(d.date))} tips={history.map((d) => shortDate(d.date))} color="#ff9f0a" format={(v) => `${whole(v)} kcal`} />
@@ -245,7 +254,7 @@ export const TRAINING_DETAILS: Record<string, Detail> = {
     },
   },
   steps: { title: () => 'Pasos de hoy', render: (d) => <StepsDetail steps={d.widgets.steps ?? null} history={historyOf(d)} /> },
-  calories: { title: () => 'Calorías de hoy', render: (d) => <CaloriesDetail calories={d.calories} history={historyOf(d)} /> },
+  calories: { title: () => 'Calorías de hoy', render: (d) => <CaloriesDetail calories={d.calories} activities={d.caloriesByActivity ?? []} history={historyOf(d)} /> },
   weight: { title: () => 'Tu peso', render: (d) => <WeightDetail weight={d.weight ?? []} /> },
 };
 
