@@ -6,6 +6,7 @@ import {
   loadSeries,
   mondayOf,
   weekdayOf,
+  type EasyPace,
   type HourForecast,
   type DayTrend,
   type TodayView,
@@ -15,7 +16,7 @@ import { moveOptions } from '../db/plan-moves';
 import { readProfile, readSetting, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, daysBetween, gymBetween, lastSyncAt, planBetween, threadIdFor } from '../db/queries';
 import type { ActivityRow, DayRow, PlanRow } from '../db/rows';
-import { currentVdot, goalView, raceDates, sessionView } from './shared';
+import { currentVdot, easyPaceOf, goalView, raceDates, sessionView } from './shared';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
@@ -125,14 +126,14 @@ async function finishedOf(db: D1Database, run: ActivityRow | undefined): Promise
 }
 
 /** Today's run, kept for the rest of the day once done so it can be analyzed; tomorrow's when today has none. */
-async function upcomingRun(db: D1Database, plan: PlanRow[], runs: ActivityRow[], today: string, profile: Profile, alerts: Record<string, WeatherAlert[]>): Promise<TodayView['upcoming']> {
+async function upcomingRun(db: D1Database, plan: PlanRow[], runs: ActivityRow[], today: string, profile: Profile, alerts: Record<string, WeatherAlert[]>, easyPace?: EasyPace): Promise<TodayView['upcoming']> {
   const todays = plan.find((p) => p.date === today && (p.status === 'planned' || (p.status === 'done' && p.activity_id)));
   const row = todays ?? plan.find((p) => p.date === addDays(today, 1) && p.status === 'planned');
   if (!row) return null;
   const finished = row.status === 'done' ? await finishedOf(db, runs.find((r) => r.id === row.activity_id)) : undefined;
   return {
     day: todays ? 'today' : 'tomorrow',
-    session: sessionView(row, profile),
+    session: sessionView(row, profile, easyPace),
     alerts: alerts[row.date] ?? [],
     moveOptions: row.status === 'done' ? [] : await moveOptions(db, row, today, alerts),
     ...(finished && { finished }),
@@ -178,14 +179,15 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
   const gymName = profile.gymSplit[WEEKDAY_KEYS[weekdayOf(today)]!];
   const burned = day?.calories_total ?? null;
   const isSunday = weekdayOf(today) === 0;
-  const upcoming = await upcomingRun(db, plan, runs, today, profile, alertsByDay(forecast ?? []));
+  const easyPace = easyPaceOf(vdot);
+  const upcoming = await upcomingRun(db, plan, runs, today, profile, alertsByDay(forecast ?? []), easyPace);
 
   return {
     date: today,
     isSunday,
     sync: { lastAt: syncAt, hasToday: day !== undefined },
     widgets: widgets(day, days.filter((d) => d.date > addDays(today, -7)), vdot, loadRatio),
-    run: runRow ? sessionView(runRow, profile) : null,
+    run: runRow ? sessionView(runRow, profile, easyPace) : null,
     upcoming,
     gym: gymName ? { name: gymName, done: gym.length > 0 } : null,
     bestHour: runRow ? bestHourFrom(forecast ?? [], today, now) : null,

@@ -49,6 +49,19 @@ describe('stepsFor', () => {
     expect(stepsFor(session, 'treadmill', RULES)[1]).toMatchObject({ note: '12,2–12,6 km/h, sin llegar al techo' });
   });
 
+  // Easy pace 5:57–6:31/km: 10,1–9,2 km/h.
+  const EASY_PACE = { fast: 357, slow: 391 };
+
+  it('treadmill: an easy step by HR gets the easy speed to start from', () => {
+    expect(stepsFor(easy!, 'treadmill', RULES, EASY_PACE)[1]).toMatchObject({ hr: EASY, note: '9,2–10,1 km/h, ajustá por FC' });
+  });
+
+  it('treadmill: a step harder than easy, or no easy pace, gets no speed', () => {
+    const tempo = { date: '2030-03-06', kind: 'long' as const, title: 'Larga', main: [{ kind: 'run' as const, minutes: 15, hr: [150, 160] as const }] };
+    expect(stepsFor(tempo, 'treadmill', RULES, EASY_PACE)[1]!).not.toHaveProperty('note');
+    expect(stepsFor(easy!, 'treadmill', RULES)[1]!).not.toHaveProperty('note');
+  });
+
   it('easy runs get no extra warm-up on the street', () => {
     expect(stepsFor(easy!, 'street', RULES)).toEqual(easy!.main);
   });
