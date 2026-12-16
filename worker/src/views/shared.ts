@@ -8,9 +8,17 @@ import {
   type GoalView,
   type PlannedSession,
   type SessionView,
+  type Surface,
 } from '@panel/core';
 import type { Profile } from '../db/profile';
 import type { ActivityRow, GoalRow, PlanRow } from '../db/rows';
+import { watchSent } from '../sync/watch';
+
+function watchOf(row: PlanRow): SessionView['watch'] {
+  if (!row.watch_sent) return null;
+  const { surface } = JSON.parse(row.watch_sent) as { surface: Surface };
+  return { surface, current: row.watch_sent === watchSent(row, surface) };
+}
 
 export function sessionView(row: PlanRow, profile: Profile): SessionView {
   const session: PlannedSession = { date: row.date, kind: row.kind, title: row.title, main: JSON.parse(row.detail) };
@@ -23,6 +31,7 @@ export function sessionView(row: PlanRow, profile: Profile): SessionView {
     activityId: row.activity_id,
     street: stepsFor(session, 'street', profile.warmup),
     treadmill: stepsFor(session, 'treadmill', profile.warmup),
+    watch: watchOf(row),
   };
 }
 

@@ -16,3 +16,19 @@ export async function sendToWatch(call: ToolCaller, row: PlanRow, profile: Profi
   await call('schedule_workout', { workoutId, date: row.date });
   return workoutId;
 }
+
+/** The version that went to the watch, to compare with the session as it is now. */
+export function watchSent(row: Pick<PlanRow, 'date' | 'detail'>, surface: Surface): string {
+  return JSON.stringify({ surface, date: row.date, detail: row.detail });
+}
+
+/** Sends the session and drops the one sent before, so the watch never has two. */
+export async function replaceOnWatch(db: D1Database, call: ToolCaller, row: PlanRow, profile: Profile, surface: Surface): Promise<number> {
+  if (row.watch_workout_id) {
+    // Already deleted by hand in Garmin Connect: nothing left to replace.
+    await call('delete_workout', { workoutId: row.watch_workout_id }).catch(() => undefined);
+  }
+  const workoutId = await sendToWatch(call, row, profile, surface);
+  await db.prepare('UPDATE plan_sessions SET watch_workout_id = ?, watch_sent = ? WHERE id = ?').bind(workoutId, watchSent(row, surface), row.id).run();
+  return workoutId;
+}

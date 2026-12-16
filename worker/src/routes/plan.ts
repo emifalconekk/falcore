@@ -5,7 +5,7 @@ import { readProfile } from '../db/profile';
 import { moveCheckFor, moveSession } from '../db/plan-moves';
 import type { PlanRow } from '../db/rows';
 import { mcpCaller } from '../sync/mcp-client';
-import { sendToWatch } from '../sync/watch';
+import { replaceOnWatch } from '../sync/watch';
 
 export const plan = new Hono<AppEnv>()
   .post('/sessions/:id/watch', async (c) => {
@@ -15,7 +15,7 @@ export const plan = new Hono<AppEnv>()
     const row = await c.env.DB.prepare('SELECT * FROM plan_sessions WHERE id = ?').bind(c.req.param('id')).first<PlanRow>();
     if (!row) return c.json({ error: 'not_found' }, 404);
     try {
-      const workoutId = await sendToWatch(mcpCaller(c.env.GARMIN_URL, c.env.GARMIN_KEY), row, await readProfile(c.env.DB), surface);
+      const workoutId = await replaceOnWatch(c.env.DB, mcpCaller(c.env.GARMIN_URL, c.env.GARMIN_KEY), row, await readProfile(c.env.DB), surface);
       return c.json({ workoutId });
     } catch {
       return c.json({ error: 'garmin_failed' }, 502);

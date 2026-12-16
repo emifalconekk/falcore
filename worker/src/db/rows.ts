@@ -65,6 +65,9 @@ export type PlanRow = {
   status: 'planned' | 'done' | 'missed';
   activity_id: string | null;
   moved_from: string | null;
+  watch_workout_id?: number | null;
+  /** JSON of the surface, date and detail sent, to tell whether the watch still has this version. */
+  watch_sent?: string | null;
 };
 
 export type GoalRow = {
