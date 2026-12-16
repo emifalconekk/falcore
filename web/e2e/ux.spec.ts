@@ -47,14 +47,14 @@ test.describe('the sheets bring what the card does not show', () => {
 
   test('HRV: two weeks, nights in range and the change against last week', async ({ page }) => {
     const sheet = await open(page, 'HRV', 'HRV de hoy');
-    await expect(sheet.getByRole('img', { name: /HRV de las últimas 2 semanas/ })).toBeVisible();
+    await expect(sheet.getByRole('img', { name: /HRV del último mes/ })).toBeVisible();
     await expect(sheet.getByText('14 de 14')).toBeVisible();
     await expect(sheet.getByText('+7 ms')).toBeVisible();
   });
 
   test('resting HR: two weeks and the lowest day', async ({ page }) => {
     const sheet = await open(page, 'FC en reposo', 'FC en reposo de hoy');
-    await expect(sheet.getByRole('img', { name: /FC en reposo de las últimas 2 semanas/ })).toBeVisible();
+    await expect(sheet.getByRole('img', { name: /FC en reposo del último mes/ })).toBeVisible();
     await expect(sheet.getByText('48 lpm', { exact: true })).toBeVisible();
   });
 
@@ -409,7 +409,7 @@ test.describe('the optional cards and their sheets', () => {
   test('Peso: trend and the change in 30 days', async ({ page }) => {
     const sheet = await open(page, ['weight'], 'Peso', 'Tu peso');
     await expect(sheet.getByText('−1,7 kg')).toBeVisible();
-    await expect(sheet.getByRole('img', { name: /Peso de los últimos meses/ })).toBeVisible();
+    await expect(sheet.getByRole('img', { name: /Peso del último mes/ })).toBeVisible();
   });
 
   test('Calorías opens its own sheet with two weeks against the goal', async ({ page }) => {
@@ -454,7 +454,7 @@ test.describe('the sheets go deeper when you pull them up', () => {
       gym: { streak: 0, perWeek: [], recent: [] }, goals: [],
     };
     const sheet = await open(page, 'VDOT', 'Tu VDOT hoy', { 'GET /progress': () => progress });
-    await expect(sheet.getByRole('img', { name: /VDOT de los últimos meses/ })).toBeVisible();
+    await expect(sheet.getByRole('img', { name: /VDOT del último mes/ })).toBeVisible();
     await expect(sheet.getByText('6:10–6:40')).toBeVisible();
   });
 });
