@@ -47,7 +47,7 @@ export async function nameThread(db: D1Database, client: CoachClient, threadId: 
     max_tokens: 30,
     messages: [{ role: 'user', content: `Escribí un título de 3 a 6 palabras, en español, que diga de qué trata esta charla. Solo el título.\n\n${talk}` }],
   });
-  await logCost(db, response.model ?? CHEAP_MODEL, 'title', response.usage);
+  await logCost(db, response.model ?? CHEAP_MODEL, 'title', response.usage, threadId);
   const title = textOf(response.content as Block[]).replace(/^["'«]+|["'».]+$/g, '').trim().slice(0, TITLE_MAX);
   if (title) await db.prepare('UPDATE threads SET title = ? WHERE id = ?').bind(title, threadId).run();
 }

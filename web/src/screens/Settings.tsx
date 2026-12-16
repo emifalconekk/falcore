@@ -7,6 +7,8 @@ import { SLEEP_GOALS } from '../lib/sleepGoals';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
 import { PushSetting } from './PushSetting';
+import { Sheet, useSheetParam } from '../ui/Sheet';
+import { AiSpendSheet } from './AiSpend';
 import { useToast } from '../ui/Toast';
 
 type SettingsData = { aiUsdThisMonth: number; aiConfigured: boolean };
@@ -101,6 +103,7 @@ export function Settings() {
   const { data } = useApi<SettingsData>('/settings');
   const { data: goals } = useApi<GoalView[]>('/goals');
   const { data: sleepGoals } = useApi<SleepGoal[]>('/sleep-goals');
+  const [detail, openDetail, closeDetail] = useSheetParam();
   return (
     <Screen title="Ajustes" back="/">
       <div className="card list">
@@ -118,12 +121,15 @@ export function Settings() {
       <Memory />
       <PushSetting />
       {data && (
-        <div className="card">
-          <div className="kicker"><Icon name="spark" small />IA</div>
+        <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Gasto de IA del mes" onClick={() => openDetail('ia')} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
+          <div className="kicker"><Icon name="spark" small />IA<Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} /></div>
           <div className="kv"><span>Gasto del mes</span><b className="num">US$ {num(data.aiUsdThisMonth, 2)}</b></div>
           <div className="mut3">{data.aiConfigured ? 'Pasa al modelo más barato desde US$ 4 en el mes.' : 'Falta la clave de la IA: las charlas quedan apagadas.'}</div>
-        </div>
+        </button>
       )}
+      <Sheet open={detail === 'ia'} title="Gasto de IA" onClose={closeDetail}>
+        {detail === 'ia' && <AiSpendSheet />}
+      </Sheet>
       <div className="mut3" style={{ textAlign: 'center', margin: '8px 0 24px' }}>Falcore · {shortDate(new Date().toISOString().slice(0, 10))}</div>
     </Screen>
   );

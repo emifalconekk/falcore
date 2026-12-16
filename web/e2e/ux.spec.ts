@@ -297,8 +297,10 @@ test.describe('every Today sheet leads to the coach', () => {
       await mockApi(page);
       await page.goto('/');
       await page.getByRole('button', { name: card, exact: true }).click();
+      // The new chat replaces this address as soon as it starts: listen before tapping.
+      const opened = page.waitForURL(new RegExp(`/chat/nueva\\?pedido=${topic}$`));
       await page.getByRole('dialog', { name: sheet }).getByRole('button', { name: 'Chatear sobre esto' }).click();
-      await expect(page).toHaveURL(new RegExp(`/chat/nueva\\?pedido=${topic}$`));
+      await opened;
     });
   }
 });

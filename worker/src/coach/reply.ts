@@ -58,7 +58,7 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const response = await client.create({ ...paramsFor(model, system, messages), cache_control: { type: 'ephemeral' } });
-    await logCost(db, response.model ?? model, purpose, response.usage);
+    await logCost(db, response.model ?? model, purpose, response.usage, threadId);
     const blocks = response.content as Anthropic.Beta.Messages.BetaContentBlockParam[];
     if (response.stop_reason === 'refusal') {
       await addMessage(db, threadId, 'assistant', { blocks: [{ type: 'text', text: REFUSED }] });

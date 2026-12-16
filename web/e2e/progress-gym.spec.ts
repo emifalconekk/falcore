@@ -23,8 +23,10 @@ test('a session sheet: each exercise with its sets, records, duration, volume an
   await expect(sheet).toContainText('2.760 kg');
   await expect(sheet).toContainText('65 × 8 · 65 × 8');
   await expect(sheet).toContainText('Récord en Sentadilla');
+  // The new chat replaces this address as soon as it starts: listen before tapping.
+  const opened = page.waitForURL(/\/chat\/nueva\?pedido=gymSession%3A2030-03-05$/);
   await sheet.getByRole('button', { name: 'Chatear sobre esto' }).click();
-  await expect(page).toHaveURL(/\/chat\/nueva\?pedido=gymSession%3A2030-03-05$/);
+  await opened;
 });
 
 test('a routine sheet: how often, volume over time and its exercises, which open their own sheet', async ({ page }) => {
@@ -47,8 +49,10 @@ test('an exercise sheet: estimated 1RM and working weight over time, records, pr
   await expect(sheet.getByRole('img', { name: /Peso de trabajo/ })).toBeVisible();
   await expect(sheet).toContainText('Progresión lineal');
   await expect(sheet).toContainText('5 mar');
+  // The new chat replaces this address as soon as it starts: listen before tapping.
+  const opened = page.waitForURL(/\/chat\/nueva\?pedido=gymExercise%3Asq$/);
   await sheet.getByRole('button', { name: 'Chatear sobre esto' }).click();
-  await expect(page).toHaveURL(/\/chat\/nueva\?pedido=gymExercise%3Asq$/);
+  await opened;
 });
 
 test('the muscle groups sheet: sets per group and week', async ({ page }) => {
