@@ -25,10 +25,14 @@ export type GarminSleep = {
     remSleepSeconds?: number;
     awakeSleepSeconds?: number;
     sleepStartTimestampLocal?: number;
+    sleepStartTimestampGMT?: number;
+    awakeCount?: number;
     sleepEndTimestampLocal?: number;
     sleepScores?: { overall?: { value?: number } };
   };
   restingHeartRate?: number;
+  /** activityLevel: 0 deep, 1 light, 2 REM, 3 awake. */
+  sleepLevels?: { startGMT: string; endGMT: string; activityLevel: number }[];
 };
 
 export type GarminHrv = {
@@ -55,6 +59,19 @@ const SPORTS: Record<string, ActivityRow['sport']> = {
 };
 
 /** Garmin "local" timestamps are epoch ms of the wall-clock time, so read them as UTC. */
+const STAGES = ['deep', 'light', 'rem', 'awake'] as const;
+
+/** Garmin's sleep segments in local HH:MM; the offset comes from the night's own local and GMT start. */
+function sleepLevels(sleep: GarminSleep | null): string | null {
+  const s = sleep?.dailySleepDTO;
+  if (!sleep?.sleepLevels?.length || s?.sleepStartTimestampLocal === undefined || s.sleepStartTimestampGMT === undefined) return null;
+  const offset = s.sleepStartTimestampLocal - s.sleepStartTimestampGMT;
+  const local = (gmt: string) => new Date(Date.parse(`${gmt.slice(0, 19)}Z`) + offset).toISOString().slice(11, 16);
+  return JSON.stringify(
+    sleep.sleepLevels.filter((l) => STAGES[l.activityLevel]).map((l) => ({ start: local(l.startGMT), end: local(l.endGMT), stage: STAGES[l.activityLevel] })),
+  );
+}
+
 function localIso(ms: number | undefined): string | null {
   return ms === undefined ? null : new Date(ms).toISOString().slice(0, 19);
 }
@@ -115,6 +132,8 @@ export function dayRow(date: string, sleep: GarminSleep | null, hrv: GarminHrv |
     calories_active: summary?.activeKilocalories ?? null,
     steps: summary?.totalSteps ?? null,
     training_status: null,
+    sleep_levels: sleepLevels(sleep),
+    awake_count: s?.awakeCount ?? null,
     synced_at: now,
   };
 }

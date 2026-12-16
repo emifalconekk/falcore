@@ -15,11 +15,3 @@ export function gymStreak(sessionsPerWeekNewestFirst: number[]): number {
   const broken = sessionsPerWeekNewestFirst.findIndex((n) => n < GYM_SESSIONS_FOR_WEEK);
   return broken === -1 ? sessionsPerWeekNewestFirst.length : broken;
 }
-
-const WAKE_LIMIT = '08:15';
-
-/** Consecutive days (newest first) waking up by 08:15. */
-export function wakeStreak(wakeTimesNewestFirst: string[]): number {
-  const broken = wakeTimesNewestFirst.findIndex((t) => t > WAKE_LIMIT);
-  return broken === -1 ? wakeTimesNewestFirst.length : broken;
-}

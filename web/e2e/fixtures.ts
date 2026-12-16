@@ -41,11 +41,23 @@ const calendar = Array.from({ length: 35 }, (_, i) => {
   return { date, run: date === TODAY ? session : null, gym: null, done: { runs: [], gym: false } };
 });
 
+const lastNight = {
+  date: TODAY, score: 74, hours: 6.5, stages: { deep: 1.2, light: 3.7, rem: 1.4, awake: 0.2 }, start: '00:40', end: '07:10', hrv: 60, restingHr: 52,
+  levels: [
+    { start: '00:40', end: '01:30', stage: 'light' }, { start: '01:30', end: '02:40', stage: 'deep' }, { start: '02:40', end: '02:50', stage: 'awake' },
+    { start: '02:50', end: '04:00', stage: 'rem' }, { start: '04:00', end: '07:10', stage: 'light' },
+  ],
+  awakeCount: 2, bodyBatteryCharged: 58,
+};
+const nightBefore = { ...lastNight, date: '2030-03-05', score: 81, hours: 7.2, start: '00:10', end: '07:25', levels: null, awakeCount: 1, bodyBatteryCharged: 66 };
+
 export const sleep = {
-  lastNight: { date: TODAY, score: 74, hours: 6.5, stages: { deep: 1.2, light: 3.7, rem: 1.4, awake: 0.2 }, start: '00:40', end: '07:10', hrv: 60, restingHr: 52 },
-  week: [], averages: { score: 76, hours: 6.8, hrv: 58, bedtime: '00:35', wake: '07:20' },
-  schedule: { wake: '08:00', bedtime: '00:30', phoneDown: '00:00', reachedGoal: false },
-  streaks: { wake: 3, score: 1 }, hrvByScore: { good: null, poor: null }, goals: [],
+  lastNight,
+  week: [nightBefore, lastNight], averages: { score: 76, hours: 6.8, hrv: 58, bedtime: '00:35', wake: '07:20' },
+  month: [nightBefore, lastNight],
+  ranges: { hrv: { low: 55, high: 70 }, restingHr: { low: 47, high: 51 } },
+  regularity: 18,
+  hrvByScore: { good: null, poor: null }, goals: [],
 };
 
 export const progress = {
