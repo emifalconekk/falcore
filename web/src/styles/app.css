@@ -226,3 +226,5 @@ html[data-season] .glow{display:none}
 .retry button{background:none;border:0;padding:0;color:var(--accent-ink);font:700 12px/1 inherit}
 .bub.me.unsent{opacity:.6}
 .rowbtn{width:100%;background:none;border:0;border-top:1px solid var(--line);font:inherit;text-align:left;cursor:pointer}.rowbtn:first-child{border-top:0}
+.card-open{display:block;width:100%;min-height:44px;padding:0;margin:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.card-open:focus-visible{outline:2px solid var(--blue,#0a84ff);outline-offset:4px;border-radius:8px}
