@@ -6,7 +6,8 @@ import { activityView, sessionView } from './shared';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
-export async function buildCalendar(db: D1Database, from: string, to: string, today: string): Promise<CalendarDay[]> {
+/** `moves: false` skips the move options, one query per run to do: the month grid does not show them, the day does. */
+export async function buildCalendar(db: D1Database, from: string, to: string, today: string, { moves = true } = {}): Promise<CalendarDay[]> {
   const [profile, forecast] = await Promise.all([readProfile(db), readSetting<HourForecast[]>(db, 'forecast')]);
   const alerts = alertsByDay(forecast ?? []);
   const [plan, acts, gym] = await Promise.all([planBetween(db, from, to), activitiesBetween(db, from, to), gymBetween(db, from, to)]);
@@ -19,7 +20,7 @@ export async function buildCalendar(db: D1Database, from: string, to: string, to
       gym: profile.gymSplit[WEEKDAY_KEYS[weekdayOf(d)]!] ?? null,
       done: { runs: acts.filter((a) => a.date === d && a.sport === 'run').map((a) => activityView(a, null)), gym: gym.some((g) => g.date === d) },
       alerts: alerts[d] ?? [],
-      moveOptions: run?.status === 'planned' && d >= today ? await moveOptions(db, run, today, alerts) : [],
+      moveOptions: moves && run?.status === 'planned' && d >= today ? await moveOptions(db, run, today, alerts) : [],
     });
   }
   return days;

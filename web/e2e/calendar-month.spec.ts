@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockApi, TODAY } from './fixtures';
+import { calendar, mockApi, TODAY } from './fixtures';
 
 async function openCalendar(page: Page, day?: string) {
   await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00Z`));
@@ -82,4 +82,62 @@ test('a gym day done opens the real session with every set', async ({ page }) =>
   const sheet = page.getByRole('dialog', { name: /^Pierna · 5 mar/ });
   await expect(sheet).toContainText('Sentadilla');
   await expect(sheet).toContainText('récord');
+});
+
+test.describe('today, the past and the months around', () => {
+  test('today has a filled accent circle and the days already gone look dimmer', async ({ page }) => {
+    await openCalendar(page);
+    const todayNumber = grid(page).locator('.calday.now b');
+    await expect(todayNumber).toHaveText('6');
+    const [bg, accent] = await Promise.all([
+      todayNumber.evaluate((el) => getComputedStyle(el).backgroundColor),
+      page.evaluate(() => { const s = document.createElement('i'); s.style.color = 'var(--accent)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; }),
+    ]);
+    expect(bg).toBe(accent);
+    const past = grid(page).getByRole('button', { name: /^lunes 4 /i });
+    const future = grid(page).getByRole('button', { name: /^lunes 11 /i });
+    const opacity = (l: typeof past) => l.locator('b').evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(await opacity(past)).toBeLessThan(await opacity(future));
+  });
+
+  test('the next month already has its sessions when you get there, without waiting for its request', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00Z`));
+    const asked: string[] = [];
+    let hang = false;
+    const april = [{ date: '2030-04-08', run: { id: 'a8', date: '2030-04-08', kind: 'long', title: 'Larga', status: 'planned', main: [] }, gym: null, done: { runs: [], gym: false }, alerts: [], moveOptions: [] }];
+    await mockApi(page, {
+      'GET /calendar': (route) => {
+        const from = new URL(route.request().url()).searchParams.get('from')!;
+        asked.push(from);
+        if (from === '2030-04-01') return hang ? new Promise(() => undefined) : april;
+        return calendar;
+      },
+    });
+    await page.goto('/calendario');
+    await expect.poll(() => asked).toContain('2030-04-01');
+    hang = true;
+    await page.getByRole('button', { name: 'Mes siguiente' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Abril');
+    await expect(grid(page).getByRole('button', { name: /8 abr.*corrida planificada/i })).toBeVisible();
+  });
+
+  test('a month whose data has not arrived shows a loading skeleton, never an empty month', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00Z`));
+    await mockApi(page, { 'GET /calendar': () => new Promise(() => undefined) });
+    await page.goto('/calendario');
+    await expect(page.getByRole('status', { name: 'Cargando el mes' })).toBeVisible();
+  });
+
+  test('a short legend names each kind of square', async ({ page }) => {
+    await openCalendar(page);
+    const legend = page.getByRole('list', { name: 'Referencias del calendario' });
+    for (const name of ['Calidad', 'Suave', 'Larga', 'Test', 'Gimnasio', 'Corrida extra', 'Hecha', 'Salteada']) await expect(legend).toContainText(name);
+  });
+
+  test('the summary counts until today and says how many are left', async ({ page }) => {
+    await openCalendar(page);
+    const summary = page.getByRole('group', { name: 'Resumen de marzo' });
+    await expect(summary).toContainText('1 de 3');
+    await expect(summary).toContainText('hasta hoy');
+  });
 });

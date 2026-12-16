@@ -46,7 +46,7 @@ const calendarRuns: Record<string, object> = {
 const calendarGym: Record<string, string> = { '2030-03-05': 'Pierna', '2030-03-12': 'Pierna' };
 const calendarAlerts: Record<string, string[]> = { [TODAY]: ['heat'], '2030-03-07': ['storm', 'wind'] };
 
-const calendar = Array.from({ length: 35 }, (_, i) => {
+export const calendar = Array.from({ length: 35 }, (_, i) => {
   const date = new Date(Date.UTC(2030, 2, 6 + i - 16)).toISOString().slice(0, 10);
   return {
     date, run: calendarRuns[date] ?? null, gym: calendarGym[date] ?? null,
@@ -178,7 +178,7 @@ export async function mockApi(page: Page, overrides: Record<string, Handler> = {
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     const key = `${route.request().method()} ${url.pathname.replace(/^\/api/, '')}`;
-    const handler = overrides[key] ?? defaults[key];
+    const handler = overrides[key] ?? defaults[key] ?? (key.startsWith('GET /calendar/day/') ? () => calendar.find((d) => d.date === key.slice(-10)) : undefined);
     if (!handler) return route.fulfill({ status: 404, json: { error: 'not_found' } });
     const body = route.request().postDataJSON() as unknown;
     const result = await handler(route, body);
