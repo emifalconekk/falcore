@@ -1,6 +1,7 @@
 import { withCoachNote, type GymEntry } from '@panel/core';
 import { readSetting, writeSetting } from '../db/profile';
 import { upsert } from '../db/upsert';
+import { catalogueName } from '../db/gym';
 
 type Set = { done?: boolean; w?: number; r?: number; phase?: string; warmup?: boolean };
 type Workout = { d?: string; start?: number; end?: number; routineId?: string; prs?: string[]; name?: string; title?: string; entries?: { id: string; sets?: Set[] }[] };
@@ -40,6 +41,16 @@ async function keepCustomExercises(db: D1Database, state: State): Promise<void> 
   await mergeSetting(db, 'gym_groups', Object.fromEntries(custom.filter((e) => e.bp).map((e) => [e.id!, e.bp!])));
 }
 
+/** Built-in exercises get their catalogue name once; a name already stored (maybe translated by hand) is kept. */
+async function keepCatalogueNames(db: D1Database, state: State): Promise<void> {
+  const known = (await readSetting<Record<string, string>>(db, 'gym_names')) ?? {};
+  const ids = [
+    ...(state.routines ?? []).flatMap((r) => (r.ex ?? []).map((e) => e.id)),
+    ...(state.workouts ?? []).flatMap((w) => (w.entries ?? []).map((e) => e.id)),
+  ].filter((id): id is string => Boolean(id) && !known[id!] && Boolean(catalogueName(id!)));
+  await mergeSetting(db, 'gym_names', Object.fromEntries(ids.map((id) => [id, catalogueName(id)!])));
+}
+
 async function keepRoutines(db: D1Database, state: State): Promise<void> {
   const routines: GymRoutine[] = (state.routines ?? [])
     .filter((r) => r.id)
@@ -70,6 +81,7 @@ export async function syncOpenGym(db: D1Database, baseUrl: string, token: string
     .filter((r) => Date.now() - Date.parse(r.date) < 400 * MS_PER_DAY);
   if (rows.length) await db.batch(rows.map((r) => upsert(db, 'gym_sessions', 'id', r)));
   await keepCustomExercises(db, state);
+  await keepCatalogueNames(db, state);
   await keepRoutines(db, state);
   return rows.length;
 }
