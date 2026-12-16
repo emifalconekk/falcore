@@ -31,7 +31,21 @@ a.cbtn,a.chip{text-decoration:none}
 .goal:first-child{border-top:0;padding-top:0}
 .err{color:#ff6961;font-size:13px;margin-top:8px}
 .composer textarea{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--tx);font-family:inherit;font-size:16px;padding:8px 12px;resize:none}
-.composer{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 92px)}
+.composer{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 92px);gap:10px;padding:6px 6px 6px 8px;margin-top:auto}
+.composer textarea{min-height:44px;padding:11px 12px;line-height:22px}
+.composer .btn.icon{flex:0 0 44px;width:44px;height:44px;min-height:44px;border-radius:50%}
+/* Chats read at iOS body size; tables and cards inside keep their own. */
+.chatlog .bub.me,.chatlog .bub>p,.chatlog .bub>.chat-list-items{font-size:17px;line-height:1.47}
+/* A chat fills the screen so the box always sits on the tab bar, even before the first message. */
+main:has(.pinned-screen){padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+.pinned-screen{display:flex;flex-direction:column;min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 132px)}
+.pinned-screen .chatlog{flex:0 0 auto}
+.pinned-bar{position:sticky;top:0;z-index:6;margin:calc(-1 * (env(safe-area-inset-top) + 40px)) -16px 14px;padding:calc(env(safe-area-inset-top) + 6px) 16px 8px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid var(--line)}
+.pinned-bar .back{margin-bottom:0}
+.pinned-bar .top{margin-bottom:0}
+.pinned-bar .top h1{font-size:22px;line-height:1.2}
+.suggest{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;margin:24px 0 8px}
+.suggest .chip{font-size:15px;color:var(--tx)}
 .input{flex:1;min-width:0;min-height:44px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--tx);font-family:inherit;font-size:16px;color-scheme:dark}
 .calrow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
 .calrow.head span{text-align:center;font-size:11px;font-weight:700;color:var(--tx3)}
