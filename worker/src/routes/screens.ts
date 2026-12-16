@@ -32,7 +32,13 @@ export const screens = new Hono<AppEnv>()
     if (!isDate(from) || !isDate(to) || to < from || addDays(from, MAX_CALENDAR_DAYS) < to) {
       return c.json({ error: 'invalid_range' }, 400);
     }
-    return c.json(await buildCalendar(c.env.DB, from, to, localDate(c.env.TIMEZONE)));
+    return c.json(await buildCalendar(c.env.DB, from, to, localDate(c.env.TIMEZONE), { moves: false }));
+  })
+  .get('/calendar/day/:date', async (c) => {
+    const date = c.req.param('date');
+    if (!isDate(date)) return c.json({ error: 'invalid_date' }, 400);
+    const [day] = await buildCalendar(c.env.DB, date, date, localDate(c.env.TIMEZONE));
+    return c.json(day);
   })
   .get('/gym', async (c) => c.json(await buildGym(c.env.DB, localDate(c.env.TIMEZONE))))
   .get('/activities', async (c) => {

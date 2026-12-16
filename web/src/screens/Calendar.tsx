@@ -1,15 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { CalendarDay, GymView } from '@panel/core';
 import { useRunChat } from '../lib/runChat';
-import { useApi } from '../lib/api';
+import { prefetch, useApi } from '../lib/api';
 import { km, longDate, monthName, shortDate, whole } from '../lib/format';
 import { Icon } from '../ui/Icon';
 import { Empty, Pending, Screen } from '../ui/Screen';
 import { SessionCard } from '../ui/SessionCard';
 import { Sheet, useSheetParam } from '../ui/Sheet';
 import { MoveSheet } from '../ui/MoveSheet';
-import { KIND_COLOR, MonthGrid, monthGrid, monthSummary, shiftMonth } from './CalendarMonth';
+import { KIND_COLOR, MonthGrid, MonthLegend, monthPath, MonthSkeleton, monthSummary, shiftMonth } from './CalendarMonth';
 import { gymSheet, useGymChat } from './GymProgress';
 import { Section } from '../ui/SheetParts';
 
@@ -58,8 +58,18 @@ export function Calendar() {
   const selected = /^\d{4}-\d{2}-\d{2}$/.test(params.get('dia') ?? '') ? params.get('dia')! : today();
   const setSelected = (date: string) => setParams(date === today() ? {} : { dia: date }, { replace: true });
   const [month, setMonth] = useState(() => `${selected.slice(0, 8)}01`);
-  const { first, last } = monthGrid(month);
-  const { data, error, reload } = useApi<CalendarDay[]>(`/calendar?from=${first}&to=${last}`);
+  const { data: loaded, dataPath, error, reload: reloadMonth } = useApi<CalendarDay[]>(monthPath(month));
+  // Until its own answer arrives, useApi may still hold the month before: that one is not this month.
+  const data = dataPath === monthPath(month) ? loaded : null;
+  const { data: dayDetail, reload: reloadDay } = useApi<CalendarDay>(`/calendar/day/${selected}`);
+  const moveOptions = dayDetail?.date === selected ? dayDetail.moveOptions : [];
+  const reload = () => { reloadMonth(); reloadDay(); };
+  // The months on each side are asked ahead, so swiping lands on a month that already has its sessions.
+  useEffect(() => {
+    if (!data) return;
+    prefetch(monthPath(shiftMonth(month, 1)));
+    prefetch(monthPath(shiftMonth(month, -1)));
+  }, [data, month]);
   const { data: gym } = useApi<GymView>('/gym');
   const byDate = useMemo(() => new Map((data ?? []).map((d) => [d.date, d])), [data]);
   const day = byDate.get(selected);
@@ -79,20 +89,23 @@ export function Calendar() {
 
   return (
     <Screen title={monthLabel} subtitle={month.slice(0, 4)} action={nav}>
-      <MonthGrid month={month} byDate={byDate} selected={selected} today={today()} onSelect={setSelected} onSwipe={(by) => setMonth(shiftMonth(month, by))} label={`${monthLabel} ${month.slice(0, 4)}`} />
+      {data ? (
+        <MonthGrid month={month} byDate={byDate} selected={selected} today={today()} onSelect={setSelected} onSwipe={(by) => setMonth(shiftMonth(month, by))} label={`${monthLabel} ${month.slice(0, 4)}`} />
+      ) : error ? <Pending error={error} onRetry={reload} /> : <MonthSkeleton />}
+      <MonthLegend />
 
       {data && (
         <div className="card" role="group" aria-label={`Resumen de ${monthLabel.toLowerCase()}`}>
           <div className="stat3">
             <div><div className="sv num">{km(Math.round(summary.km * 10) / 10)}</div><div className="sl">Corridos</div></div>
-            <div><div className="sv num">{summary.runsDone} de {summary.runsPlanned}</div><div className="sl">Sesiones</div></div>
+            <div><div className="sv num">{summary.runsDone} de {summary.runsDue}</div><div className="sl">Sesiones hasta hoy</div></div>
             <div><div className="sv num">{summary.gymDone} de {summary.gymPlanned}</div><div className="sl">Gimnasio</div></div>
           </div>
+          {summary.runsLeft > 0 && <div className="mut" style={{ marginTop: 8, textAlign: 'center' }}>{summary.runsLeft} {summary.runsLeft === 1 ? 'sesión' : 'sesiones'} en lo que queda del mes</div>}
         </div>
       )}
 
       <div className="grphead"><span>{longDate(selected)}</span></div>
-      {!data && <Pending error={error} onRetry={reload} />}
       {day?.run && (
         <DayCard label={`Running: ${day.run.title}`} icon="run" color={KIND_COLOR[day.run.kind]} title={day.run.title}
           tag={day.run.status === 'done' ? 'Hecha' : day.run.status === 'missed' ? 'Salteada' : KIND_LABEL[day.run.kind]} onOpen={() => openDetail(`running:${day.run!.id}`)} />
@@ -110,8 +123,8 @@ export function Calendar() {
       {data && (!day || (!day.run && !day.gym && day.done.runs.length === 0)) && <Empty>Día libre.</Empty>}
 
       <Sheet open={detail === `running:${day?.run?.id}`} title={day?.run?.title ?? ''} onClose={closeDetail}>
-        {day?.run && <SessionCard session={day.run} kicker="Running" alerts={day.alerts} onMove={day.moveOptions.length ? () => openDetail('mover') : undefined} />}
-        {day?.run?.status === 'planned' && day.moveOptions.length > 0 && (
+        {day?.run && <SessionCard session={day.run} kicker="Running" alerts={day.alerts} onMove={moveOptions.length ? () => openDetail('mover') : undefined} />}
+        {day?.run?.status === 'planned' && moveOptions.length > 0 && (
           <div className="btns"><button type="button" className="btn" onClick={() => openDetail('mover')}><Icon name="cal" />Mover a otro día</button></div>
         )}
       </Sheet>
@@ -125,7 +138,7 @@ export function Calendar() {
         )}
       </Sheet>
       {day?.run && (
-        <MoveSheet open={detail === 'mover'} sessionId={day.run.id} from={day.run.date} options={day.moveOptions}
+        <MoveSheet open={detail === 'mover'} sessionId={day.run.id} from={day.run.date} options={moveOptions}
           onClose={closeDetail} onMoved={(date) => { setSelected(date); reload(); }} />
       )}
     </Screen>

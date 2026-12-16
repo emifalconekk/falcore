@@ -1,5 +1,5 @@
-// The month grid: one square per session, colored by kind, that reads without a legend.
-import { useRef } from 'react';
+// The month grid: one square per session, colored by kind, with a short legend below.
+import { useRef, useState } from 'react';
 import { addDays, mondayOf, type CalendarDay, type SessionKind } from '@panel/core';
 import { longDate, num } from '../lib/format';
 import { AlertIcon, alertWords } from '../ui/Weather';
@@ -62,17 +62,34 @@ type Props = { month: string; byDate: Map<string, CalendarDay>; selected: string
 
 const SWIPE_PX = 50;
 
+/** The path of a month's grid: only what the squares need. */
+export const monthPath = (month: string) => {
+  const { first, last } = monthGrid(month);
+  return `/calendar?from=${first}&to=${last}`;
+};
+
+/** The month follows the finger and, past the threshold, the next one slides in from that side. */
 export function MonthGrid({ month, byDate, selected, today, onSelect, onSwipe, label }: Props) {
   const { weeks } = monthGrid(month);
   const startX = useRef<number | null>(null);
+  const [dx, setDx] = useState(0);
+  const [entering, setEntering] = useState<'next' | 'prev' | null>(null);
+  const finish = (x: number) => {
+    const moved = startX.current === null ? 0 : x - startX.current;
+    startX.current = null;
+    setDx(0);
+    if (Math.abs(moved) <= SWIPE_PX) return;
+    setEntering(moved < 0 ? 'next' : 'prev');
+    onSwipe(moved < 0 ? 1 : -1);
+  };
   return (
-    <div className="card cal" role="grid" aria-label={`Mes de ${label}`} style={{ touchAction: 'pan-y' }}
+    <div className="card cal" role="grid" aria-label={`Mes de ${label}`} style={{ touchAction: 'pan-y', overflow: 'hidden' }}
       onPointerDown={(e) => { startX.current = e.clientX; }}
-      onPointerUp={(e) => {
-        const dx = startX.current === null ? 0 : e.clientX - startX.current;
-        startX.current = null;
-        if (Math.abs(dx) > SWIPE_PX) onSwipe(dx < 0 ? 1 : -1);
-      }}>
+      onPointerMove={(e) => { if (startX.current !== null) setDx(e.clientX - startX.current); }}
+      onPointerUp={(e) => finish(e.clientX)}
+      onPointerCancel={() => { startX.current = null; setDx(0); }}>
+      <div key={month} className={entering ? `calmonth in-${entering}` : 'calmonth'} onAnimationEnd={() => setEntering(null)}
+        style={dx ? { transform: `translateX(${dx}px)`, transition: 'none' } : undefined}>
       <div className="calrow head">{['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <span key={i}>{d}</span>)}</div>
       {weeks.map((week) => (
         <div className="calrow" key={week[0]}>
@@ -80,7 +97,7 @@ export function MonthGrid({ month, byDate, selected, today, onSelect, onSwipe, l
             const d = byDate.get(date);
             const outside = date.slice(0, 7) !== month.slice(0, 7);
             const km = dayKm(d);
-            const cls = ['calday', date === selected ? 'sel' : '', date === today ? 'now' : '', outside ? 'out' : ''].filter(Boolean).join(' ');
+            const cls = ['calday', date === selected ? 'sel' : '', date === today ? 'now' : '', date < today ? 'past' : '', outside ? 'out' : ''].filter(Boolean).join(' ');
             return (
               <button type="button" key={date} className={cls} onClick={() => onSelect(date)} aria-label={`${longDate(date)}${statusWords(d, today)}${alertWords(d?.alerts ?? [])}`} aria-pressed={date === selected}>
                 {d?.alerts.length ? <span className="calwx">{d.alerts.map((a) => <AlertIcon key={a} alert={a} />)}</span> : null}
@@ -92,18 +109,50 @@ export function MonthGrid({ month, byDate, selected, today, onSelect, onSwipe, l
           })}
         </div>
       ))}
+      </div>
     </div>
   );
 }
 
-/** Km run, planned runs done and gym days done, in the month. */
+/** While a month has no data yet: its shape, never an empty month. */
+export function MonthSkeleton() {
+  return <div className="card cal skel" role="status" aria-label="Cargando el mes" style={{ height: 330 }} />;
+}
+
+const LEGEND: { color: string; mark: string; label: string; solid?: boolean; missed?: boolean }[] = [
+  { color: KIND_COLOR.quality, mark: 'C', label: 'Calidad' },
+  { color: KIND_COLOR.easy, mark: 'S', label: 'Suave' },
+  { color: KIND_COLOR.long, mark: 'L', label: 'Larga' },
+  { color: KIND_COLOR.test, mark: 'T', label: 'Test' },
+  { color: KIND_COLOR.gym, mark: 'G', label: 'Gimnasio' },
+  { color: KIND_COLOR.extra, mark: '✓', label: 'Corrida extra', solid: true },
+  { color: '#8e8e93', mark: '✓', label: 'Hecha', solid: true },
+  { color: '#ff453a', mark: '✕', label: 'Salteada', missed: true },
+];
+
+export function MonthLegend() {
+  return (
+    <ul className="calleg" aria-label="Referencias del calendario">
+      {LEGEND.map((l) => (
+        <li key={l.label}>
+          <SquareMark s={{ color: l.color, letter: l.mark, state: l.solid ? 'done' : l.missed ? 'missed' : 'todo' }} />
+          {l.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Km run, planned runs done out of those due until today (and how many are left), and gym days done, in the month. */
 export function monthSummary(days: CalendarDay[], today: string) {
   const planned = days.filter((d) => d.run);
+  const due = planned.filter((d) => d.date <= today);
   const gymDays = days.filter((d) => d.gym || d.done.gym);
   return {
     km: days.reduce((sum, d) => sum + dayKm(d), 0),
-    runsDone: planned.filter((d) => runState(d, today) === 'done').length,
-    runsPlanned: planned.length,
+    runsDone: due.filter((d) => runState(d, today) === 'done').length,
+    runsDue: due.length,
+    runsLeft: planned.length - due.length,
     gymDone: gymDays.filter((d) => d.done.gym).length,
     gymPlanned: gymDays.length,
   };
