@@ -49,6 +49,7 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
   const head = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const shade = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startY: number; startAt: number; startHeight: number } | null>(null);
   const heights = useDetentHeights(head, body);
   const [detent, setDetent] = useState<Detent>('medium');
@@ -63,6 +64,7 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
 
   useFocusTrap(panel, closeButton, requestClose);
   useBodyScrollLock();
+  useStillBackground(shade, body);
 
   const rest = heights ? heights[detent] : null;
 
@@ -106,7 +108,7 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
   })();
 
   return (
-    <div className={leaving ? 'shade on leaving' : 'shade on'} onClick={requestClose}>
+    <div ref={shade} className={leaving ? 'shade on leaving' : 'shade on'} onClick={requestClose}>
       <div ref={panel} className={leaving ? 'sheet leaving' : 'sheet'} role="dialog" aria-modal="true" aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()} style={leaving && rest !== null ? { height: rest } : style}>
         <div ref={head} className="sheet-head" data-testid="sheet-grab" onPointerDown={onGrabDown} onPointerMove={(e) => moveDrag(e.clientY)} onPointerUp={(e) => endDrag(e.clientY)} onPointerCancel={(e) => endDrag(e.clientY)}>
@@ -169,6 +171,36 @@ function useContentPullDown(body: RefObject<HTMLDivElement | null>, handlers: Dr
       el.removeEventListener('touchcancel', onEnd);
     };
   }, [body]);
+}
+
+/**
+ * iOS ignores `overflow: hidden` on the body, so a finger over the shade, the header or content
+ * with nowhere left to scroll would move the screen behind. Only the content may scroll, and only while it can.
+ */
+function useStillBackground(shade: RefObject<HTMLDivElement | null>, body: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = shade.current;
+    if (!el) return;
+    let lastY = 0;
+    const onStart = (e: TouchEvent) => {
+      lastY = e.touches[0]!.clientY;
+    };
+    const onMove = (e: TouchEvent) => {
+      const y = e.touches[0]!.clientY;
+      const down = y > lastY;
+      lastY = y;
+      const content = body.current;
+      const inContent = !!content && content.contains(e.target as Node);
+      const canScroll = inContent && (down ? content.scrollTop > 0 : content.scrollTop + content.clientHeight < content.scrollHeight - 1);
+      if (!canScroll && e.cancelable) e.preventDefault();
+    };
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+    };
+  }, [shade, body]);
 }
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select, [tabindex]:not([tabindex="-1"])';

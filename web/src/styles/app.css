@@ -9,7 +9,7 @@ main{padding-top:calc(env(safe-area-inset-top) + 40px)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .shade{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:none}
 .shade.on{display:block}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-width:430px;margin:0 auto;padding:10px 16px calc(env(safe-area-inset-bottom) + 20px);border-radius:24px 24px 0 0;background:rgba(28,28,32,.97);border-top:1px solid var(--line2)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:430px;margin:0 auto;padding:10px 16px calc(env(safe-area-inset-bottom) + 20px);border-radius:24px 24px 0 0;background:#1c1c20;border-top:1px solid var(--line2)}
 .sheet .grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 14px}
 
 .opt{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line);min-height:56px;cursor:pointer}
