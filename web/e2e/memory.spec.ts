@@ -19,7 +19,7 @@ test('what the coach knows shows by section, and a line can be edited', async ({
       return items[1];
     },
   });
-  await page.goto('/ajustes');
+  await page.goto('/ajustes/memoria');
   await expect(page.getByRole('heading', { name: 'Objetivo' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Comunicación' })).toBeVisible();
 

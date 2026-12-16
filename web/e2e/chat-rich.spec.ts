@@ -85,7 +85,7 @@ test('a memory note shows small, without interrupting', async ({ page }) => {
   await open(page, [{ kind: 'text', text: 'Anotado.' }, { kind: 'note', text: 'Guardado en tu memoria: molestia en el gemelo derecho' }]);
   const note = page.getByRole('note');
   await expect(note).toContainText('Guardado en tu memoria: molestia en el gemelo derecho');
-  await expect(note.getByRole('link', { name: 'Ver o editar' })).toHaveAttribute('href', '/ajustes');
+  await expect(note.getByRole('link', { name: 'Ver o editar' })).toHaveAttribute('href', '/ajustes/memoria');
 });
 
 test.describe('system notices', () => {

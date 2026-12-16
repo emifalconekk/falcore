@@ -10,6 +10,7 @@ import { Chats } from './screens/Chats';
 import { Goals } from './screens/Goals';
 import { SleepGoals } from './screens/SleepGoals';
 import { Progress } from './screens/Progress';
+import { MemoryScreen } from './screens/Memory';
 import { Settings } from './screens/Settings';
 import { Sleep } from './screens/Sleep';
 import { NewThread, Thread } from './screens/Thread';
@@ -64,6 +65,7 @@ function SignedInApp() {
           <Route path="/sueno" element={<Sleep />} />
           <Route path="/ajustes" element={<Settings />} />
           <Route path="/ajustes/metas" element={<Goals />} />
+          <Route path="/ajustes/memoria" element={<MemoryScreen />} />
           <Route path="/ajustes/metas-sueno" element={<SleepGoals />} />
           <Route path="/actividades" element={<Activities />} />
           <Route path="*" element={<Today />} />
