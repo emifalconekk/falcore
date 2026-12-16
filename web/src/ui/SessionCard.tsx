@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import type { SessionView, Surface } from '@panel/core';
+import type { SessionView, Surface, TodayView } from '@panel/core';
 import { api, ApiError } from '../lib/api';
 import { stepLines, totalMinutes } from '../lib/steps';
 import { Icon } from './Icon';
@@ -9,7 +9,7 @@ import { useToast } from './Toast';
 
 const KIND_LABEL = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
 
-export function SessionCard({ session, kicker, bestHour }: { session: SessionView; kicker: string; bestHour?: { time: string; tempC: number } | null }) {
+export function SessionCard({ session, kicker, bestHour }: { session: SessionView; kicker: string; bestHour?: TodayView['bestHour'] }) {
   const [surface, setSurface] = useState<Surface>('street');
   const [sending, setSending] = useState(false);
   const toast = useToast();
@@ -52,7 +52,7 @@ export function SessionCard({ session, kicker, bestHour }: { session: SessionVie
           <div className="divider" />
           <div className="row" style={{ justifyContent: 'space-between' }}>
             <div className="kicker" style={{ margin: 0 }}><Icon name="sun" small />Mejor horario</div>
-            <span className="mut"><b style={{ color: 'var(--tx)' }}>{bestHour.time}</b> · {Math.round(bestHour.tempC)} °C</span>
+            <span className="mut"><b style={{ color: 'var(--tx)' }}>{bestHour.time}</b> · {Math.round(bestHour.tempC)} °C{bestHour.dewC !== undefined && ` · rocío ${Math.round(bestHour.dewC)} °C`}</span>
           </div>
         </>
       )}

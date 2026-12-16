@@ -1,6 +1,8 @@
 // What the coach can look up or keep. Numbers come from code; the coach only explains them.
 import type Anthropic from '@anthropic-ai/sdk';
+import { forecastByDay, type HourForecast } from '@panel/core';
 import { isDate } from '../dates';
+import { readSetting } from '../db/profile';
 import { activitiesBetween, daysBetween, gymBetween, planBetween } from '../db/queries';
 
 type Tool = Anthropic.Beta.Messages.BetaTool;
@@ -16,6 +18,16 @@ export const TOOLS: Tool[] = [
   { name: 'get_days', description: 'Sleep, HRV, resting HR, Body Battery, calories and steps per day (max 62 days).', input_schema: RANGE },
   { name: 'get_activities', description: 'Runs, walks and strength sessions with distance, time, HR, load and effective VDOT (max 62 days).', input_schema: RANGE },
   { name: 'get_plan', description: 'Planned runs with their status (planned, done, missed) and gym days (max 62 days).', input_schema: RANGE },
+  {
+    name: 'get_forecast',
+    description:
+      'Hourly forecast for Montevideo already stored by the daily sync (today and the next 2 days): temperature, dew point, feels-like, rain probability, wind, storm, and the best hour to run per day. Only when the athlete asks about the weather.',
+    input_schema: {
+      type: 'object',
+      properties: { date: { type: 'string', description: 'YYYY-MM-DD; omit for every stored day' } },
+      additionalProperties: false,
+    },
+  },
   {
     name: 'remember',
     description: 'Keep a short durable fact about the athlete (an injury, a preference, a schedule constraint). Not for one-off details.',
@@ -43,6 +55,10 @@ export async function runTool(db: D1Database, name: string, input: Record<string
     const now = new Date().toISOString();
     await db.prepare("INSERT INTO memory (category, text, source, created_at, updated_at) VALUES (?, ?, 'ai', ?, ?)").bind(category, text.trim(), now, now).run();
     return ok({ saved: true });
+  }
+  if (name === 'get_forecast') {
+    const days = forecastByDay((await readSetting<HourForecast[]>(db, 'forecast')) ?? []).filter((d) => input.date === undefined || d.date === input.date);
+    return days.length ? ok(days) : { content: 'no forecast stored for that day; it covers today and the next 2 days', isError: false };
   }
   if (!validRange(input)) return { content: `from/to must be dates, from <= to, at most ${MAX_DAYS} days apart`, isError: true };
   if (name === 'get_days') return ok(await daysBetween(db, input.from, input.to));

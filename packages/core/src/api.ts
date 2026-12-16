@@ -70,7 +70,8 @@ export type TodayView = {
   };
   run: SessionView | null;
   gym: { name: string; done: boolean } | null;
-  bestHour: { time: string; tempC: number } | null;
+  /** dewC is missing while the stored forecast predates it. */
+  bestHour: { time: string; tempC: number; dewC?: number } | null;
   calories: { burned: number | null };
   goals: GoalView[];
   weeklySummary: { weekStart: string; threadId: string | null } | null;
