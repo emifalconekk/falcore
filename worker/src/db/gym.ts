@@ -1,11 +1,14 @@
 import { addDays, exerciseHistory, type ExerciseSession, type GymEntry } from '@panel/core';
 import { readSetting } from './profile';
 import { gymBetween } from './queries';
+// Names of openGym's built-in exercises (its EXDB, id → name): its API only returns the custom ones.
+import CATALOGUE from '../sync/opengym-catalog.json';
 
 export type GymNames = Record<string, string>;
 
 export const gymNames = async (db: D1Database): Promise<GymNames> => (await readSetting<GymNames>(db, 'gym_names')) ?? {};
-export const exerciseName = (names: GymNames, id: string) => names[id] ?? `Ejercicio ${id}`;
+export const catalogueName = (id: string): string | undefined => (CATALOGUE as GymNames)[id];
+export const exerciseName = (names: GymNames, id: string) => names[id] ?? catalogueName(id) ?? `Ejercicio ${id}`;
 
 const HISTORY_DAYS = 180;
 const HISTORY_MAX = 6;
