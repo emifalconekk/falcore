@@ -2,6 +2,7 @@
 import { useRef } from 'react';
 import { addDays, mondayOf, type CalendarDay, type SessionKind } from '@panel/core';
 import { longDate, num } from '../lib/format';
+import { AlertIcon, alertWords } from '../ui/Weather';
 
 export const KIND_COLOR: Record<SessionKind | 'gym' | 'extra', string> = {
   easy: '#30d158', quality: '#ff9f0a', test: '#ff9f0a', long: '#0a84ff', gym: '#bf5af2', extra: '#64d2ff',
@@ -81,7 +82,8 @@ export function MonthGrid({ month, byDate, selected, today, onSelect, onSwipe, l
             const km = dayKm(d);
             const cls = ['calday', date === selected ? 'sel' : '', date === today ? 'now' : '', outside ? 'out' : ''].filter(Boolean).join(' ');
             return (
-              <button type="button" key={date} className={cls} onClick={() => onSelect(date)} aria-label={`${longDate(date)}${statusWords(d, today)}`} aria-pressed={date === selected}>
+              <button type="button" key={date} className={cls} onClick={() => onSelect(date)} aria-label={`${longDate(date)}${statusWords(d, today)}${alertWords(d?.alerts ?? [])}`} aria-pressed={date === selected}>
+                {d?.alerts.length ? <span className="calwx">{d.alerts.map((a) => <AlertIcon key={a} alert={a} />)}</span> : null}
                 <b>{Number(date.slice(8))}</b>
                 <span className="calsqs" aria-hidden="true">{d && squares(d, today).map((s, i) => <SquareMark key={i} s={s} />)}</span>
                 {km > 0 && <small className="num" aria-hidden="true">{num(km, km % 1 ? 1 : 0)}</small>}

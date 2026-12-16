@@ -7,10 +7,11 @@ import { CARDS, useTodayCards } from '../lib/todayCards';
 import { Icon } from '../ui/Icon';
 import { ReorderGrid } from '../ui/ReorderGrid';
 import { Pending, Screen } from '../ui/Screen';
+import { MoveSheet } from '../ui/MoveSheet';
 import { Sheet, useSheetParam } from '../ui/Sheet';
 import { useToast } from '../ui/Toast';
 import { AddCards } from './AddCards';
-import { TodayCardView } from './TodayCards';
+import { MOVE_SHEET, TodayCardView } from './TodayCards';
 import { TODAY_DETAILS } from './TodayDetails';
 
 function SyncChip({ lastAt, onSynced }: { lastAt: string | null; onSynced: () => void }) {
@@ -103,6 +104,10 @@ export function Today() {
           <button type="button" className="btn" onClick={() => navigate(`/chat/nueva?pedido=${detail}`)}><Icon name="chat" small />Chatear sobre esto</button>
         </div>
       </Sheet>
+      {data.upcoming && (
+        <MoveSheet open={detail === MOVE_SHEET} sessionId={data.upcoming.session.id} from={data.upcoming.session.date} options={data.upcoming.moveOptions}
+          onClose={closeDetail} onMoved={() => { closeDetail(); reload(); }} />
+      )}
       <Sheet open={detail === 'agregar'} title="Agregar a Hoy" onClose={closeDetail}>
         <AddCards shown={cards} onAdd={add} />
       </Sheet>

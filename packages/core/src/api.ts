@@ -1,5 +1,6 @@
 // Response shapes shared by the Worker and the web app.
 import type { Comparison } from './compare';
+import type { WeatherAlert } from './weather-alerts';
 import type { RunStep, SessionKind, Surface } from './plan';
 import type { Period, SeriesMetric, SeriesPoint } from './series';
 import type { SleepGoal, SleepGoalProgress } from './sleep-goals';
@@ -70,6 +71,8 @@ export type TodayView = {
     steps: number | null;
   };
   run: SessionView | null;
+  /** The run to show: today's, or tomorrow's once today's is done or if there is none today. */
+  upcoming: { day: 'today' | 'tomorrow'; session: SessionView; alerts: WeatherAlert[]; moveOptions: string[] } | null;
   gym: { name: string; done: boolean } | null;
   /** dewC is missing while the stored forecast predates it. */
   bestHour: { time: string; tempC: number; dewC?: number } | null;
@@ -169,6 +172,10 @@ export type CalendarDay = {
   run: SessionView | null;
   gym: string | null;
   done: { runs: ActivityView[]; gym: boolean };
+  /** Weather alerts from the forecast; empty past it. */
+  alerts: WeatherAlert[];
+  /** Days a run to do can move to; empty when there is none, or nothing to move. */
+  moveOptions: string[];
 };
 
 export type MemoryItem = { id: number; category: string; text: string; source: 'ai' | 'emilio'; updatedAt: string };

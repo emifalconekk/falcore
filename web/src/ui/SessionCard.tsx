@@ -1,16 +1,37 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import type { SessionView, Surface, TodayView } from '@panel/core';
+import type { SessionView, Surface, TodayView, WeatherAlert } from '@panel/core';
 import { api, ApiError } from '../lib/api';
 import { useRunChat } from '../lib/runChat';
 import { stepLines, totalMinutes } from '../lib/steps';
 import { Icon } from './Icon';
 import { Segmented } from './Segmented';
 import { useToast } from './Toast';
+import { ALERT_NAME, AlertIcon, alertWhy } from './Weather';
 
 const KIND_LABEL = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
 
-export function SessionCard({ session, kicker, bestHour }: { session: SessionView; kicker: string; bestHour?: TodayView['bestHour'] }) {
+function AlertStrip({ alerts, onTreadmill, onMove, onChat }: { alerts: WeatherAlert[]; onTreadmill: () => void; onMove?: () => void; onChat: () => void }) {
+  return (
+    <div className="wxstrip" role="group" aria-label="Aviso de clima">
+      <div className="row" style={{ gap: 6, fontWeight: 700 }}>
+        {alerts.map((a) => <AlertIcon key={a} alert={a} />)}
+        {alerts.map((a) => ALERT_NAME[a]).join(' · ')}
+      </div>
+      <div className="mut3" style={{ marginTop: 4 }}>{alertWhy(alerts)}</div>
+      <div className="btns" style={{ marginTop: 8 }}>
+        <button type="button" className="btn" onClick={onTreadmill}><Icon name="tread" small />Pasar a cinta</button>
+        {onMove && <button type="button" className="btn" onClick={onMove}><Icon name="cal" small />Mover</button>}
+        <button type="button" className="btn" onClick={onChat}><Icon name="chat" small />Charlar sobre esto</button>
+      </div>
+    </div>
+  );
+}
+
+/** `onMove` only when there is a valid day to move to; without one, Pasar a cinta is what is left. */
+export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: {
+  session: SessionView; kicker: string; bestHour?: TodayView['bestHour'] | null; alerts?: WeatherAlert[]; onMove?: () => void;
+}) {
   const [surface, setSurface] = useState<Surface>('street');
   const [sending, setSending] = useState(false);
   const toast = useToast();
@@ -33,6 +54,9 @@ export function SessionCard({ session, kicker, bestHour }: { session: SessionVie
 
   return (
     <div className="card">
+      {alerts.length > 0 && session.status !== 'done' && (
+        <AlertStrip alerts={alerts} onTreadmill={() => setSurface('treadmill')} onMove={onMove} onChat={() => navigate(`/chat/nueva?sesion=${session.id}`)} />
+      )}
       <div className="kicker">
         <Icon name="run" small />
         {kicker}

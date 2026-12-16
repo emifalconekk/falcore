@@ -12,6 +12,8 @@ import { LOAD_READING } from './TrainingDetails';
 
 type Open = (key: string) => void;
 
+export const MOVE_SHEET = 'mover';
+
 /** A card that opens its sheet; the label is its name, the numbers its description. */
 function DetailCard({ card, onOpen, label, children }: { card: TodayCard; onOpen: Open; label?: string; children: ReactNode }) {
   const id = useId();
@@ -145,7 +147,11 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
   const w = data.widgets;
   switch (card) {
     case 'run':
-      return data.run ? <SessionCard session={data.run} kicker="Running · hoy" bestHour={data.bestHour} /> : <Empty card="run" text="Hoy no hay corrida en el plan." />;
+      return data.upcoming ? (
+        <SessionCard session={data.upcoming.session} kicker={`Running · ${data.upcoming.day === 'today' ? 'hoy' : 'mañana'}`}
+          bestHour={data.upcoming.day === 'today' ? data.bestHour : null} alerts={data.upcoming.alerts}
+          onMove={data.upcoming.moveOptions.length ? () => open(MOVE_SHEET) : undefined} />
+      ) : <Empty card="run" text="No hay corrida hoy ni mañana en el plan." />;
     case 'vdot':
       return w.vdot === null ? <Empty card="vdot" text="Hace falta alguna corrida para calcularlo." /> : <Vdot vdot={w.vdot} goals={data.goals} open={open} />;
     case 'sueno':

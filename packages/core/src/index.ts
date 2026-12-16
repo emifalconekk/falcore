@@ -24,3 +24,4 @@ export * from './gym';
 export * from './race-goal';
 export * from './sleep-night';
 export * from './compare';
+export * from './weather-alerts';
