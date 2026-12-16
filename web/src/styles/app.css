@@ -68,6 +68,7 @@ button.chip:disabled{cursor:default;opacity:.7}
 .seg button{flex:1;position:relative;isolation:isolate;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;background:none;border:0;border-radius:12px;font:inherit;font-size:13px;font-weight:700;color:var(--tx2);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .seg button{transition:color .2s}
 .seg button.on{color:var(--tx)}
+.scrub{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* Sheet: slides up, follows the finger, leaves faster than it came. */
 .shade{animation:fade-in .24s ease-out}

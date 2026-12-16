@@ -1,5 +1,6 @@
 // Response shapes shared by the Worker and the web app.
 import type { RunStep, SessionKind, Surface } from './plan';
+import type { Period, SeriesMetric, SeriesPoint } from './series';
 
 export type SessionView = {
   id: string;
@@ -143,3 +144,6 @@ export type CalendarDay = {
 };
 
 export type MemoryItem = { id: number; category: string; text: string; source: 'ai' | 'emilio'; updatedAt: string };
+
+/** One metric over the chosen period, for the charts with a period picker. */
+export type SeriesView = { metric: SeriesMetric; period: Period; points: SeriesPoint[] };

@@ -83,9 +83,9 @@ test('from full height, pulling the content down from its top goes back to half 
 });
 
 test('the label on the last point of a chart is not cut at the top', async ({ page }) => {
-  await openSheet(page, 'FC en reposo', 'FC en reposo de hoy'); // ends on its highest day
-  const chart = page.getByRole('img', { name: /^FC en reposo de las últimas 2 semanas: de/ });
-  const label = chart.locator('text', { hasText: '52 lpm' });
+  await openSheet(page, 'FC en reposo', 'FC en reposo de hoy'); // the invented series ends on its highest day
+  const chart = page.getByRole('img', { name: /^FC en reposo del último mes: de/ });
+  const label = chart.locator('text', { hasText: '79 lpm' });
   const [top, labelTop] = await Promise.all([chart.evaluate((el) => el.getBoundingClientRect().top), label.evaluate((el) => el.getBoundingClientRect().top)]);
   expect(labelTop).toBeGreaterThanOrEqual(top);
 });

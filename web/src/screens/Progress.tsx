@@ -1,9 +1,10 @@
 import { Link, useSearchParams } from 'react-router';
 import type { ProgressView } from '@panel/core';
 import { useApi } from '../lib/api';
-import { clock, num, pace, shortDate } from '../lib/format';
+import { clock, km, num, pace, shortDate } from '../lib/format';
 import { Bars, Line } from '../ui/charts';
 import { Icon } from '../ui/Icon';
+import { PeriodChart } from '../ui/PeriodChart';
 import { Pending, Screen } from '../ui/Screen';
 import { Segmented } from '../ui/Segmented';
 
@@ -18,9 +19,9 @@ function Running({ r }: { r: ProgressView['running'] }) {
   return (
     <>
       <div className="card">
-        <div className="kicker"><Icon name="target" small />VDOT · 30 días</div>
+        <div className="kicker"><Icon name="target" small />VDOT</div>
         <div className="big num">{r.vdot === null ? '—' : num(r.vdot, 1)}</div>
-        {r.vdotSeries.length > 1 && <Line values={r.vdotSeries.map((p) => p.vdot)} labels={r.vdotSeries.map((p) => shortDate(p.date))} color="#64d2ff" format={(v) => num(v, 1)} />}
+        <PeriodChart metric="vdot" label="VDOT" color="#64d2ff" format={(v) => num(v, 1)} />
       </div>
       {r.paceAt145.length > 0 && (
         <div className="card">
@@ -45,8 +46,8 @@ function Running({ r }: { r: ProgressView['running'] }) {
         </div>
       )}
       <div className="card">
-        <div className="kicker"><Icon name="chart" small />Km por semana</div>
-        <Bars values={r.kmPerWeek.map((w) => w.km)} labels={r.kmPerWeek.map((w) => shortDate(w.weekStart).split(' ')[0]!)} color="#0a84ff" unit=" km" />
+        <div className="kicker"><Icon name="chart" small />Km corridos</div>
+        <PeriodChart metric="km" kind="bars" label="Km corridos" color="#0a84ff" format={km} />
         {r.longRunCapKm !== null && <div className="mut3" style={{ marginTop: 6 }}>La próxima larga puede llegar a {num(r.longRunCapKm, 1)} km (+10 % sobre la más larga del mes).</div>}
       </div>
       {r.load.length > 0 && (
@@ -66,7 +67,7 @@ function Gym({ g }: { g: ProgressView['gym'] }) {
       <div className="card">
         <div className="kicker"><Icon name="gym" small />Racha · semanas con 4 de 5</div>
         <div className="big num">{g.streak}<small>semanas</small></div>
-        <Bars values={g.perWeek.map((w) => w.sessions)} labels={g.perWeek.map((w) => shortDate(w.weekStart).split(' ')[0]!)} color="#bf5af2" />
+        <Bars values={g.perWeek.map((w) => w.sessions)} labels={g.perWeek.map((w) => shortDate(w.weekStart).split(' ')[0]!)} tips={g.perWeek.map((w) => `sem. ${shortDate(w.weekStart)}`)} format={(v) => `${v} sesiones`} color="#bf5af2" />
       </div>
       <div className="card list">
         {g.recent.length === 0 && <div className="act mut">Sin sesiones de openGym todavía.</div>}

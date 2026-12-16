@@ -1,10 +1,11 @@
 import { Hono } from 'hono';
-import { addDays } from '@panel/core';
+import { addDays, PERIODS, SERIES_METRICS, type Period, type SeriesMetric } from '@panel/core';
 import { isDate, localDate } from '../dates';
 import type { AppEnv } from '../env';
 import { recentActivities, threadIdFor } from '../db/queries';
 import { buildCalendar } from '../views/calendar';
 import { buildProgress } from '../views/progress';
+import { buildSeries } from '../views/series';
 import { activityView } from '../views/shared';
 import { buildSleep } from '../views/sleep';
 import { buildToday } from '../views/today';
@@ -15,6 +16,11 @@ export const screens = new Hono<AppEnv>()
   .get('/today', async (c) => c.json(await buildToday(c.env.DB, c.req.query('date') ?? localDate(c.env.TIMEZONE))))
   .get('/sleep', async (c) => c.json(await buildSleep(c.env.DB, localDate(c.env.TIMEZONE))))
   .get('/progress', async (c) => c.json(await buildProgress(c.env.DB, localDate(c.env.TIMEZONE))))
+  .get('/series', async (c) => {
+    const { metric, period } = c.req.query();
+    if (!SERIES_METRICS.includes(metric as SeriesMetric) || !PERIODS.includes(period as Period)) return c.json({ error: 'invalid_series' }, 400);
+    return c.json(await buildSeries(c.env.DB, metric as SeriesMetric, period as Period, localDate(c.env.TIMEZONE)));
+  })
   .get('/calendar', async (c) => {
     const { from, to } = c.req.query();
     if (!isDate(from) || !isDate(to) || to < from || addDays(from, MAX_CALENDAR_DAYS) < to) {
