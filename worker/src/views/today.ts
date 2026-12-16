@@ -111,16 +111,26 @@ function trend(d: DayRow): DayTrend {
   };
 }
 
-/** Today's run while it is to do; otherwise tomorrow's, so the card always looks ahead. */
-async function upcomingRun(db: D1Database, plan: PlanRow[], today: string, profile: Profile, alerts: Record<string, WeatherAlert[]>): Promise<TodayView['upcoming']> {
-  const todays = plan.find((p) => p.date === today && p.status === 'planned');
+/** Whether today's synced run was analyzed, and the verdict's first sentence once it was. */
+async function finishedOf(db: D1Database, run: ActivityRow | undefined): Promise<NonNullable<TodayView['upcoming']>['finished']> {
+  if (!run) return undefined;
+  const analyzed = run.analyzed_at !== null;
+  const threadId = analyzed ? await threadIdFor(db, 'workout', run.id) : null;
+  return { analyzed, verdict: threadId ? await verdictOf(db, threadId) : null };
+}
+
+/** Today's run, kept for the rest of the day once done so it can be analyzed; tomorrow's when today has none. */
+async function upcomingRun(db: D1Database, plan: PlanRow[], runs: ActivityRow[], today: string, profile: Profile, alerts: Record<string, WeatherAlert[]>): Promise<TodayView['upcoming']> {
+  const todays = plan.find((p) => p.date === today && (p.status === 'planned' || (p.status === 'done' && p.activity_id)));
   const row = todays ?? plan.find((p) => p.date === addDays(today, 1) && p.status === 'planned');
   if (!row) return null;
+  const finished = row.status === 'done' ? await finishedOf(db, runs.find((r) => r.id === row.activity_id)) : undefined;
   return {
     day: todays ? 'today' : 'tomorrow',
     session: sessionView(row, profile),
     alerts: alerts[row.date] ?? [],
-    moveOptions: await moveOptions(db, row, today, alerts),
+    moveOptions: row.status === 'done' ? [] : await moveOptions(db, row, today, alerts),
+    ...(finished && { finished }),
   };
 }
 
@@ -163,7 +173,7 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
   const gymName = profile.gymSplit[WEEKDAY_KEYS[weekdayOf(today)]!];
   const burned = day?.calories_total ?? null;
   const isSunday = weekdayOf(today) === 0;
-  const upcoming = await upcomingRun(db, plan, today, profile, alertsByDay(forecast ?? []));
+  const upcoming = await upcomingRun(db, plan, runs, today, profile, alertsByDay(forecast ?? []));
 
   return {
     date: today,

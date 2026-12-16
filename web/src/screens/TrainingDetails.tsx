@@ -1,12 +1,12 @@
 // Today's training sheets: VDOT, load, the week, the last run, the next race, steps, calories and weight.
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type DayTrend, type GoalView, type ProgressView, type TodayView } from '@panel/core';
 import { useApi } from '../lib/api';
-import { useRunChat } from '../lib/runChat';
 import { clock, km, longDate, num, pace, shortDate, weekdayShort, whole } from '../lib/format';
 import { Bars, Gauge, TrendLine } from '../ui/charts';
 import { GOAL_COLORS } from '../ui/colors';
 import { PeriodChart } from '../ui/PeriodChart';
+import { RunAnalysis } from '../ui/RunAnalysis';
 import { historyOf, Kv, mean, present, Reading, Section, signed, Stats } from '../ui/SheetParts';
 
 /** Name, color and meaning of each load zone (acute:chronic ratio). */
@@ -122,35 +122,6 @@ function WeekDetail({ week }: { week: TodayView['week'] }) {
   );
 }
 
-/** Analizar (with an optional note) or just talk; once analyzed, the verdict and its chat. */
-function RunChat({ run }: { run: NonNullable<TodayView['lastRun']> }) {
-  const [note, setNote] = useState('');
-  const [busy, setBusy] = useState(false);
-  const open = useRunChat();
-  const go = async (analyze?: { note: string }) => {
-    setBusy(true);
-    await open(run.id, analyze);
-    setBusy(false);
-  };
-  if (run.analyzed) {
-    return (
-      <Section title="Análisis">
-        {run.verdict && <div style={{ marginBottom: 10 }}>{run.verdict}</div>}
-        <div className="btns"><button type="button" className="btn pri" onClick={() => void go()}>Ver análisis</button></div>
-      </Section>
-    );
-  }
-  return (
-    <Section title="Análisis">
-      <input className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} aria-label="Aclaración (opcional)" placeholder="Aclaración opcional (ej.: iba con dolor de gemelo)" />
-      <div className="btns" style={{ marginTop: 10 }}>
-        <button type="button" className="btn pri" disabled={busy} onClick={() => void go({ note })}>{busy ? 'Analizando…' : 'Analizar'}</button>
-        <button type="button" className="btn" disabled={busy} onClick={() => void go()}>Charlar sobre esto</button>
-      </div>
-    </Section>
-  );
-}
-
 function LastRunDetail({ run }: { run: NonNullable<TodayView['lastRun']> }) {
   return (
     <>
@@ -162,7 +133,7 @@ function LastRunDetail({ run }: { run: NonNullable<TodayView['lastRun']> }) {
         <Kv label="Efecto aeróbico">{run.aerobicTe === null ? '—' : `${num(run.aerobicTe, 1)} de 5`}</Kv>
         <Kv label="VDOT de esta corrida">{run.vdot === null ? '—' : num(run.vdot, 1)}</Kv>
       </Section>
-      <RunChat run={run} />
+      <Section title="Análisis"><RunAnalysis activityId={run.id} analyzed={run.analyzed} verdict={run.verdict} /></Section>
     </>
   );
 }
