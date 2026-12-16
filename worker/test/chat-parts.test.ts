@@ -64,7 +64,7 @@ describe('buildParts', () => {
     const parts = await buildParts(ctx.db, 'Hola.\n[[block forecast 2031-01-01]]\n[[block splits r3]]', TODAY);
     expect(parts).toEqual([
       { kind: 'text', text: 'Hola.' },
-      { kind: 'missing', text: 'No hay pronóstico guardado para ese día.' },
+      { kind: 'missing', text: 'No hay pronóstico guardado para ese día.', marker: '[[block forecast 2031-01-01]]' },
       { kind: 'missing', text: 'No se pudo armar ese bloque.' },
     ]);
   });

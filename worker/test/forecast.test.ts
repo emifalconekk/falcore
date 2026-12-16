@@ -19,10 +19,10 @@ const hourly = {
 };
 
 describe('forecast', () => {
-  it('asks for three days with dew point, feels-like, wind and storms', async () => {
+  it('asks for a week with dew point, feels-like, wind and storms', async () => {
     let asked = '';
     await syncWeather(ctx.db, async (url) => { asked = String(url); return Response.json({ hourly }); });
-    expect(asked).toContain('forecast_days=3');
+    expect(asked).toContain('forecast_days=7');
     for (const field of ['dew_point_2m', 'apparent_temperature', 'wind_speed_10m', 'weather_code']) expect(asked).toContain(field);
     expect((await readSetting<unknown[]>(ctx.db, 'forecast'))?.[1]).toEqual({ time: '2030-03-08T07:00', tempC: 22, dewC: 20, feelsC: 24, precipProb: 10, windKmh: 14, storm: true });
   });
