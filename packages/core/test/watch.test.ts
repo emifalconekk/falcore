@@ -30,4 +30,22 @@ describe('watchSteps', () => {
     expect(steps.map((s) => s.type)).toEqual(['warmup', 'interval', 'cooldown']);
     expect(steps[1]).toMatchObject({ meters: 6500 });
   });
+
+  // Invented zones: Z2 125–144, Z3 145–164, Z4 165–179, Z5 180–195.
+  const ZONES = { floors: [125, 145, 165, 180] as const, maxHr: 195 };
+
+  it('alarms on the whole zone around a narrower plan window, and the note says what to aim for', () => {
+    const [step] = watchSteps([{ kind: 'run', minutes: 8, hr: [168, 175], note: '12,2–12,6 km/h' }], ZONES);
+    expect(step).toMatchObject({ target: { type: 'heart_rate', min: 165, max: 179 }, note: '12,2–12,6 km/h, apuntá a 168–175' });
+  });
+
+  it('a window that is already its zone needs no note', () => {
+    const [step] = watchSteps([{ kind: 'run', minutes: 30, hr: [125, 144] }], ZONES);
+    expect(step).toEqual({ type: 'interval', seconds: 1800, target: { type: 'heart_rate', min: 125, max: 144 } });
+  });
+
+  it('a window across two zones alarms on both, up to max HR in zone 5', () => {
+    const [step] = watchSteps([{ kind: 'run', minutes: 3, hr: [175, 185] }], ZONES);
+    expect(step).toMatchObject({ target: { min: 165, max: 195 }, note: 'apuntá a 175–185' });
+  });
 });
