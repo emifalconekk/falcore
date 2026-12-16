@@ -26,15 +26,33 @@ function PaceAtHrDetail({ r }: { r: Running }) {
   );
 }
 
+/** A time change as the watch shows it: −1:05 is faster. */
+function clockChange(seconds: number): string {
+  if (Math.round(seconds) === 0) return 'igual';
+  return `${seconds < 0 ? '−' : '+'}${clock(Math.abs(seconds))}`;
+}
+
+/** Each distance's predicted time week by week, with how much it changed: faster is down. */
 function PredictionsDetail({ r }: { r: Running }) {
+  const series = r.predictionSeries ?? [];
+  const labels = series.at(-1)?.times.map((t) => t.label) ?? [];
   return (
     <>
-      <div className="stat3">{r.predictions.map((p) => <div key={p.label}><div className="sv num">{clock(p.seconds)}</div><div className="sl">{p.label}</div></div>)}</div>
-      <div className="mut" style={{ marginTop: 8 }}>{r.vdot === null ? 'Hace falta alguna corrida para calcular tu VDOT.' : `Salen de tu VDOT ${num(r.vdot, 1)}, con las tablas de Daniels: es lo que podrías correr hoy descansado y en llano.`}</div>
-      <Section title="Cómo viene el VDOT">
-        <PeriodChart metric="vdot" label="VDOT" color="#64d2ff" format={(v) => num(v, 1)} />
-      </Section>
-      {r.paces.length > 0 && <Section title="Los ritmos que implica"><PacesTable r={r} /></Section>}
+      <div className="mut">{r.vdot === null ? 'Hace falta alguna corrida para calcular tu VDOT.' : `Salen de tu VDOT ${num(r.vdot, 1)}, con las tablas de Daniels: es lo que podrías correr hoy descansado y en llano.`}</div>
+      {labels.map((label) => {
+        const times = series.map((p) => p.times.find((t) => t.label === label)!.seconds);
+        const change = times.at(-1)! - times[0]!;
+        return (
+          <section key={label} className="prediction" role="group" aria-label={label}>
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <div className="h3">{label}</div>
+              <div><b className="num">{clock(times.at(-1)!)}</b>{series.length > 1 && <span className="mut num" style={{ marginLeft: 8, color: change < 0 ? 'var(--green)' : undefined }}>{clockChange(change)}</span>}</div>
+            </div>
+            <Line values={times} labels={series.map((p) => shortDate(p.date))} color="#64d2ff" invert format={clock} />
+          </section>
+        );
+      })}
+      {series.length > 1 && <p className="mut3" style={{ marginTop: 8 }}>Cambio desde el {shortDate(series[0]!.date)}.</p>}
     </>
   );
 }

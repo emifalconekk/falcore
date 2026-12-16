@@ -7,7 +7,7 @@ import {
   longRunCapKm,
   mondayOf,
   paceAtHeartRate,
-  RACE_DISTANCES_M,
+  RACE_DISTANCES_M, PREDICTION_DISTANCES_M,
   raceTimeForVdot,
   trainingPaces,
   type ProgressView,
@@ -90,6 +90,10 @@ export async function buildProgress(db: D1Database, today: string): Promise<Prog
       predictions: vdot
         ? Object.entries(RACE_DISTANCES_M).map(([label, meters]) => ({ label, seconds: raceTimeForVdot(meters, vdot) }))
         : [],
+      predictionSeries: weekly.map((p) => ({
+        date: p.date,
+        times: Object.entries(PREDICTION_DISTANCES_M).map(([label, meters]) => ({ label, seconds: raceTimeForVdot(meters, p.vdot) })),
+      })),
       paces: vdot ? paceRows(vdot, profile) : [],
       paceAt145: monthlyPaceAtHr(runs, profile),
       kmPerWeek: weekStarts(today, WEEKS_SHOWN).map((w) => ({

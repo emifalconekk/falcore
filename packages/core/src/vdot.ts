@@ -5,6 +5,8 @@ const MIN_VDOT = 20;
 const MAX_VDOT = 85;
 
 export const RACE_DISTANCES_M = { '5K': 5000, '10K': 10000, '21K': 21097.5 } as const;
+/** The four classic distances, named as the athlete reads them. */
+export const PREDICTION_DISTANCES_M = { '5K': 5000, '10K': 10000, Media: 21097.5, 'Maratón': 42195 } as const;
 
 function oxygenCost(metersPerMinute: number): number {
   return -4.6 + 0.182258 * metersPerMinute + 0.000104 * metersPerMinute ** 2;

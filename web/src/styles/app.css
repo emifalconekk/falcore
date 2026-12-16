@@ -217,6 +217,7 @@ html[data-season] .glow{display:none}
 .chat-searchbar{flex:1;display:flex;align-items:center;gap:4px;margin-left:14px;min-width:0}
 .chat-search{min-width:0}
 .link-btn{min-height:44px;padding:0 4px;background:none;border:0;color:var(--accent-ink);font-family:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.prediction{padding:14px 0 4px;border-top:1px solid var(--line);margin-top:12px}
 .chat-list{overflow:hidden}
 .bub>*+*{margin-top:9px}
 .bub .chat-h{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--tx2)}
