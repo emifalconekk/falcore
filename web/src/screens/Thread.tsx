@@ -111,7 +111,7 @@ export function Thread() {
         {pending && (
           <>
             <div className="bub me" style={{ whiteSpace: 'pre-wrap' }}>{pending}</div>
-            <div className="bub bot typing" role="status" aria-label="El coach está escribiendo"><i /><i /><i /></div>
+            <div className="bub bot typing" role="status" aria-label="El coach está escribiendo"><Spinner /></div>
           </>
         )}
         {unsent && (
@@ -130,5 +130,16 @@ export function Thread() {
         <button type="submit" className="btn icon pri" aria-label="Enviar" disabled={!draft.trim() || Boolean(pending) || silent}><Icon name="send" /></button>
       </form>
     </Screen>
+  );
+}
+
+/** iOS-style activity indicator: eight spokes, each fainter than the one before. */
+function Spinner() {
+  return (
+    <svg className="spinner" viewBox="0 0 24 24" aria-hidden="true">
+      {Array.from({ length: 8 }, (_, i) => (
+        <line key={i} x1="12" y1="2.5" x2="12" y2="7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" opacity={1 - i * 0.11} transform={`rotate(${-i * 45} 12 12)`} />
+      ))}
+    </svg>
   );
 }
