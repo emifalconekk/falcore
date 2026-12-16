@@ -50,6 +50,19 @@ function CoachBanner({ coach }: { coach: CoachStatus }) {
 
 const partsOf = (m: Message): ChatPart[] => m.parts ?? [{ kind: 'text', text: m.text }];
 
+const NEW_CHAT = 'Charla nueva';
+
+/** Starters for an empty chat, by time of day and weekday: the night before is about tomorrow, Sunday about the week. */
+export function suggestionsFor(now: Date): string[] {
+  const evening = now.getHours() >= 18;
+  return [
+    '¿Cómo dormí?',
+    evening ? '¿A qué hora corro mañana?' : '¿A qué hora corro hoy?',
+    now.getDay() === 0 ? '¿Cómo me fue la semana?' : '¿Cómo viene mi VDOT?',
+    '¿Estoy cargando de más?',
+  ];
+}
+
 export function Thread() {
   const { id } = useParams();
   const { data, error, reload } = useApi<ThreadData>(`/threads/${id}`);
@@ -94,9 +107,9 @@ export function Thread() {
     void send(text);
   }
 
-  const placeholder = pending ? 'Esperá la respuesta' : coach.state === 'capped' && coach.resetsOn ? `El coach vuelve el ${Number(coach.resetsOn.slice(8))}/${Number(coach.resetsOn.slice(5, 7))}` : 'Escribí o dictá';
+  const placeholder = pending ? 'Esperá la respuesta' : coach.state === 'capped' && coach.resetsOn ? `El coach vuelve el ${Number(coach.resetsOn.slice(8))}/${Number(coach.resetsOn.slice(5, 7))}` : 'Escribí';
   return (
-    <Screen title={data?.title ?? 'Charla'} back="/chat">
+    <Screen title={data?.title ?? 'Charla'} back="/chat" pinned>
       {!data && <Pending error={error} onRetry={reload} />}
       {data && <CoachBanner coach={coach} />}
       <div className="chatlog">
@@ -120,8 +133,13 @@ export function Thread() {
             <div className="retry" role="alert"><span>{unsent.why}</span> · <button type="button" onClick={() => void send(unsent.text)}>Reintentar</button></div>
           </>
         )}
-        {data?.messages.length === 0 && !pending && !unsent && data.title !== 'Charla nueva' && (
+        {data?.messages.length === 0 && !pending && !unsent && data.title !== NEW_CHAT && (
           <div className="mut" style={{ textAlign: 'center', margin: '24px 12px' }}>Preguntale lo que quieras sobre esto: ya sabe de qué se habla.</div>
+        )}
+        {data?.messages.length === 0 && !pending && !unsent && data.title === NEW_CHAT && (
+          <div className="suggest" aria-label="Preguntas sugeridas">
+            {suggestionsFor(new Date()).map((q) => <button key={q} type="button" className="chip" onClick={() => void send(q)}>{q}</button>)}
+          </div>
         )}
         <div ref={end} />
       </div>
