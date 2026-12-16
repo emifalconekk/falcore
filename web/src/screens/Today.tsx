@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { type TodayCard, type TodayView } from '@panel/core';
 import { api, useApi } from '../lib/api';
