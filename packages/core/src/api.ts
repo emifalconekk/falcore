@@ -1,6 +1,7 @@
 // Response shapes shared by the Worker and the web app.
 import type { RunStep, SessionKind, Surface } from './plan';
 import type { Period, SeriesMetric, SeriesPoint } from './series';
+import type { SleepGoal, SleepGoalProgress } from './sleep-goals';
 
 export type SessionView = {
   id: string;
@@ -15,13 +16,12 @@ export type SessionView = {
 
 export type GoalView = {
   id: number;
-  kind: 'race' | 'wake';
+  kind: 'race';
   label: string;
   date: string | null;
   distanceM: number | null;
   targetSec: number | null;
   surface: Surface | null;
-  wakeTime: string | null;
   vdotNeeded: number | null;
   vdotNow: number | null;
   progress: number | null;
@@ -103,7 +103,11 @@ export type SleepView = {
   schedule: { wake: string; bedtime: string; phoneDown: string; reachedGoal: boolean };
   streaks: { wake: number; score: number };
   hrvByScore: { good: number | null; poor: number | null };
+  goals: SleepGoalView[];
 };
+
+/** A sleep goal with how the last nights went against it. */
+export type SleepGoalView = SleepGoal & { progress: SleepGoalProgress };
 
 export type ActivityView = {
   id: string;

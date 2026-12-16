@@ -62,12 +62,11 @@ export type PlanRow = {
 
 export type GoalRow = {
   id: number;
-  kind: 'race' | 'wake';
+  kind: 'race';
   distance_m: number | null;
   target_s: number | null;
   date: string | null;
   surface: 'street' | 'treadmill' | null;
-  wake_time: string | null;
   created_at: string;
 };
 
