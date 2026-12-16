@@ -1,4 +1,5 @@
 import { openingFor } from '../coach/topics';
+import { gymNames } from '../db/gym';
 import { Hono } from 'hono';
 import { decideAction } from '../coach/actions';
 import { coachClient } from '../coach/client';
@@ -40,7 +41,7 @@ export const threads = new Hono<AppEnv>()
         topic = `la sesión planificada ${session.id} del ${session.date}: "${session.title}"`;
       }
     } else {
-      const opening = openingFor(body.request);
+      const opening = openingFor(body.request, await gymNames(c.env.DB));
       if (opening) ({ title, text: topic } = opening);
     }
     const id = await createThread(c.env.DB, 'own', title);

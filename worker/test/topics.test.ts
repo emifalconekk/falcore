@@ -33,3 +33,15 @@ describe('openingFor the Progress sheets', () => {
     expect(openingFor(topic)?.text).toMatch(/\?$/);
   });
 });
+
+describe('openingFor the gym sheets', () => {
+  it('a session or an exercise opens a chat about that one', () => {
+    expect(openingFor('gymSession:2030-03-06')).toMatchObject({ title: 'Gimnasio del 2030-03-06' });
+    expect(openingFor('gymSession:2030-03-06')?.text).toMatch(/2030-03-06.*\?$/);
+    const exercise = openingFor('gymExercise:sq', { sq: 'sentadilla' });
+    expect(exercise).toMatchObject({ title: 'sentadilla' });
+    expect(exercise?.text).toMatch(/sentadilla \(id sq\).*\?$/);
+    expect(openingFor('gymExercise:otro')?.title).toBe('Ejercicio otro');
+    expect(openingFor('gymSession:ayer')).toBeNull();
+  });
+});

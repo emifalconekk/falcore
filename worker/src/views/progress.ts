@@ -20,7 +20,7 @@ import { currentVdot, goalView } from './shared';
 const HISTORY_DAYS = 180;
 const WEEKS_SHOWN = 12;
 
-function weekStarts(today: string, count: number): string[] {
+export function weekStarts(today: string, count: number): string[] {
   const last = mondayOf(today);
   return Array.from({ length: count }, (_, i) => addDays(last, -7 * (count - 1 - i)));
 }

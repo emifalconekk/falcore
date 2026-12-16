@@ -2,9 +2,12 @@ import { withCoachNote, type GymEntry } from '@panel/core';
 import { readSetting, writeSetting } from '../db/profile';
 import { upsert } from '../db/upsert';
 
-type Set = { done?: boolean; w?: number; r?: number };
-type Workout = { d?: string; start?: number; name?: string; title?: string; entries?: { id: string; sets?: Set[] }[] };
-type State = { _ts?: number; workouts?: Workout[]; customEx?: { id?: string; n?: string }[]; exNotes?: Record<string, string> };
+type Set = { done?: boolean; w?: number; r?: number; phase?: string; warmup?: boolean };
+type Workout = { d?: string; start?: number; end?: number; routineId?: string; prs?: string[]; name?: string; title?: string; entries?: { id: string; sets?: Set[] }[] };
+type Routine = { id?: string; name?: string; policy?: string; ex?: { id?: string }[] };
+type State = { _ts?: number; workouts?: Workout[]; routines?: Routine[]; customEx?: { id?: string; n?: string; bp?: string }[]; exNotes?: Record<string, string> };
+
+export type GymRoutine = { id: string; name: string; policy: string | null; exercises: string[] };
 
 const MS_PER_DAY = 86_400_000;
 
@@ -16,18 +19,32 @@ async function readState(baseUrl: string, token: string, fetcher: typeof fetch):
   return ((await response.json()) as { state?: State }).state ?? {};
 }
 
+const isWarmup = (s: Set) => (s.phase ? s.phase === 'warmup' : s.warmup === true);
+
 function entriesOf(w: Workout): GymEntry[] {
   return (w.entries ?? [])
-    .map((e) => ({ id: e.id, sets: (e.sets ?? []).filter((s) => s.done).map((s) => ({ w: s.w ?? 0, r: s.r ?? 0 })) }))
+    // Warm-up sets count for nothing in openGym's numbers, so they are left out here too.
+    .map((e) => ({ id: e.id, sets: (e.sets ?? []).filter((s) => s.done && !isWarmup(s)).map((s) => ({ w: s.w ?? 0, r: s.r ?? 0 })) }))
     .filter((e) => e.sets.length > 0);
 }
 
-/** openGym only stores the names of the exercises Emilio created; built-in ones are named in its own catalogue. */
-async function keepCustomNames(db: D1Database, state: State): Promise<void> {
-  const custom = Object.fromEntries((state.customEx ?? []).filter((e) => e.id && e.n).map((e) => [e.id!, e.n!]));
-  if (!Object.keys(custom).length) return;
-  const names = (await readSetting<Record<string, string>>(db, 'gym_names')) ?? {};
-  await writeSetting(db, 'gym_names', { ...names, ...custom });
+async function mergeSetting(db: D1Database, key: string, values: Record<string, string>): Promise<void> {
+  if (!Object.keys(values).length) return;
+  await writeSetting(db, key, { ...(await readSetting<Record<string, string>>(db, key)), ...values });
+}
+
+/** openGym only stores the name and body part of the exercises Emilio created; built-in ones live in its own catalogue. */
+async function keepCustomExercises(db: D1Database, state: State): Promise<void> {
+  const custom = (state.customEx ?? []).filter((e) => e.id);
+  await mergeSetting(db, 'gym_names', Object.fromEntries(custom.filter((e) => e.n).map((e) => [e.id!, e.n!])));
+  await mergeSetting(db, 'gym_groups', Object.fromEntries(custom.filter((e) => e.bp).map((e) => [e.id!, e.bp!])));
+}
+
+async function keepRoutines(db: D1Database, state: State): Promise<void> {
+  const routines: GymRoutine[] = (state.routines ?? [])
+    .filter((r) => r.id)
+    .map((r) => ({ id: r.id!, name: r.name ?? 'Rutina', policy: r.policy ?? null, exercises: (r.ex ?? []).map((e) => e.id).filter((id): id is string => Boolean(id)) }));
+  if (routines.length) await writeSetting(db, 'gym_routines', routines);
 }
 
 /** Reads the openGym app state (GET /api/data with the paired token) and stores each workout. */
@@ -40,13 +57,20 @@ export async function syncOpenGym(db: D1Database, baseUrl: string, token: string
       if (!date) return null;
       const entries = entriesOf(w);
       const sets = entries.reduce((n, e) => n + e.sets.length, 0);
-      return { id: String(w.start ?? date), date, name: w.name ?? w.title ?? 'Gimnasio', sets, exercises: JSON.stringify((w.entries ?? []).map((e) => e.id)), entries: JSON.stringify(entries) };
+      return {
+        id: String(w.start ?? date), date, name: w.name ?? w.title ?? 'Gimnasio', sets,
+        exercises: JSON.stringify((w.entries ?? []).map((e) => e.id)), entries: JSON.stringify(entries),
+        routine_id: w.routineId ?? null,
+        duration_s: w.start && w.end && w.end > w.start ? Math.round((w.end - w.start) / 1000) : null,
+        prs: JSON.stringify(w.prs ?? []),
+      };
     })
     .filter((r): r is NonNullable<typeof r> => r !== null && r.sets > 0)
     // Only the recent past is needed on each run; the first import brings everything.
     .filter((r) => Date.now() - Date.parse(r.date) < 400 * MS_PER_DAY);
   if (rows.length) await db.batch(rows.map((r) => upsert(db, 'gym_sessions', 'id', r)));
-  await keepCustomNames(db, state);
+  await keepCustomExercises(db, state);
+  await keepRoutines(db, state);
   return rows.length;
 }
 

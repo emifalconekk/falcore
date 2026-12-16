@@ -17,3 +17,29 @@ export function withCoachNote(note: string, date: string, text: string): string 
   const own = note.split('\n').filter((line) => line.trim() && !COACH_LINE.test(line.trim()));
   return [...own, `Coach ${date.slice(8, 10)}/${date.slice(5, 7)}: ${text.trim()}`].join('\n');
 }
+
+// Above this many reps openGym does not estimate a 1RM: the formulas disagree too much.
+const REP_CAP = 12;
+
+/** Estimated one-rep max exactly as openGym shows it: Epley, one decimal, null when it cannot honestly answer. */
+export function estimate1RM(w: number, r: number): number | null {
+  if (!(w > 0) || !(r >= 1) || r > REP_CAP) return null;
+  const est = r === 1 ? w : w * (1 + Math.round(r) / 30);
+  return Math.round(est * 10) / 10;
+}
+
+export const bestOneRepMax = (sets: GymSet[]): number | null =>
+  sets.reduce<number | null>((best, s) => {
+    const est = estimate1RM(s.w, s.r);
+    return est !== null && (best === null || est > best) ? est : best;
+  }, null);
+
+export const sessionVolume = (entries: GymEntry[]): number => entries.reduce((sum, e) => sum + e.sets.reduce((n, s) => n + s.w * s.r, 0), 0);
+
+// openGym's body parts (from its exercise catalogue) in the panel's words.
+const MUSCLE_GROUPS: Record<string, string> = {
+  back: 'Espalda', chest: 'Pecho', shoulders: 'Hombros', 'upper arms': 'Brazos', 'lower arms': 'Antebrazos',
+  'upper legs': 'Piernas', 'lower legs': 'Pantorrillas', waist: 'Abdomen', neck: 'Cuello', cardio: 'Cardio',
+};
+
+export const muscleGroup = (bodyPart: string | undefined): string => (bodyPart && MUSCLE_GROUPS[bodyPart]) || 'Sin grupo';

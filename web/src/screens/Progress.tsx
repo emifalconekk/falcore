@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import type { ProgressView } from '@panel/core';
+import type { GymView, ProgressView } from '@panel/core';
 import { useApi } from '../lib/api';
 import { clock, km, num, pace, shortDate } from '../lib/format';
-import { Bars, Line } from '../ui/charts';
+import { Line } from '../ui/charts';
 import { Icon } from '../ui/Icon';
 import { PeriodChart } from '../ui/PeriodChart';
 import { Pending, Screen } from '../ui/Screen';
 import { Segmented } from '../ui/Segmented';
 import { Sheet, useSheetParam } from '../ui/Sheet';
+import { GymTab, gymSheet, useGymChat } from './GymProgress';
 import { PROGRESS_DETAILS } from './ProgressDetails';
 
 const PANELS = [
@@ -81,28 +82,6 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
   );
 }
 
-function Gym({ g }: { g: ProgressView['gym'] }) {
-  return (
-    <>
-      <div className="card">
-        <div className="kicker"><Icon name="gym" small />Racha · semanas con 4 de 5</div>
-        <div className="big num">{g.streak}<small>semanas</small></div>
-        <Bars values={g.perWeek.map((w) => w.sessions)} labels={g.perWeek.map((w) => shortDate(w.weekStart).split(' ')[0]!)} tips={g.perWeek.map((w) => `sem. ${shortDate(w.weekStart)}`)} format={(v) => `${v} sesiones`} color="#bf5af2" />
-      </div>
-      <div className="card list">
-        {g.recent.length === 0 && <div className="act mut">Sin sesiones de openGym todavía.</div>}
-        {g.recent.map((s) => (
-          <div className="act" key={s.id}>
-            <div className="aico gym"><Icon name="gym" /></div>
-            <div className="ab"><div className="an">{s.name}</div><div className="am">{shortDate(s.date)} · {s.sets} series</div></div>
-          </div>
-        ))}
-      </div>
-      <div className="mut3" style={{ margin: '0 4px 16px' }}>Las series por grupo muscular llegan cuando openGym las exponga.</div>
-    </>
-  );
-}
-
 function Goals({ goals }: { goals: ProgressView['goals'] }) {
   return (
     <>
@@ -131,16 +110,29 @@ export function Progress() {
   const [detail, openDetail, closeDetail] = useSheetParam();
   const navigate = useNavigate();
   const shown = detail && Object.hasOwn(PROGRESS_DETAILS, detail) ? PROGRESS_DETAILS[detail]! : null;
+  // The gym detail loads only when the gym tab or one of its sheets is open.
+  const gymKey = detail !== null && !shown;
+  const gymApi = useApi<GymView>(panel === 'gimnasio' || gymKey ? '/gym' : null);
+  const gym = gymKey && gymApi.data ? gymSheet(detail, gymApi.data, openDetail) : null;
+  const chatGym = useGymChat();
   const history = <Link to="/actividades" className="chip" aria-label="Historial de actividades"><Icon name="list" small />Historial</Link>;
   return (
     <Screen title="Progreso" action={history}>
       <Segmented label="Sección" value={panel} onChange={setPanel} options={[...PANELS]} style={{ marginBottom: 16 }} />
-      {!data ? <Pending error={error} onRetry={reload} /> : panel === 'running' ? <Running r={data.running} open={openDetail} /> : panel === 'gimnasio' ? <Gym g={data.gym} /> : <Goals goals={data.goals} />}
+      {!data ? <Pending error={error} onRetry={reload} /> : panel === 'running' ? <Running r={data.running} open={openDetail} /> : panel === 'gimnasio' ? <GymTab g={data.gym} gym={gymApi.data} error={gymApi.error} retry={gymApi.reload} open={openDetail} /> : <Goals goals={data.goals} />}
       <Sheet open={shown !== null && data !== undefined} title={shown?.title ?? ''} onClose={closeDetail}>
         {shown && data && shown.render(data)}
         <div className="btns">
           <button type="button" className="btn" onClick={() => navigate(`/chat/nueva?pedido=${detail}`)}><Icon name="chat" small />Chatear sobre esto</button>
         </div>
+      </Sheet>
+      <Sheet open={gym !== null} title={gym?.title ?? ''} onClose={closeDetail}>
+        {gym?.body}
+        {gym?.topic && (
+          <div className="btns">
+            <button type="button" className="btn" onClick={() => chatGym(gym.topic!)}><Icon name="chat" small />Chatear sobre esto</button>
+          </div>
+        )}
       </Sheet>
     </Screen>
   );

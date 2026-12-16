@@ -1,3 +1,6 @@
+import { isDate } from '../dates';
+import { exerciseName } from '../db/gym';
+
 // Chats opened from a Today or Progress sheet start with the question that sheet raises.
 const OPENINGS: Record<string, { title: string; text: string }> = {
   hrv: { title: 'Mi HRV', text: 'Mirá mi HRV de hoy y de las últimas dos semanas. ¿Qué me dice sobre cómo estoy recuperando y qué cambio en el entrenamiento?' },
@@ -18,6 +21,21 @@ const OPENINGS: Record<string, { title: string; text: string }> = {
   steps: { title: 'Mis pasos', text: 'Mirá mis pasos de hoy y de las últimas dos semanas. ¿Me conviene moverme más los días sin corrida?' },
 };
 
-export function openingFor(topic: unknown): { title: string; text: string } | null {
-  return typeof topic === 'string' && Object.hasOwn(OPENINGS, topic) ? OPENINGS[topic]! : null;
+/** A gym sheet names its session (by date) or its exercise (by openGym id). */
+function gymOpening(topic: string, names: Record<string, string>): { title: string; text: string } | null {
+  const [kind, ref] = topic.split(':');
+  if (kind === 'gymSession' && isDate(ref)) {
+    return { title: `Gimnasio del ${ref}`, text: `Mirá mi sesión de gimnasio del ${ref}: pesos, repeticiones y récords. ¿Cómo vengo y qué tendría en cuenta para la próxima?` };
+  }
+  if (kind === 'gymExercise' && ref) {
+    const name = exerciseName(names, ref);
+    return { title: name, text: `Mirá cómo viene el ejercicio ${name} (id ${ref}) en las últimas sesiones. ¿Estoy progresando y qué cambiarías?` };
+  }
+  return null;
+}
+
+export function openingFor(topic: unknown, gymNames: Record<string, string> = {}): { title: string; text: string } | null {
+  if (typeof topic !== 'string') return null;
+  if (Object.hasOwn(OPENINGS, topic)) return OPENINGS[topic]!;
+  return gymOpening(topic, gymNames);
 }
