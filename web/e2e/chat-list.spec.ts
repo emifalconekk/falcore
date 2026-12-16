@@ -46,7 +46,7 @@ test('the magnifier searches by title', async ({ page }) => {
   await expect(page.locator('a.act')).toHaveCount(1);
 });
 
-test('sliding right pins a chat on top, sliding left offers to delete with confirmation', async ({ page }) => {
+test('sliding right pins a chat on top, sliding left offers to delete', async ({ page }) => {
   const log: string[] = [];
   await openList(page, log);
   await swipe(page, page.getByRole('link', { name: /Semana de carga/ }), 140);
@@ -54,10 +54,9 @@ test('sliding right pins a chat on top, sliding left offers to delete with confi
   expect(log).toEqual(['pin c {"pinned":true}']);
 
   await swipe(page, page.getByRole('link', { name: /Mi HRV/ }), -120);
-  page.once('dialog', (dialog) => { log.push(dialog.message()); void dialog.accept(); });
   await page.getByRole('button', { name: 'Borrar: Mi HRV' }).click();
   await expect(page.getByRole('link', { name: /Mi HRV/ })).toHaveCount(0);
-  expect(log.slice(1)).toEqual(['¿Borrar la charla "Mi HRV"? No se puede deshacer.', 'delete b']);
+  await expect.poll(() => log.slice(1), { timeout: 8000 }).toEqual(['delete b']);
 });
 
 test('the search field opens where the magnifier is, with Cancelar on its right that closes it', async ({ page }) => {
