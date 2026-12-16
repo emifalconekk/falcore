@@ -6,7 +6,7 @@ import {
   type DayTrend, type SleepView, type TodayView,
 } from '@panel/core';
 import { useApi } from '../lib/api';
-import { hoursMinutes, shortDate, weekdayShort } from '../lib/format';
+import { hoursMinutes, shortDate, weekdayShort, whole } from '../lib/format';
 import { Bars, RangeBar, RangeBars, Ring, SleepWindows, StageBar, StageBars } from '../ui/charts';
 import { SCORE_COLOR } from '../ui/colors';
 import { PeriodChart } from '../ui/PeriodChart';
@@ -28,7 +28,7 @@ function extreme(history: DayTrend[], pick: (d: DayTrend) => number | null, best
 /** "La más baja, 4 mar  ·  48 lpm" */
 function ExtremeRow({ label, history, pick, best, unit }: { label: string; history: DayTrend[]; pick: (d: DayTrend) => number | null; best: 'max' | 'min'; unit: string }) {
   const e = extreme(history, pick, best);
-  return e && <Kv label={`${label}, ${e.date}`}>{e.value} {unit}</Kv>;
+  return e && <Kv label={`${label}, ${e.date}`}>{whole(e.value)} {unit}</Kv>;
 }
 
 function SleepDetail({ history }: { history: DayTrend[] }) {
@@ -44,7 +44,7 @@ function SleepDetail({ history }: { history: DayTrend[] }) {
       {n ? (
         <>
           <div className="row" style={{ gap: 16 }}>
-            {n.score !== null && <Ring value={n.score} max={100} color={SCORE_COLOR(n.score)} size={84} label={String(n.score)} />}
+            {n.score !== null && <Ring value={n.score} max={100} color={SCORE_COLOR(n.score)} size={84} label={whole(n.score)} />}
             <div>
               {n.hours !== null && <div className="big num" style={{ fontSize: 30 }}>{hoursMinutes(n.hours)}</div>}
               {n.start && n.end && <div className="mut num">{n.start} → {n.end}</div>}
@@ -111,10 +111,10 @@ function HrvDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   const change = weekChange(history.map((d) => d.hrv));
   return (
     <>
-      <div className="big num">{w.hrv}<small>ms</small></div>
+      <div className="big num">{whole(w.hrv)}<small>ms</small></div>
       {w.hrvRange && <RangeBar value={w.hrv} low={w.hrvRange[0]} high={w.hrvRange[1]} span={340} />}
       <Reading title={title}>{text}</Reading>
-      <Stats items={[['Noches en tu rango', inRange.nights ? `${inRange.inRange} de ${inRange.nights}` : '—'], ['Contra la semana pasada', change === null ? '—' : signed(change, 'ms')], ['Promedio de 7 días', `${w.hrvWeekly ?? '—'} ms`]]} />
+      <Stats items={[['Noches en tu rango', inRange.nights ? `${inRange.inRange} de ${inRange.nights}` : '—'], ['Contra la semana pasada', change === null ? '—' : signed(change, 'ms')], ['Promedio de 7 días', `${w.hrvWeekly === null ? '—' : whole(w.hrvWeekly)} ms`]]} />
       <Section title="Cómo viene">
         <PeriodChart metric="hrv" label="HRV" color="#30d158" format={(v) => `${Math.round(v)} ms`} />
         <div className="leg"><span><i style={{ background: 'rgba(48,209,88,.35)' }} />Tu rango normal</span></div>
@@ -140,7 +140,7 @@ function RestingHrDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   const high = w.restingHrBaseline === null ? null : present(values).filter((v) => restingHrStatus(v, w.restingHrBaseline!) === 'elevated').length;
   return (
     <>
-      <div className="big num">{w.restingHr}<small>lpm</small></div>
+      <div className="big num">{whole(w.restingHr)}<small>lpm</small></div>
       <Reading title={title}>{text}</Reading>
       <Stats items={[['Promedio de 7 días', w.restingHrBaseline === null ? '—' : `${Math.round(w.restingHrBaseline)} lpm`], ['Contra la semana pasada', change === null ? '—' : signed(change, 'lpm')], ['Días altos en 2 semanas', high ?? '—']]} />
       <Section title="Cómo viene">
@@ -171,11 +171,11 @@ function BatteryDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   const bySleep = averageSplit(history.map((d) => ({ key: d.sleepScore, value: d.batteryCharged })), GOOD_SLEEP);
   return (
     <>
-      <div className="big num">{w.bodyBattery}<small>de 100</small></div>
+      <div className="big num">{whole(w.bodyBattery)}<small>de 100</small></div>
       <div className="meter" aria-hidden="true"><i style={{ left: `${w.bodyBattery}%` }} /></div>
       <div className="meter-scale mut3 num" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
       <Reading title={title}>{text}</Reading>
-      {today && <Stats items={[['Cargó a la noche', plus(today.batteryCharged)], ['Máximo', today.batteryHigh ?? '—'], ['Más bajo', today.batteryLow ?? '—']]} />}
+      {today && <Stats items={[['Cargó a la noche', plus(today.batteryCharged)], ['Máximo', today.batteryHigh === null ? '—' : whole(today.batteryHigh)], ['Más bajo', today.batteryLow === null ? '—' : whole(today.batteryLow)]]} />}
       <Section title="De mínimo a máximo, cada día">
         <RangeBars label="Body Battery de las últimas 2 semanas" lows={history.map((d) => d.batteryLow)} highs={history.map((d) => d.batteryHigh)} labels={dates(history)} color="#64d2ff" />
       </Section>

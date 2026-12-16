@@ -1,6 +1,6 @@
 // Small SVG charts in the mocks' style. Each one only draws; numbers come from the API.
 import { useEffect, useId, useRef, useState } from 'react';
-import { hoursMinutes, num } from '../lib/format';
+import { hoursMinutes, num, whole } from '../lib/format';
 
 const WIDTH = 300;
 
@@ -117,8 +117,8 @@ export function RangeBar({ value, low, high, color = '#30d158', span = 140 }: { 
       <rect x="0" y="12" width={span} height="8" rx="4" fill="rgba(255,255,255,.08)" />
       <rect x={x(low)} y="12" width={x(high) - x(low)} height="8" rx="4" fill="rgba(48,209,88,.45)" />
       <circle cx={x(value)} cy="16" r="6" fill="#fff" stroke={color} strokeWidth="2.5" />
-      <text x={x(low)} y="32" fontSize="9" fill="rgba(235,235,245,.45)">{low}</text>
-      <text x={x(high)} y="32" fontSize="9" fill="rgba(235,235,245,.45)" textAnchor="end">{high}</text>
+      <text x={x(low)} y="32" fontSize="9" fill="rgba(235,235,245,.45)">{whole(low)}</text>
+      <text x={x(high)} y="32" fontSize="9" fill="rgba(235,235,245,.45)" textAnchor="end">{whole(high)}</text>
     </svg>
   );
 }

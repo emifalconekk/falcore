@@ -4,6 +4,11 @@ export function num(value: number, decimals = 0): string {
   return value.toLocaleString(LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
+/** Heart rate, HRV, scores, load: whole numbers, as Garmin shows them. */
+export function whole(value: number): string {
+  return num(Math.round(value));
+}
+
 /** 13 km, 13,5 km: decimals only when there are any. */
 export function km(value: number): string {
   return `${num(value, value % 1 ? 1 : 0)} km`;

@@ -1,6 +1,6 @@
 import type { SleepView } from '@panel/core';
 import { useApi } from '../lib/api';
-import { hoursMinutes, num, shortDate, weekdayShort } from '../lib/format';
+import { hoursMinutes, num, shortDate, weekdayShort, whole } from '../lib/format';
 import { Bars, Ring, StageBar } from '../ui/charts';
 import { SCORE_COLOR } from '../ui/colors';
 import { Icon } from '../ui/Icon';
@@ -17,7 +17,7 @@ export function Sleep() {
         <div className="card">
           <div className="kicker"><Icon name="moon" small />Anoche</div>
           <div className="row" style={{ gap: 16 }}>
-            {n.score !== null && <Ring value={n.score} max={100} color={SCORE_COLOR(n.score)} size={84} label={String(n.score)} />}
+            {n.score !== null && <Ring value={n.score} max={100} color={SCORE_COLOR(n.score)} size={84} label={whole(n.score)} />}
             <div>
               {n.hours !== null && <div className="big num" style={{ fontSize: 30 }}>{hoursMinutes(n.hours)}</div>}
               {n.start && n.end && <div className="mut">{n.start} → {n.end}</div>}
@@ -34,8 +34,8 @@ export function Sleep() {
             </>
           )}
           <div className="divider" />
-          <div className="kv"><span>HRV</span><b className="num">{n.hrv ?? '—'} ms</b></div>
-          <div className="kv"><span>FC en reposo</span><b className="num">{n.restingHr ?? '—'} lpm</b></div>
+          <div className="kv"><span>HRV</span><b className="num">{n.hrv === null ? '—' : whole(n.hrv)} ms</b></div>
+          <div className="kv"><span>FC en reposo</span><b className="num">{n.restingHr === null ? '—' : whole(n.restingHr)} lpm</b></div>
         </div>
       ) : <div className="card mut">Todavía no llegó la noche de hoy.</div>}
 
