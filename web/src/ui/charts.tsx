@@ -175,7 +175,7 @@ export function Bars({ values, labels, tips = labels, color, unit = '', format =
         const lit = index === null ? i === values.length - 1 : i === index;
         return (
           <g key={i}>
-            <rect className="grow" style={{ animationDelay: `${i * 30}ms` }} x={i * w + gap / 2} y={100 - h} width={w - gap} height={Math.max(h, 1)} rx={Math.min(3, (w - gap) / 2)} fill={color} opacity={lit ? 1 : 0.55} />
+            <rect className="grow" style={{ animationDelay: `${i * Math.min(30, 450 / values.length)}ms` }} x={i * w + gap / 2} y={100 - h} width={w - gap} height={Math.max(h, 1)} rx={Math.min(3, (w - gap) / 2)} fill={color} opacity={lit ? 1 : 0.55} />
             {showsLabel(i, values.length) && <text x={i * w + w / 2} y="116" textAnchor={values.length > 14 ? (i === 0 ? 'start' : 'end') : 'middle'} fontSize="9" fill="rgba(235,235,245,.45)">{labels[i]}</text>}
           </g>
         );
