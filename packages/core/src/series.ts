@@ -21,8 +21,13 @@ function mean(values: number[]): number | null {
   return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 }
 
+/** The first day the period covers. */
+export function periodStart(period: Period, today: string, firstDate: string | null): string {
+  return period === 'all' ? (firstDate ?? today) : addDays(today, 1 - DAYS_SHOWN[period]);
+}
+
 function bucketStarts(period: Period, today: string, firstDate: string | null): { starts: string[]; weekly: boolean } {
-  const from = period === 'all' ? (firstDate ?? today) : addDays(today, 1 - DAYS_SHOWN[period]);
+  const from = periodStart(period, today, firstDate);
   const weekly = period === 'year' || period === 'all';
   const starts: string[] = [];
   const step = weekly ? 7 : 1;

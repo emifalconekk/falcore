@@ -17,4 +17,4 @@ export * from './watch';
 export { DEFAULT_TODAY_CARDS, loadZone, TODAY_CARDS, validTodayCards, type TodayCard } from './today-cards';
 export { averageSplit, daysUntil, kgChange, nextRace, weekTotals } from './today-insights';
 export { seasonOf, type Season } from './season';
-export { PERIODS, periodSeries, SERIES_METRICS, type Combine, type Period, type Sample, type SeriesMetric, type SeriesPoint } from './series';
+export { PERIODS, periodSeries, periodStart, SERIES_METRICS, type Combine, type Period, type Sample, type SeriesMetric, type SeriesPoint } from './series';

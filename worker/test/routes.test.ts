@@ -111,6 +111,14 @@ describe('screens', () => {
     const progress = (await (await call('/progress')).json()) as { running: { kmPerWeek: unknown[] } };
     expect(progress.running.kmPerWeek).toHaveLength(12);
   });
+
+  it('serve a metric over a period, and refuse unknown metrics or periods', async () => {
+    const res = await call('/series?metric=hrv&period=month');
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { points: unknown[] }).points).toHaveLength(30);
+    expect((await call('/series?metric=calories&period=month')).status).toBe(400);
+    expect((await call('/series?metric=hrv&period=decade')).status).toBe(400);
+  });
 });
 
 describe('Today cards', () => {
