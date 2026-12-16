@@ -15,7 +15,7 @@ import { moveOptions } from '../db/plan-moves';
 import { readProfile, readSetting, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, daysBetween, gymBetween, lastSyncAt, planBetween, threadIdFor } from '../db/queries';
 import type { ActivityRow, DayRow, PlanRow } from '../db/rows';
-import { currentVdot, goalView, sessionView } from './shared';
+import { currentVdot, goalView, raceDates, sessionView } from './shared';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
@@ -157,7 +157,7 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
     db.prepare('SELECT date, kg FROM weights WHERE date BETWEEN ? AND ? ORDER BY date').bind(addDays(today, -WEIGHT_DAYS), today).all<{ date: string; kg: number }>(),
   ]);
   const day = days.find((d) => d.date === today);
-  const vdot = currentVdot(runs, today, profile);
+  const vdot = currentVdot(runs, today, profile, raceDates(goals));
   const loadRatio = loadSeries(dailyLoads(runs, addDays(today, -60), today)).at(-1)?.ratio ?? null;
   const runRow = plan.find((p) => p.date === today);
   const gymName = profile.gymSplit[WEEKDAY_KEYS[weekdayOf(today)]!];

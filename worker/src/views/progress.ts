@@ -15,7 +15,7 @@ import {
 import { readProfile, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, gymBetween } from '../db/queries';
 import type { ActivityRow, GymRow } from '../db/rows';
-import { currentVdot, goalView } from './shared';
+import { currentVdot, currentVdotDetail, goalView, raceDates } from './shared';
 import { raceGoalView, sleepGoalDetails } from './goals';
 
 const HISTORY_DAYS = 180;
@@ -52,9 +52,9 @@ function monthlyPaceAtHr(runs: ActivityRow[], profile: Profile) {
     .sort((a, b) => a.month.localeCompare(b.month));
 }
 
-function vdotSeries(runs: ActivityRow[], profile: Profile, today: string) {
+function vdotSeries(runs: ActivityRow[], profile: Profile, today: string, races: string[]) {
   return weekStarts(today, WEEKS_SHOWN)
-    .map((week) => ({ date: week, vdot: currentVdot(runs, addDays(week, 6), profile) }))
+    .map((week) => ({ date: week, vdot: currentVdot(runs, addDays(week, 6), profile, races) }))
     .filter((p): p is { date: string; vdot: number } => p.vdot !== null);
 }
 
@@ -75,16 +75,20 @@ export async function buildProgress(db: D1Database, today: string): Promise<Prog
   const from = addDays(today, -HISTORY_DAYS);
   const [all, gym, goals] = await Promise.all([activitiesBetween(db, from, today), gymBetween(db, from, today), allGoals(db)]);
   const runs = all.filter((a) => a.sport === 'run');
-  const vdot = currentVdot(runs, today, profile);
+  const races = raceDates(goals);
+  const now = currentVdotDetail(runs, today, profile, races);
+  const vdot = now?.vdot ?? null;
   const loads = new Map<string, number>();
   for (const r of runs) loads.set(r.date, (loads.get(r.date) ?? 0) + (r.training_load ?? 0));
-  const weekly = vdotSeries(runs, profile, today);
+  const weekly = vdotSeries(runs, profile, today, races);
   const days = [];
   for (let d = addDays(today, -HISTORY_DAYS); d <= today; d = addDays(d, 1)) days.push({ date: d, load: loads.get(d) ?? 0 });
 
   return {
     running: {
       vdot,
+      vdotStale: now?.stale ?? false,
+      vdotFrom: now?.from ?? null,
       vdotSeries: weekly,
       load: loadSeries(days).slice(-56),
       predictions: vdot
