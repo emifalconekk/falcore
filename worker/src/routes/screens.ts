@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { addDays, PERIODS, SERIES_METRICS, type Period, type SeriesMetric } from '@panel/core';
 import { analyzeRun, runThread } from '../coach/automatic';
 import { coachClient } from '../coach/client';
-import { isDate, localDate } from '../dates';
+import { isDate, localDate, localTime } from '../dates';
 import type { AppEnv } from '../env';
 import { recentActivities, threadIdFor } from '../db/queries';
 import { buildCalendar } from '../views/calendar';
@@ -16,7 +16,10 @@ import { buildToday } from '../views/today';
 const MAX_CALENDAR_DAYS = 62;
 
 export const screens = new Hono<AppEnv>()
-  .get('/today', async (c) => c.json(await buildToday(c.env.DB, c.req.query('date') ?? localDate(c.env.TIMEZONE))))
+  .get('/today', async (c) => {
+    const date = c.req.query('date');
+    return c.json(await buildToday(c.env.DB, date ?? localDate(c.env.TIMEZONE), date ? undefined : localTime(c.env.TIMEZONE)));
+  })
   .get('/sleep', async (c) => c.json(await buildSleep(c.env.DB, localDate(c.env.TIMEZONE))))
   .get('/progress', async (c) => c.json(await buildProgress(c.env.DB, localDate(c.env.TIMEZONE))))
   .get('/series', async (c) => {
