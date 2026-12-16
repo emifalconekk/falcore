@@ -20,6 +20,13 @@ function GoalCard({ label, open, sheet, children }: { label: string; open: Open;
   );
 }
 
+/** Whether the trend gets to the goal by the race date. */
+const PACE = {
+  green: { color: '#30d158', text: 'llega a tiempo' },
+  yellow: { color: '#ffd60a', text: 'llega justo' },
+  red: { color: '#ff453a', text: 'con esta tendencia no llega' },
+} as const;
+
 function RaceCard({ g, open }: { g: RaceGoalView; open: Open }) {
   const gap = g.predictedSec !== null && g.targetSec !== null ? g.predictedSec - g.targetSec : null;
   return (
@@ -30,7 +37,11 @@ function RaceCard({ g, open }: { g: RaceGoalView; open: Open }) {
         <div><div className="sv num">{g.targetSec === null ? '—' : clock(g.targetSec)}</div><div className="sl">objetivo</div></div>
         {g.daysLeft !== null && <div><div className="sv num">{whole(g.daysLeft)} días</div><div className="sl">{shortDate(g.date!)}</div></div>}
       </div>
-      {g.progress !== null && <div className="minibar"><i style={{ width: `${g.progress * 100}%`, background: '#30d158' }} /></div>}
+      {g.bar != null && g.pace != null && (
+        <div className="minibar" role="img" aria-label={`${Math.round(g.bar * 100)} % de la mejora que pide la meta · ${PACE[g.pace].text}`}>
+          <i style={{ width: `${g.bar * 100}%`, background: PACE[g.pace].color }} />
+        </div>
+      )}
       <div className="mut" style={{ marginTop: 6 }}>
         {gap !== null && gap > 0 ? `faltan ${clock(gap)}` : 'el VDOT de hoy ya alcanza'}
         {gap !== null && gap > 0 && (g.reachOn ? ` · llegarías el ${shortDate(g.reachOn)}` : ' · con la mejora de estas semanas no llega')}

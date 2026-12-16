@@ -108,7 +108,10 @@ export async function buildProgress(db: D1Database, today: string): Promise<Prog
     },
     gym: gymSection(gym, today),
     goals: goals.map((g) => goalView(g, vdot)),
-    races: goals.map((g) => raceGoalView(g, goalView(g, vdot), runs, weekly, today)),
+    races: goals.map((g) => {
+      const startVdot = currentVdot(runs, g.created_at.slice(0, 10), profile, races) ?? weekly[0]?.vdot ?? null;
+      return raceGoalView(g, goalView(g, vdot), runs, weekly, today, startVdot);
+    }),
     sleepGoals: await sleepGoalDetails(db, today),
   };
 }

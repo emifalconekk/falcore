@@ -181,6 +181,12 @@ export type ProgressView = {
 export type RaceGoalView = GoalView & {
   predictedSec: number | null; daysLeft: number | null; reachOn: string | null;
   attempts: { date: string; timeSec: number }[]; achievedOn: string | null;
+  /** Predicted time the day the goal was set, where the bar starts. */
+  startSec: number | null;
+  /** Share of the improvement done, from `startSec` (0) to the target (1). */
+  bar: number | null;
+  /** Whether the trend gets there by the race date. */
+  pace: 'green' | 'yellow' | 'red' | null;
 };
 /** A sleep goal with the last month night by night: the number that counts for it, and whether it met it. */
 export type SleepGoalDetail = SleepGoalView & { history: { date: string; met: boolean | null; value: string | number | null }[] };

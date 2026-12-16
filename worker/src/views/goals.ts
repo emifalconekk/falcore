@@ -1,6 +1,6 @@
 // How each goal is going, for the Metas tab of Progress.
 import {
-  addDays, daysUntil, meanClock, nightMeetsGoal, raceAttempts, raceTimeForVdot, sleepGoalProgress, vdotReachDate,
+  addDays, daysUntil, goalBar, goalPace, meanClock, nightMeetsGoal, raceAttempts, raceTimeForVdot, sleepGoalProgress, vdotReachDate,
   type GoalNight, type GoalView, type RaceGoalView, type SleepGoal, type SleepGoalDetail,
 } from '@panel/core';
 import { daysBetween } from '../db/queries';
@@ -10,22 +10,34 @@ import { night } from './sleep';
 
 const SLEEP_HISTORY_DAYS = 30;
 
-export function raceGoalView(row: GoalRow, view: GoalView, runs: ActivityRow[], weekly: { date: string; vdot: number }[], today: string): RaceGoalView {
+/** `startVdot` is the VDOT the day the goal was set: the bar starts at the time it predicted. */
+export function raceGoalView(
+  row: GoalRow, view: GoalView, runs: ActivityRow[], weekly: { date: string; vdot: number }[], today: string, startVdot: number | null,
+): RaceGoalView {
   const { distance_m: distanceM, target_s: targetSec } = row;
-  if (distanceM === null || targetSec === null) return { ...view, predictedSec: null, daysLeft: null, reachOn: null, attempts: [], achievedOn: null };
+  if (distanceM === null || targetSec === null) {
+    return { ...view, predictedSec: null, daysLeft: null, reachOn: null, attempts: [], achievedOn: null, startSec: null, bar: null, pace: null };
+  }
   const { attempts } = raceAttempts(
     { distanceM, targetSec, surface: row.surface },
     runs.filter((r) => r.distance_m && r.duration_s).map((r) => ({ date: r.date, distanceM: r.distance_m!, durationSec: r.duration_s!, surface: r.surface })),
   );
   // Only a run after the goal was set reaches it.
   const since = row.created_at.slice(0, 10);
+  const predictedSec = view.vdotNow === null ? null : raceTimeForVdot(distanceM, view.vdotNow);
+  const startSec = startVdot === null ? null : raceTimeForVdot(distanceM, startVdot);
+  const reachOn = view.vdotNeeded === null ? null : vdotReachDate(weekly, view.vdotNeeded, today);
+  const achievedOn = attempts.find((a) => a.date >= since && a.timeSec <= targetSec)?.date ?? null;
   return {
     ...view,
-    predictedSec: view.vdotNow === null ? null : raceTimeForVdot(distanceM, view.vdotNow),
+    predictedSec,
     daysLeft: row.date === null ? null : daysUntil(today, row.date),
-    reachOn: view.vdotNeeded === null ? null : vdotReachDate(weekly, view.vdotNeeded, today),
+    reachOn,
     attempts,
-    achievedOn: attempts.find((a) => a.date >= since && a.timeSec <= targetSec)?.date ?? null,
+    achievedOn,
+    startSec,
+    bar: achievedOn ? 1 : startSec === null || predictedSec === null ? null : goalBar(startSec, predictedSec, targetSec),
+    pace: achievedOn ? 'green' : goalPace(reachOn, row.date),
   };
 }
 
