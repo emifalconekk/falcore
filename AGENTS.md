@@ -24,7 +24,7 @@ Personal training panel: running (Garmin), gym (openGym), sleep and weight, with
 ## Project rules
 - Whatever can be calculated is calculated in `packages/core`. The AI explains, converses and proposes; it never invents a number.
 - Simplest version first.
-- The gym is not prescribed: openGym owns progression.
+- The gym is not prescribed: openGym owns progression. The coach reads weights and reps and, only when asked, proposes one line that Emilio accepts with a tap; it lands as the exercise's note in openGym and Emilio changes the weight himself.
 - No personal data in the repo: tests and fixtures use invented data.
 - Keys only in Cloudflare secrets, GitHub Secrets or a git-ignored `.dev.vars`. Never in code, commits or messages.
 - UI copy in Spanish (rioplatense); units km, min/km, km/h, °C, kg. Everything else in English.

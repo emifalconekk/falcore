@@ -21,3 +21,4 @@ export { memoryFromMarkdown, type MemoryLine } from './memory-import';
 export { meanClock, nightMeetsGoal, SLEEP_GOAL_KINDS, sleepGoalProgress, validSleepTarget, type GoalNight, type SleepGoal, type SleepGoalKind, type SleepGoalProgress } from './sleep-goals';
 export { splitMarkers, type ActionState, type ChatAction, type ChatPart, type CoachStatus, type Marker, type PanelBlock, type RunCompare, type Segment, type WeekDay } from './chat';
 export { runTemplate, weekTemplate, type ReplyTemplate } from './templates';
+export * from './gym';

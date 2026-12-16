@@ -74,9 +74,13 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
     const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = await Promise.all(
       calls.map(async (call) => {
         const result = await runTool(db, call.name, call.input as Record<string, unknown>);
-        const input = call.input as { text?: unknown; date?: unknown };
+        const input = call.input as { text?: unknown; date?: unknown; exercise?: unknown };
         // A weather answer always shows the forecast of the day it looked up.
         if (call.name === 'get_forecast' && typeof input.date === 'string' && !result.isError) always.push(`[[block forecast ${input.date}]]`);
+        if (call.name === 'propose_gym_note' && !result.isError) {
+          const { exercise } = JSON.parse(result.content) as { exercise: string };
+          remembered.push({ kind: 'action', action: { type: 'gymnote', exerciseId: String(input.exercise), title: exercise, text: String(input.text).trim(), state: 'pending' } });
+        }
         if (call.name === 'remember' && !result.isError) remembered.push({ kind: 'note', text: `Guardado en tu memoria: ${String(input.text).trim()}` });
         return { type: 'tool_result' as const, tool_use_id: call.id, content: result.content, is_error: result.isError };
       }),

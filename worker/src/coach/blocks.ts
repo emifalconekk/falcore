@@ -4,6 +4,7 @@ import {
   type ChatAction, type ChatPart, type HourForecast, type Marker, type PanelBlock, type Period, type RunCompare, type SeriesMetric, type WeekDay,
 } from '@panel/core';
 import { isDate } from '../dates';
+import { exerciseName, exerciseSessions, gymNames } from '../db/gym';
 import { moveCheckFor } from '../db/plan-moves';
 import { readProfile, readSetting } from '../db/profile';
 import { activitiesBetween, daysBetween, gymBetween, planBetween } from '../db/queries';
@@ -85,6 +86,11 @@ const BLOCKS: Record<string, Builder> = {
     const runs = similarRuns(current, await activitiesBetween(db, addDays(current.date, -SIMILAR_DAYS), current.date));
     if (runs.length < 2) throw new Missing('No hay corridas parecidas en los últimos 90 días.');
     return { type: 'similar', title: `Comparada con ${runs.length - 1} parecida${runs.length > 2 ? 's' : ''}`, runs };
+  },
+  gym: async (db, [id], today) => {
+    const sessions = await exerciseSessions(db, id ?? '', today);
+    if (!sessions.length) throw new Missing('No hay sesiones de ese ejercicio en openGym.');
+    return { type: 'gym', title: `${exerciseName(await gymNames(db), id!)} · últimas sesiones`, sessions };
   },
   week: async (db, [monday], today) => {
     if (!isDate(monday) || dayOf(monday) !== 1) throw new Missing(NOT_BUILT);
