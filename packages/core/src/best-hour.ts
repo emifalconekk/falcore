@@ -1,6 +1,8 @@
 // Coach heat rule: run early or after 19:30, never midday; prefer cool, dry air and no rain or storms.
-/** Dew point, feels-like, wind and storm are missing in forecasts stored before they were synced. */
-export type HourForecast = { time: string; tempC: number; precipProb: number; dewC?: number; feelsC?: number; windKmh?: number; storm?: boolean };
+/** Dew point, feels-like, wind, storm, rain mm and gusts are missing in forecasts stored before they were synced. */
+export type HourForecast = {
+  time: string; tempC: number; precipProb: number; dewC?: number; feelsC?: number; windKmh?: number; storm?: boolean; precipMm?: number; gustKmh?: number;
+};
 export type ForecastDay = { date: string; hours: HourForecast[]; best: HourForecast | null };
 
 const RAIN_LIKELY = 50;

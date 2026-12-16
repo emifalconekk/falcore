@@ -231,3 +231,7 @@ html[data-season] .glow{display:none}
 .calday.out{opacity:.4}
 .calsqs{display:flex;gap:2px;justify-content:center;min-height:14px}
 .calsq{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:4px;font-size:9px;font-weight:800;font-style:normal;line-height:1;box-sizing:border-box}
+.wx{width:12px;height:12px;fill:none;stroke:#ffb340;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.calwx{display:flex;gap:1px;justify-content:center;min-height:12px}
+.wxstrip{margin:-4px -4px 12px;padding:10px 12px;border-radius:12px;background:rgba(255,179,64,.12);border:1px solid rgba(255,179,64,.35)}
+.wxstrip .wx{width:16px;height:16px}

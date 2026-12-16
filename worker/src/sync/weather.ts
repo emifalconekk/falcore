@@ -2,7 +2,7 @@ import type { HourForecast } from '@panel/core';
 import { writeSetting } from '../db/profile';
 
 // Montevideo; the forecast only needs the city. Today, tomorrow and the day after.
-const FIELDS = 'temperature_2m,dew_point_2m,apparent_temperature,precipitation_probability,wind_speed_10m,weather_code';
+const FIELDS = 'temperature_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,weather_code';
 const FORECAST_URL = `https://api.open-meteo.com/v1/forecast?latitude=-34.9&longitude=-56.16&hourly=${FIELDS}&timezone=America%2FMontevideo&forecast_days=3`;
 
 // WMO weather codes 95 to 99 are thunderstorms.
@@ -14,7 +14,9 @@ type Hourly = {
   dew_point_2m: number[];
   apparent_temperature: number[];
   precipitation_probability: (number | null)[];
+  precipitation?: number[];
   wind_speed_10m: number[];
+  wind_gusts_10m?: number[];
   weather_code: number[];
 };
 
@@ -29,6 +31,8 @@ export async function syncWeather(db: D1Database, fetcher: typeof fetch = fetch)
     feelsC: h.apparent_temperature[i]!,
     precipProb: h.precipitation_probability[i] ?? 0,
     windKmh: h.wind_speed_10m[i]!,
+    precipMm: h.precipitation?.[i],
+    gustKmh: h.wind_gusts_10m?.[i],
     storm: h.weather_code[i]! >= STORM_FROM,
   }));
   await writeSetting(db, 'forecast', hours);

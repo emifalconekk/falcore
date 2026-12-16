@@ -1,6 +1,7 @@
 import { readMessages, textOf } from '../coach/thread';
 import {
   addDays,
+  alertsByDay,
   bestRunWindow,
   loadSeries,
   mondayOf,
@@ -8,8 +9,10 @@ import {
   type HourForecast,
   type DayTrend,
   type TodayView,
+  type WeatherAlert,
 } from '@panel/core';
-import { readProfile, readSetting } from '../db/profile';
+import { moveOptions } from '../db/plan-moves';
+import { readProfile, readSetting, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, daysBetween, gymBetween, lastSyncAt, planBetween, threadIdFor } from '../db/queries';
 import type { ActivityRow, DayRow, PlanRow } from '../db/rows';
 import { currentVdot, goalView, sessionView } from './shared';
@@ -108,6 +111,19 @@ function trend(d: DayRow): DayTrend {
   };
 }
 
+/** Today's run while it is to do; otherwise tomorrow's, so the card always looks ahead. */
+async function upcomingRun(db: D1Database, plan: PlanRow[], today: string, profile: Profile, alerts: Record<string, WeatherAlert[]>): Promise<TodayView['upcoming']> {
+  const todays = plan.find((p) => p.date === today && p.status === 'planned');
+  const row = todays ?? plan.find((p) => p.date === addDays(today, 1) && p.status === 'planned');
+  if (!row) return null;
+  return {
+    day: todays ? 'today' : 'tomorrow',
+    session: sessionView(row, profile),
+    alerts: alerts[row.date] ?? [],
+    moveOptions: await moveOptions(db, row, today, alerts),
+  };
+}
+
 export async function buildToday(db: D1Database, today: string): Promise<TodayView> {
   const profile = await readProfile(db);
   const tomorrow = addDays(today, 1);
@@ -131,6 +147,7 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
   const burned = day?.calories_total ?? null;
   const isSunday = weekdayOf(today) === 0;
   const best = runRow ? bestRunWindow((forecast ?? []).filter((h) => h.time.startsWith(today))) : null;
+  const upcoming = await upcomingRun(db, plan, today, profile, alertsByDay(forecast ?? []));
 
   return {
     date: today,
@@ -138,6 +155,7 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
     sync: { lastAt: syncAt, hasToday: day !== undefined },
     widgets: widgets(day, days.filter((d) => d.date > addDays(today, -7)), vdot, loadRatio),
     run: runRow ? sessionView(runRow, profile) : null,
+    upcoming,
     gym: gymName ? { name: gymName, done: gym.length > 0 } : null,
     bestHour: best ? { time: best.time.slice(11, 16), tempC: best.tempC, ...(best.dewC !== undefined && { dewC: best.dewC }) } : null,
     calories: { burned },
