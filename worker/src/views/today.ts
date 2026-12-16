@@ -125,7 +125,7 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
     widgets: widgets(day, days.filter((d) => d.date > addDays(today, -7)), vdot, loadRatio),
     run: runRow ? sessionView(runRow, profile) : null,
     gym: gymName ? { name: gymName, done: gym.length > 0 } : null,
-    bestHour: best ? { time: best.time.slice(11, 16), tempC: best.tempC } : null,
+    bestHour: best ? { time: best.time.slice(11, 16), tempC: best.tempC, ...(best.dewC !== undefined && { dewC: best.dewC }) } : null,
     calories: { burned },
     goals: goals.map((g) => goalView(g, vdot)),
     weeklySummary: isSunday ? { weekStart, threadId: await threadIdFor(db, 'week', weekStart) } : null,
