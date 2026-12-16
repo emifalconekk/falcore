@@ -28,3 +28,10 @@ One issue per chat. Do not start the next one; Emilio opens a new chat for it.
 
 ## When Emilio merges
 The issue closes through `Closes #N`. If the board's "Item closed" workflow is on, the card moves to Done by itself; if not, the next run's `sweep` moves it.
+
+## Auto mode
+When Emilio asks to do all the issues ("haceme todas las issues", "hacelo automático"), loop instead of stopping after one:
+- After step 9, wait for CI (`gh pr checks N --watch`). Green: mark the PR ready, `gh pr merge N --squash --delete-branch`, `board.sh move N Done`, and take the next issue from fresh `main`. Red: fix it on the branch and wait again.
+- An issue that needs a decision only Emilio can make: label `needs: emilio`, comment the question, card back to Todo, and go on with the next one. Same for issues that need his hands (an Apple account, a device, a paid service).
+- An existing test the issue makes obsolete (it pins the old behavior the issue replaces): update it in its own commit and say so in the PR.
+- At the end, one summary for Emilio: what merged, what is waiting on him and why.
