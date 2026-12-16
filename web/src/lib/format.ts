@@ -59,3 +59,8 @@ export function sinceText(iso: string | null, now = Date.now()): string {
   const hours = Math.round(minutes / 60);
   return hours < 48 ? `${hours} h` : `${Math.round(hours / 24)} días`;
 }
+
+/** "jue 7 mar": weekday and date, short. */
+export function dayAndDate(date: string): string {
+  return `${DAYS[new Date(`${date}T12:00:00Z`).getUTCDay()]!.slice(0, 3).toLowerCase()} ${shortDate(date)}`;
+}

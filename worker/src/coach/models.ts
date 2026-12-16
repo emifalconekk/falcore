@@ -1,4 +1,6 @@
 // Model choice by monthly spend, and what each call costs (USD per million tokens).
+import type { CoachStatus } from '@panel/core';
+
 export const MAIN_MODEL = 'claude-sonnet-5-5';
 export const CHEAP_MODEL = 'claude-haiku-5-5';
 export const SWITCH_TO_CHEAP_USD = 4;
@@ -31,6 +33,15 @@ export function modelFor(spentUsd: number): string | null {
 export async function spentThisMonth(db: D1Database, now = new Date()): Promise<number> {
   const row = await db.prepare('SELECT COALESCE(SUM(usd), 0) AS usd FROM ai_costs WHERE at LIKE ?').bind(`${now.toISOString().slice(0, 7)}%`).first<{ usd: number }>();
   return row?.usd ?? 0;
+}
+
+/** For the chat's banners: whether the coach answers, with the cheap model, or not until next month. */
+export async function coachStatus(db: D1Database, connected: boolean, now = new Date()): Promise<CoachStatus> {
+  if (!connected) return { state: 'offline', resetsOn: null };
+  const spent = await spentThisMonth(db, now);
+  if (spent < SWITCH_TO_CHEAP_USD) return { state: 'ok', resetsOn: null };
+  const resetsOn = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
+  return { state: spent >= MONTHLY_CAP_USD ? 'capped' : 'cheap', resetsOn };
 }
 
 export async function logCost(db: D1Database, model: string, purpose: string, usage: Usage): Promise<void> {

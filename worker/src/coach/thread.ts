@@ -1,11 +1,13 @@
 // Threads keep every content block the API returned, so later turns resend them unchanged.
 import type Anthropic from '@anthropic-ai/sdk';
+import type { ChatPart } from '@panel/core';
 import type { MessageRow, ThreadRow } from '../db/rows';
 import { CHEAP_MODEL, logCost } from './models';
 import type { CoachClient } from './reply';
 
 type Block = Anthropic.Beta.Messages.BetaContentBlockParam;
-export type Stored = { blocks: Block[]; hidden?: boolean };
+/** `view` is how the chat shows a coach reply: its text with the panel blocks and actions built in. */
+export type Stored = { blocks: Block[]; hidden?: boolean; view?: ChatPart[] };
 
 /** A free chat keeps this title until the first answer names it. */
 export const NEW_CHAT_TITLE = 'Charla nueva';

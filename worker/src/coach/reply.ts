@@ -1,5 +1,7 @@
 // One coach turn: send the thread, run any tool calls, store everything, log the cost.
 import type Anthropic from '@anthropic-ai/sdk';
+import type { ChatPart } from '@panel/core';
+import { buildParts } from './blocks';
 import { logCost, MAIN_MODEL, modelFor, spentThisMonth } from './models';
 import { COACH_PROMPT, contextBlock } from './prompt';
 import { addMessage, readMessages, textOf, type Stored } from './thread';
@@ -40,6 +42,7 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
     { type: 'text', text: await contextBlock(db, today) },
   ];
   const messages = asTurns(await readMessages(db, threadId));
+  const remembered: ChatPart[] = [];
 
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const response = await client.create({ ...paramsFor(model, system, messages), cache_control: { type: 'ephemeral' } });
@@ -49,14 +52,18 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
       await addMessage(db, threadId, 'assistant', { blocks: [{ type: 'text', text: REFUSED }] });
       return REFUSED;
     }
-    await addMessage(db, threadId, 'assistant', { blocks, hidden: response.stop_reason === 'tool_use' });
+    const final = response.stop_reason !== 'tool_use';
+    const view = final ? [...(await buildParts(db, textOf(blocks), today)), ...remembered] : undefined;
+    await addMessage(db, threadId, 'assistant', { blocks, hidden: !final, view });
     messages.push({ role: 'assistant', content: blocks });
-    if (response.stop_reason !== 'tool_use') return textOf(blocks);
+    if (final) return textOf(blocks);
 
     const calls = response.content.filter((b): b is Anthropic.Beta.Messages.BetaToolUseBlock => b.type === 'tool_use');
     const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = await Promise.all(
       calls.map(async (call) => {
         const result = await runTool(db, call.name, call.input as Record<string, unknown>);
+        const input = call.input as { text?: unknown };
+        if (call.name === 'remember' && !result.isError) remembered.push({ kind: 'note', text: `Guardado en tu memoria: ${String(input.text).trim()}` });
         return { type: 'tool_result' as const, tool_use_id: call.id, content: result.content, is_error: result.isError };
       }),
     );
