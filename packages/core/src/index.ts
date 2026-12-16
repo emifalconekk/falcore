@@ -1,7 +1,7 @@
 export { bestRunWindow, forecastByDay, type ForecastDay, type HourForecast } from './best-hour';
 export { formatDuration, parseDuration } from './duration';
 export { bedtimeSpread, nightsInRange, weekChange } from './trends';
-export { bodyBatteryLevel, hrvStatus, restingHrStatus, type BodyBatteryLevel, type HrvStatus, type RestingHrStatus } from './readings';
+export { bodyBatteryLevel, bodyBatteryReading, hrvReading, hrvStatus, restingHrReading, restingHrStatus, sleepReading, type BodyBatteryLevel, type HrvStatus, type RestingHrStatus } from './readings';
 export { loadSeries, type DailyLoad, type LoadPoint } from './load';
 export { longRunCapKm, type RunDistance } from './long-run';
 export { gymStreak, runningWeekDone, type PlannedRun } from './streaks';
