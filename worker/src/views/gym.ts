@@ -1,9 +1,9 @@
 // The gym as Progress shows it: sessions, routines, exercises and muscle groups, all from openGym's data.
 import {
-  addDays, bestOneRepMax, mondayOf, muscleGroup, sessionVolume,
+  addDays, bestOneRepMax, mondayOf, muscleGroup, sessionVolume, volumeChange,
   type GymEntry, type GymExerciseView, type GymRoutineView, type GymSessionDetail, type GymView,
 } from '@panel/core';
-import { exerciseName, gymNames } from '../db/gym';
+import { bodyPart, exerciseName, gymNames } from '../db/gym';
 import { readSetting } from '../db/profile';
 import { gymBetween } from '../db/queries';
 import type { GymRoutine } from '../sync/opengym';
@@ -32,7 +32,7 @@ export async function buildGym(db: D1Database, today: string): Promise<GymView> 
     id: r.id, date: r.date, name: r.name, routineId: r.routine_id, durationS: r.duration_s, prs: JSON.parse(r.prs) as string[], entries: JSON.parse(r.entries) as GymEntry[],
   }));
   const name = (id: string) => exerciseName(names, id);
-  const group = (id: string) => muscleGroup(groups[id]);
+  const group = (id: string) => muscleGroup(bodyPart(groups, id));
   const policyOf = (id: string) => policyName(routines.find((r) => r.exercises.includes(id))?.policy);
 
   const sessionViews: GymSessionDetail[] = [...sessions].reverse().slice(0, SESSIONS_SHOWN).map((s) => ({
@@ -46,10 +46,12 @@ export async function buildGym(db: D1Database, today: string): Promise<GymView> 
   const weeks = weekStarts(today, WEEKS);
   const routineViews: GymRoutineView[] = routines.map((r) => {
     const own = sessions.filter((s) => s.routineId === r.id);
+    const volumes = own.map((s) => ({ date: s.date, volume: sessionVolume(s.entries) }));
     return {
       id: r.id, name: r.name, policy: policyName(r.policy),
       perWeek: own.filter((s) => s.date >= weeks[0]!).length / WEEKS,
-      sessions: own.map((s) => ({ date: s.date, volume: sessionVolume(s.entries) })),
+      sessions: volumes,
+      change: volumeChange(volumes),
       exercises: r.exercises.map((id) => ({ id, name: name(id) })),
     };
   });

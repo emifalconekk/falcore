@@ -29,6 +29,8 @@ test('swiping the month goes to the next or the previous one', async ({ page }) 
   await page.mouse.move(box.x + 20, y, { steps: 5 });
   await page.mouse.up();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Abril');
+  // The second swipe needs April's grid drawn; before that the finger lands on the loading state.
+  await expect(page.getByRole('grid', { name: /abril/i })).toBeVisible();
   await page.mouse.move(box.x + 20, y);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width - 20, y, { steps: 5 });

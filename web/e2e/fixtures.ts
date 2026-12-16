@@ -114,7 +114,7 @@ export const gym = {
       { id: 'sq', name: 'Sentadilla', group: 'Piernas', sets: [{ w: 60, r: 10 }, { w: 60, r: 8 }], oneRm: 80, pr: false },
     ] },
   ],
-  routines: [{ id: 'r1', name: 'Pierna', policy: 'Progresión lineal', perWeek: 1, sessions: [{ date: '2030-02-26', volume: 2640 }, { date: '2030-03-05', volume: 2760 }], exercises: [{ id: 'sq', name: 'Sentadilla' }, { id: 'curl', name: 'Curl femoral' }] }],
+  routines: [{ id: 'r1', name: 'Pierna', policy: 'Progresión lineal', perWeek: 1, change: { from: 2640, to: 2760, pct: 5 }, sessions: [{ date: '2030-02-26', volume: 2640 }, { date: '2030-03-05', volume: 2760 }], exercises: [{ id: 'sq', name: 'Sentadilla' }, { id: 'curl', name: 'Curl femoral' }] }],
   exercises: [
     { id: 'sq', name: 'Sentadilla', group: 'Piernas', policy: 'Progresión lineal', history: [{ date: '2030-02-26', oneRm: 80, topW: 60 }, { date: '2030-03-05', oneRm: 82.3, topW: 65 }], prs: ['2030-03-05'] },
     { id: 'curl', name: 'Curl femoral', group: 'Piernas', policy: 'Progresión lineal', history: [{ date: '2030-03-05', oneRm: 53.3, topW: 40 }], prs: [] },
