@@ -157,6 +157,10 @@ export type GymSessionView = { id: string; date: string; name: string; sets: num
 export type ProgressView = {
   running: {
     vdot: number | null;
+    /** True when no quality session, test or race is left in the last 6 weeks. */
+    vdotStale: boolean;
+    /** Date of the last session it counts, null when it fell back to every run. */
+    vdotFrom: string | null;
     vdotSeries: { date: string; vdot: number }[];
     load: { date: string; acute: number; chronic: number; ratio: number | null }[];
     predictions: { label: string; seconds: number }[];

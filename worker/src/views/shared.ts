@@ -2,7 +2,8 @@ import {
   formatDuration,
   stepsFor,
   vdotFromRace,
-  vdotShape,
+  vdotNow as qualityVdot,
+  type VdotNow,
   type ActivityView,
   type GoalView,
   type PlannedSession,
@@ -62,10 +63,26 @@ export function goalView(row: GoalRow, vdotNow: number | null): GoalView {
   };
 }
 
-/** Current running shape: duration-weighted effective VDOT of the last 30 days, calibrated. */
-export function currentVdot(runs: ActivityRow[], today: string, profile: Profile): number | null {
+/** Days of the race goals: a run that day is a race. */
+export function raceDates(goals: GoalRow[]): string[] {
+  return goals.filter((g) => g.kind === 'race' && g.date).map((g) => g.date!);
+}
+
+const COUNTING_KINDS = new Set(['quality', 'test']);
+
+/** Current running shape: quality sessions, tests and races of the last 6 weeks, calibrated. */
+export function currentVdotDetail(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[] = []): VdotNow | null {
   const samples = runs
     .filter((r) => r.sport === 'run' && r.effective_vdot !== null && r.duration_s !== null)
-    .map((r) => ({ date: r.date, vdot: r.effective_vdot!, durationSec: r.duration_s! }));
-  return vdotShape(samples, today, profile.vdotCalibration);
+    .map((r) => ({
+      date: r.date,
+      vdot: r.effective_vdot!,
+      durationSec: r.duration_s!,
+      counts: COUNTING_KINDS.has(r.plan_kind ?? '') || raceDates.includes(r.date),
+    }));
+  return qualityVdot(samples, today, profile.vdotCalibration);
+}
+
+export function currentVdot(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[] = []): number | null {
+  return currentVdotDetail(runs, today, profile, raceDates)?.vdot ?? null;
 }

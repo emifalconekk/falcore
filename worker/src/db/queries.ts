@@ -7,7 +7,10 @@ export async function daysBetween(db: D1Database, from: string, to: string): Pro
 
 export async function activitiesBetween(db: D1Database, from: string, to: string): Promise<ActivityRow[]> {
   const { results } = await db
-    .prepare('SELECT * FROM activities WHERE date BETWEEN ? AND ? ORDER BY start_local')
+    .prepare(
+      `SELECT a.*, (SELECT p.kind FROM plan_sessions p WHERE p.activity_id = a.id LIMIT 1) AS plan_kind
+       FROM activities a WHERE a.date BETWEEN ? AND ? ORDER BY a.start_local`,
+    )
     .bind(from, to)
     .all<ActivityRow>();
   return results;
