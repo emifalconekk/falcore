@@ -44,18 +44,18 @@ export function Goals() {
     }
     reload();
     toast('Meta borrada.', async () => {
-      const again = { kind: g.kind, distanceM: g.distanceM, targetSec: g.targetSec, date: g.date, surface: g.surface, wakeTime: g.wakeTime };
+      const again = { kind: g.kind, distanceM: g.distanceM, targetSec: g.targetSec, date: g.date, surface: g.surface };
       await api('/goals', { method: 'POST', body: JSON.stringify(again) }).catch(() => toast('No se pudo recuperar la meta.'));
       reload();
     });
   }
 
   return (
-    <Screen title="Metas" back="/ajustes">
+    <Screen title="Metas de carrera" back="/ajustes">
       <div className="card list">
         {(data ?? []).map((g) => (
           <div className="act" key={g.id}>
-            <div className="aico"><Icon name={g.kind === 'wake' ? 'sun' : 'flag'} /></div>
+            <div className="aico"><Icon name="flag" /></div>
             <div className="ab">
               <div className="an">{g.label}</div>
               <div className="am">

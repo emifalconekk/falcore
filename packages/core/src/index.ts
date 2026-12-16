@@ -18,3 +18,4 @@ export { averageSplit, daysUntil, kgChange, nextRace, weekTotals } from './today
 export { seasonOf, type Season } from './season';
 export { PERIODS, periodSeries, periodStart, SERIES_METRICS, type Combine, type Period, type Sample, type SeriesMetric, type SeriesPoint } from './series';
 export { memoryFromMarkdown, type MemoryLine } from './memory-import';
+export { meanClock, nightMeetsGoal, SLEEP_GOAL_KINDS, sleepGoalProgress, validSleepTarget, type GoalNight, type SleepGoal, type SleepGoalKind, type SleepGoalProgress } from './sleep-goals';

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import type { GoalView, MemoryItem } from '@panel/core';
+import type { GoalView, MemoryItem, SleepGoal } from '@panel/core';
 import { api, useApi } from '../lib/api';
 import { num, shortDate } from '../lib/format';
+import { SLEEP_GOALS } from '../lib/sleepGoals';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
 import { useToast } from '../ui/Toast';
@@ -98,12 +99,18 @@ function Memory() {
 export function Settings() {
   const { data } = useApi<SettingsData>('/settings');
   const { data: goals } = useApi<GoalView[]>('/goals');
+  const { data: sleepGoals } = useApi<SleepGoal[]>('/sleep-goals');
   return (
     <Screen title="Ajustes" back="/">
       <div className="card list">
         <Link to="/ajustes/metas" className="act linkcard">
           <div className="aico"><Icon name="flag" /></div>
-          <div className="ab"><div className="an">Metas</div><div className="am">{goals ? goals.map((g) => g.label).join(' · ') || 'Sin metas' : '…'}</div></div>
+          <div className="ab"><div className="an">Metas de carrera</div><div className="am">{goals ? goals.map((g) => g.label).join(' · ') || 'Sin metas' : '…'}</div></div>
+          <Icon name="chev" small />
+        </Link>
+        <Link to="/ajustes/metas-sueno" className="act linkcard">
+          <div className="aico"><Icon name="moon" /></div>
+          <div className="ab"><div className="an">Metas de sueño</div><div className="am">{sleepGoals ? sleepGoals.map((g) => SLEEP_GOALS[g.kind].text(g.target)).join(' · ') || 'Sin metas' : '…'}</div></div>
           <Icon name="chev" small />
         </Link>
       </div>

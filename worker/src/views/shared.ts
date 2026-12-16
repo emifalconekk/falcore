@@ -45,18 +45,17 @@ export function activityView(row: ActivityRow, threadId: string | null): Activit
 const RACE_LABELS: Record<number, string> = { 5000: '5K', 10000: '10K', 21097.5: 'Media' };
 
 export function goalView(row: GoalRow, vdotNow: number | null): GoalView {
-  const isRace = row.kind === 'race' && row.distance_m !== null && row.target_s !== null;
+  const isRace = row.distance_m !== null && row.target_s !== null;
   const vdotNeeded = isRace ? vdotFromRace(row.distance_m!, row.target_s!) : null;
   const distance = row.distance_m === null ? '' : (RACE_LABELS[row.distance_m] ?? `${row.distance_m / 1000} km`);
   return {
     id: row.id,
     kind: row.kind,
-    label: isRace ? `${distance} < ${formatDuration(row.target_s!)}` : `Despertarme ${row.wake_time}`,
+    label: isRace ? `${distance} < ${formatDuration(row.target_s!)}` : distance,
     date: row.date,
     distanceM: row.distance_m,
     targetSec: row.target_s,
     surface: row.surface,
-    wakeTime: row.wake_time,
     vdotNeeded,
     vdotNow,
     progress: vdotNeeded && vdotNow ? Math.min(1, vdotNow / vdotNeeded) : null,

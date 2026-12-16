@@ -29,7 +29,7 @@ export async function planBetween(db: D1Database, from: string, to: string): Pro
 }
 
 export async function allGoals(db: D1Database): Promise<GoalRow[]> {
-  const { results } = await db.prepare('SELECT * FROM goals ORDER BY date IS NULL, date').all<GoalRow>();
+  const { results } = await db.prepare("SELECT * FROM goals WHERE kind = 'race' ORDER BY date IS NULL, date").all<GoalRow>();
   return results;
 }
 

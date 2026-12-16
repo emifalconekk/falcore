@@ -244,7 +244,7 @@ test.describe('touch and feedback', () => {
 
   test('a screen that fails to load offers a retry that works', async ({ page }) => {
     let fail = true;
-    await mockApi(page, { 'GET /sleep': (route) => (fail ? route.fulfill({ status: 500, json: {} }) : { ...{}, lastNight: null, week: [], averages: { score: null, hours: null, hrv: null, bedtime: null, wake: null }, schedule: { wake: '08:00', bedtime: '00:30', phoneDown: '00:00', reachedGoal: false }, streaks: { wake: 0, score: 0 }, hrvByScore: { good: null, poor: null } }) });
+    await mockApi(page, { 'GET /sleep': (route) => (fail ? route.fulfill({ status: 500, json: {} }) : { ...{}, lastNight: null, week: [], averages: { score: null, hours: null, hrv: null, bedtime: null, wake: null }, schedule: { wake: '08:00', bedtime: '00:30', phoneDown: '00:00', reachedGoal: false }, streaks: { wake: 0, score: 0 }, hrvByScore: { good: null, poor: null }, goals: [] }) });
     await page.goto('/sueno');
     await expect(page.getByText('No se pudo cargar')).toBeVisible();
     fail = false;
@@ -273,7 +273,7 @@ test.describe('touch and feedback', () => {
     await page.goto('/ajustes/metas');
     await page.getByRole('button', { name: 'Borrar meta 5K sub-22' }).click();
     await page.getByRole('button', { name: 'Deshacer' }).click();
-    await expect.poll(() => posted).toEqual([{ kind: 'race', distanceM: 5000, targetSec: 1320, date: '2030-05-01', surface: 'street', wakeTime: null }]);
+    await expect.poll(() => posted).toEqual([{ kind: 'race', distanceM: 5000, targetSec: 1320, date: '2030-05-01', surface: 'street' }]);
   });
 
   test('sync says it is working while it runs', async ({ page }) => {
