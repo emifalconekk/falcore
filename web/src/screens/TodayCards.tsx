@@ -3,7 +3,7 @@ import { useId, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type GoalView, type TodayCard, type TodayView } from '@panel/core';
 import { CARDS } from '../lib/todayCards';
-import { clock, hoursMinutes, num, pace } from '../lib/format';
+import { clock, hoursMinutes, num, pace, whole } from '../lib/format';
 import { Gauge, RangeBar, Ring } from '../ui/charts';
 import { GOAL_COLORS, SCORE_COLOR, SCORE_LABEL } from '../ui/colors';
 import { Icon } from '../ui/Icon';
@@ -110,7 +110,7 @@ function LastRun({ run, open }: { run: NonNullable<TodayView['lastRun']>; open: 
       <div className="stat3">
         <div><div className="sv num">{num(run.km, 1)} km</div><div className="sl">Distancia</div></div>
         <div><div className="sv num">{run.paceSecPerKm ? pace(run.paceSecPerKm) : '—'}</div><div className="sl">Ritmo</div></div>
-        <div><div className="sv num">{run.avgHr ?? '—'}</div><div className="sl">FC media</div></div>
+        <div><div className="sv num">{run.avgHr === null ? '—' : whole(run.avgHr)}</div><div className="sl">FC media</div></div>
       </div>
     </DetailCard>
   );
@@ -165,7 +165,7 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
         <DetailCard card="sueno" onOpen={open}>
           {w.sleepScore !== null ? (
             <div className="row" style={{ marginTop: 8, gap: 12 }}>
-              <Ring value={w.sleepScore} max={100} color={SCORE_COLOR(w.sleepScore)} label={String(w.sleepScore)} />
+              <Ring value={w.sleepScore} max={100} color={SCORE_COLOR(w.sleepScore)} label={whole(w.sleepScore)} />
               <div>
                 {w.sleepHours !== null && <div style={{ fontSize: 18, fontWeight: 800 }} className="num">{hoursMinutes(w.sleepHours)}</div>}
                 <div className="st" style={{ color: SCORE_COLOR(w.sleepScore) }}>{SCORE_LABEL(w.sleepScore)}</div>
@@ -177,22 +177,22 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
     case 'battery':
       return (
         <DetailCard card="battery" onOpen={open}>
-          <div className="val num">{w.bodyBattery ?? '—'}</div>
+          <div className="val num">{w.bodyBattery === null ? '—' : whole(w.bodyBattery)}</div>
           <div className="st mut">máximo de hoy</div>
         </DetailCard>
       );
     case 'hrv':
       return (
         <DetailCard card="hrv" onOpen={open}>
-          <div className="val num">{w.hrv ?? '—'}{w.hrv !== null && <small>ms</small>}</div>
-          {w.hrvWeekly !== null && <div className="st mut">7 días: {w.hrvWeekly}</div>}
+          <div className="val num">{w.hrv === null ? '—' : whole(w.hrv)}{w.hrv !== null && <small>ms</small>}</div>
+          {w.hrvWeekly !== null && <div className="st mut">7 días: {whole(w.hrvWeekly)}</div>}
           {w.hrv !== null && w.hrvRange && <RangeBar value={w.hrv} low={w.hrvRange[0]} high={w.hrvRange[1]} />}
         </DetailCard>
       );
     case 'fc':
       return (
         <DetailCard card="fc" onOpen={open}>
-          <div className="val num">{w.restingHr ?? '—'}{w.restingHr !== null && <small>lpm</small>}</div>
+          <div className="val num">{w.restingHr === null ? '—' : whole(w.restingHr)}{w.restingHr !== null && <small>lpm</small>}</div>
           {w.restingHr !== null && w.restingHrBaseline !== null && (
             <div className="st mut">
               {Math.round(w.restingHr - w.restingHrBaseline) === 0 ? '= promedio 7 días' : `${w.restingHr > w.restingHrBaseline ? '+' : ''}${Math.round(w.restingHr - w.restingHrBaseline)} vs 7 días`}

@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
 import type { ActivityView } from '@panel/core';
 import { useApi } from '../lib/api';
-import { num, pace, shortDate } from '../lib/format';
+import { num, pace, shortDate, whole } from '../lib/format';
 import { Icon } from '../ui/Icon';
 import { Pending, Screen } from '../ui/Screen';
 
 function Row({ a }: { a: ActivityView }) {
-  const detail = [a.distanceKm !== null && `${num(a.distanceKm, 1)} km`, a.paceSecPerKm !== null && pace(a.paceSecPerKm), a.avgHr !== null && `${a.avgHr} lpm`].filter(Boolean).join(' · ');
+  const detail = [a.distanceKm !== null && `${num(a.distanceKm, 1)} km`, a.paceSecPerKm !== null && pace(a.paceSecPerKm), a.avgHr !== null && `${whole(a.avgHr)} lpm`].filter(Boolean).join(' · ');
   const body = (
     <>
       <div className={a.sport === 'strength' ? 'aico gym' : a.surface === 'street' ? 'aico road' : 'aico'}><Icon name={a.sport === 'strength' ? 'gym' : a.surface === 'treadmill' ? 'tread' : 'run'} /></div>

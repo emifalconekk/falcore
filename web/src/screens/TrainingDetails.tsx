@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type DayTrend, type GoalView, type ProgressView, type TodayView } from '@panel/core';
 import { useApi } from '../lib/api';
-import { clock, km, longDate, num, pace, shortDate, weekdayShort } from '../lib/format';
+import { clock, km, longDate, num, pace, shortDate, weekdayShort, whole } from '../lib/format';
 import { Bars, Gauge, Ring, TrendLine } from '../ui/charts';
 import { GOAL_COLORS } from '../ui/colors';
 import { PeriodChart } from '../ui/PeriodChart';
@@ -117,9 +117,9 @@ function LastRunDetail({ run }: { run: NonNullable<TodayView['lastRun']> }) {
     <>
       <div className="mut">{longDate(run.date)}</div>
       <div className="big num">{num(run.km, 2)}<small>km</small></div>
-      <Stats items={[['Tiempo', clock(run.durationSec)], ['Ritmo', run.paceSecPerKm ? pace(run.paceSecPerKm) : '—'], ['FC media', run.avgHr ? `${run.avgHr} lpm` : '—']]} />
+      <Stats items={[['Tiempo', clock(run.durationSec)], ['Ritmo', run.paceSecPerKm ? pace(run.paceSecPerKm) : '—'], ['FC media', run.avgHr ? `${whole(run.avgHr)} lpm` : '—']]} />
       <Section title="Esfuerzo">
-        <Kv label="Carga de entrenamiento">{run.load ?? '—'}</Kv>
+        <Kv label="Carga de entrenamiento">{run.load === null ? '—' : whole(run.load)}</Kv>
         <Kv label="Efecto aeróbico">{run.aerobicTe === null ? '—' : `${num(run.aerobicTe, 1)} de 5`}</Kv>
         <Kv label="VDOT de esta corrida">{run.vdot === null ? '—' : num(run.vdot, 1)}</Kv>
       </Section>
