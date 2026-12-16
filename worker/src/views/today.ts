@@ -1,3 +1,4 @@
+import { readMessages, textOf } from '../coach/thread';
 import {
   addDays,
   bestRunWindow,
@@ -58,11 +59,24 @@ function weekOf(monday: string, plan: PlanRow[], runs: ActivityRow[]): TodayView
   });
 }
 
-function lastRunOf(runs: ActivityRow[]): TodayView['lastRun'] {
+const VERDICT_MAX = 140;
+
+/** The analysis's first sentence, plain, for the Today card. */
+async function verdictOf(db: D1Database, threadId: string): Promise<string | null> {
+  const reply = (await readMessages(db, threadId)).find((m) => m.role === 'assistant' && !m.stored.hidden);
+  const text = reply ? textOf(reply.stored.blocks).replace(/\*\*|^#+\s*|^[-*]\s+/gm, '').trim() : '';
+  const sentence = /^[^\n]*?[.!?](?=\s|$)/.exec(text)?.[0] ?? text.split('\n')[0] ?? '';
+  return sentence ? sentence.slice(0, VERDICT_MAX) : null;
+}
+
+async function lastRunOf(db: D1Database, runs: ActivityRow[]): Promise<TodayView['lastRun']> {
   const r = runs.filter((a) => a.sport === 'run' && a.distance_m).at(-1);
   if (!r) return null;
   const km = r.distance_m! / 1000;
+  const threadId = await threadIdFor(db, 'workout', r.id);
+  const analyzed = r.analyzed_at !== null;
   return {
+    threadId, analyzed, verdict: analyzed && threadId ? await verdictOf(db, threadId) : null,
     id: r.id, date: r.date, name: r.name, km: Math.round(km * 100) / 100, durationSec: r.duration_s ?? 0,
     paceSecPerKm: r.duration_s ? Math.round(r.duration_s / km) : null,
     avgHr: r.avg_hr, load: r.training_load, aerobicTe: r.aerobic_te, vdot: r.effective_vdot,
@@ -131,7 +145,7 @@ export async function buildToday(db: D1Database, today: string): Promise<TodayVi
     weeklySummary: isSunday ? { weekStart, threadId: await threadIdFor(db, 'week', weekStart) } : null,
     history: days.filter((d) => d.date > addDays(today, -TREND_DAYS)).map(trend),
     week: weekOf(weekStart, weekPlan, runs),
-    lastRun: lastRunOf(runs),
+    lastRun: await lastRunOf(db, runs),
     weight: weights.results,
   };
 }

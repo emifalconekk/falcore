@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import { addDays, PERIODS, SERIES_METRICS, type Period, type SeriesMetric } from '@panel/core';
+import { analyzeRun, runThread } from '../coach/automatic';
+import { coachClient } from '../coach/client';
 import { isDate, localDate } from '../dates';
 import type { AppEnv } from '../env';
 import { recentActivities, threadIdFor } from '../db/queries';
@@ -32,4 +34,17 @@ export const screens = new Hono<AppEnv>()
     const rows = await recentActivities(c.env.DB, 100);
     const views = await Promise.all(rows.map(async (r) => activityView(r, await threadIdFor(c.env.DB, 'workout', r.id))));
     return c.json(views);
+  })
+  // Analizar, Charlar sobre esto and Ver análisis all land in the run's one chat.
+  .post('/activities/:id/chat', async (c) => {
+    const { analyze, note } = await c.req.json<{ analyze?: unknown; note?: unknown }>();
+    const id = c.req.param('id');
+    const client = coachClient(c.env);
+    if (analyze === true && !client) return c.json({ error: 'ai_not_configured' }, 503);
+    const threadId = await runThread(c.env.DB, id);
+    if (!threadId) return c.json({ error: 'not_found' }, 404);
+    if (analyze !== true) return c.json({ id: threadId });
+    const failed = await analyzeRun(c.env.DB, client!, id, localDate(c.env.TIMEZONE), typeof note === 'string' ? note.slice(0, 500) : undefined)
+      .then(() => false, () => true);
+    return c.json({ id: threadId, failed });
   });

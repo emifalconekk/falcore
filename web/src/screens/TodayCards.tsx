@@ -99,6 +99,7 @@ function LastRun({ run, open }: { run: NonNullable<TodayView['lastRun']>; open: 
         <div><div className="sv num">{run.paceSecPerKm ? pace(run.paceSecPerKm) : '—'}</div><div className="sl">Ritmo</div></div>
         <div><div className="sv num">{run.avgHr === null ? '—' : whole(run.avgHr)}</div><div className="sl">FC media</div></div>
       </div>
+      <div className="mut" style={{ marginTop: 8 }}>{run.analyzed ? run.verdict ?? 'Analizada' : 'Sin analizar'}</div>
     </DetailCard>
   );
 }

@@ -81,6 +81,8 @@ export type TodayView = {
   lastRun: {
     id: string; date: string; name: string; km: number; durationSec: number; paceSecPerKm: number | null;
     avgHr: number | null; load: number | null; aerobicTe: number | null; vdot: number | null;
+    /** The run's one chat, once any button opened it; the verdict is the analysis's first sentence. */
+    threadId: string | null; analyzed: boolean; verdict: string | null;
   } | null;
   /** Last four months of weigh-ins, oldest first. */
   weight: { date: string; kg: number }[];
