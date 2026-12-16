@@ -23,12 +23,13 @@ export function kgChange(series: { date: string; kg: number }[], days: number): 
   return older ? Math.round((latest.kg - older.kg) * 10) / 10 : null;
 }
 
-/** Km run this week and how many planned runs are done. */
+/** Km run this week, how many planned runs are done, and the runs outside the plan. */
 export function weekTotals(days: { status: 'planned' | 'done' | 'missed' | null; km: number }[]) {
   return {
     km: Math.round(days.reduce((sum, d) => sum + d.km, 0) * 10) / 10,
     done: days.filter((d) => d.status === 'done').length,
     planned: days.filter((d) => d.status !== null).length,
+    extra: days.filter((d) => d.km > 0 && d.status !== 'done').length,
   };
 }
 

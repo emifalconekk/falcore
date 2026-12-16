@@ -39,7 +39,7 @@ describe('weekTotals', () => {
       { status: 'done' as const, km: 8 }, { status: null, km: 0 }, { status: 'missed' as const, km: 0 },
       { status: 'planned' as const, km: 0 }, { status: null, km: 3.5 },
     ];
-    expect(weekTotals(days)).toEqual({ km: 11.5, done: 1, planned: 3 });
+    expect(weekTotals(days)).toEqual({ km: 11.5, done: 1, planned: 3, extra: 1 });
   });
 });
 
@@ -51,5 +51,12 @@ describe('nextRace', () => {
   it('counts a race today, and is null without one ahead', () => {
     expect(nextRace([race(1, '2030-03-06')], '2030-03-06')?.id).toBe(1);
     expect(nextRace([race(1, '2030-03-01'), race(2, null)], '2030-03-06')).toBeNull();
+  });
+});
+
+describe('weekTotals extra runs', () => {
+  it('counts a run outside the plan apart', () => {
+    const days = [{ status: 'planned' as const, km: 0 }, { status: null, km: 5.4 }, { status: 'missed' as const, km: 0 }];
+    expect(weekTotals(days).extra).toBe(1);
   });
 });
