@@ -87,7 +87,7 @@ export function Thread() {
             <div className="bub bot typing" role="status" aria-label="El coach está escribiendo"><i /><i /><i /></div>
           </>
         )}
-        {data?.messages.length === 0 && !pending && data.title !== 'Charla' && (
+        {data?.messages.length === 0 && !pending && data.title !== 'Charla nueva' && (
           <div className="mut" style={{ textAlign: 'center', margin: '24px 12px' }}>Preguntale lo que quieras sobre esto: ya sabe de qué se habla.</div>
         )}
         {failed && <div className="err" role="alert">{failed}</div>}

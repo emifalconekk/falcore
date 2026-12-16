@@ -71,5 +71,5 @@ export type GoalRow = {
 };
 
 export type MemoryRow = { id: number; category: string; text: string; source: 'ai' | 'emilio'; created_at: string; updated_at: string };
-export type ThreadRow = { id: string; kind: 'workout' | 'week' | 'own'; title: string; ref: string | null; unread: number; created_at: string; updated_at: string };
+export type ThreadRow = { id: string; kind: 'workout' | 'week' | 'own'; title: string; ref: string | null; unread: number; pinned: number; created_at: string; updated_at: string };
 export type MessageRow = { id: number; thread_id: string; role: 'user' | 'assistant'; content: string; created_at: string };
