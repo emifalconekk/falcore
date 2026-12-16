@@ -53,6 +53,17 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: 'set_treadmill_speed',
+    description:
+      'Only when the athlete says in their note the speed of the work reps of a treadmill run: keep it, in km/h, so the cards use it instead of the watch\'s speed (wrong on a treadmill). Call it before show_card.',
+    input_schema: {
+      type: 'object',
+      properties: { activity: { type: 'string', description: 'activity id' }, kmh: { type: 'number', minimum: 4, maximum: 25 } },
+      required: ['activity', 'kmh'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'remember',
     description: 'Keep a short durable fact about the athlete (an injury, a preference, a schedule constraint). Not for one-off details.',
     input_schema: {
@@ -80,6 +91,12 @@ export async function runTool(db: D1Database, name: string, input: Record<string
     const now = new Date().toISOString();
     await db.prepare("INSERT INTO memory (category, text, source, created_at, updated_at) VALUES (?, ?, 'ai', ?, ?)").bind(category, text.trim(), now, now).run();
     return ok({ saved: true });
+  }
+  if (name === 'set_treadmill_speed') {
+    const { activity, kmh } = input;
+    if (typeof activity !== 'string' || typeof kmh !== 'number' || kmh < 4 || kmh > 25) return { content: 'invalid input', isError: true };
+    const saved = await db.prepare("UPDATE activities SET treadmill_kmh = ? WHERE id = ? AND surface = 'treadmill'").bind(kmh, activity).run();
+    return saved.meta.changes ? ok({ saved: kmh }) : { content: 'not a treadmill run', isError: true };
   }
   if (name === 'propose_gym_note') {
     const { exercise, text } = input;

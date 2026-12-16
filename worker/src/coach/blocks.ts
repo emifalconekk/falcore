@@ -1,6 +1,6 @@
 // The coach asks for a block by name; the panel builds it from stored data, so tables and charts are never invented.
 import {
-  addDays, forecastByDay, paceAtHr, PERIODS, SERIES_METRICS, splitMarkers, steadyHr, minutesAbove,
+  addDays, forecastByDay, paceAtHr, PERIODS, SERIES_METRICS, splitMarkers, steadyHr, minutesAbove, workSpeed,
   type ChatAction, type ChatPart, type HourForecast, type Marker, type PanelBlock, type Period, type RunCompare, type SeriesMetric, type WeekDay,
 } from '@panel/core';
 import { isDate } from '../dates';
@@ -49,11 +49,22 @@ function similarRuns(current: ActivityRow, runs: ActivityRow[]): RunCompare[] {
     .map((r) => ({
       date: r.date,
       km: r.distance_m! / 1000,
-      paceSec: r.duration_s ? Math.round(r.duration_s / (r.distance_m! / 1000)) : null,
+      // A treadmill run's average pace is the watch's, which runs slow there.
+      paceSec: r.duration_s && r.surface !== 'treadmill' ? Math.round(r.duration_s / (r.distance_m! / 1000)) : null,
       avgHr: r.avg_hr,
       tempC: r.temp_c,
       current: r.id === current.id,
     }));
+}
+
+type TreadmillSpeed = NonNullable<Extract<PanelBlock, { type: 'series' }>['treadmill']>;
+
+/** The speed the athlete said or, without it, the one the plan asked for; null when neither is known. */
+async function treadmillSpeed(db: D1Database, run: ActivityRow): Promise<TreadmillSpeed | null> {
+  if (run.treadmill_kmh) return { kmh: [run.treadmill_kmh, run.treadmill_kmh], from: 'athlete' };
+  const session = await db.prepare('SELECT detail FROM plan_sessions WHERE activity_id = ?').bind(run.id).first<{ detail: string }>();
+  const planned = session ? workSpeed(JSON.parse(session.detail)) : null;
+  return planned ? { kmh: planned, from: 'plan' } : null;
 }
 
 type Builder = (db: D1Database, args: string[], today: string) => Promise<PanelBlock>;
@@ -87,12 +98,14 @@ const BLOCKS: Record<string, Builder> = {
     const detail = await readRunDetail(db, id ?? '');
     const work = detail?.segments.filter((s) => s.kind === 'work') ?? [];
     if (!work.length) throw new Missing(NO_DETAIL);
+    const onTreadmill = detail!.run.surface === 'treadmill';
     return {
       type: 'series',
       title: `Series · ${detail!.run.name}`,
+      ...(onTreadmill && { treadmill: await treadmillSpeed(db, detail!.run) }),
       reps: work.map((s, i) => ({
         n: i + 1, seconds: s.seconds, meters: s.meters,
-        paceSecKm: s.meters > 0 ? Math.round(s.seconds / (s.meters / 1000)) : null,
+        paceSecKm: s.meters > 0 && !onTreadmill ? Math.round(s.seconds / (s.meters / 1000)) : null,
         avgHr: s.avgHr, steadyHr: steadyHr(detail!.samples, s.start, s.start + s.seconds), maxHr: s.maxHr,
       })),
     };
@@ -102,7 +115,7 @@ const BLOCKS: Record<string, Builder> = {
     const withHr = detail?.samples.filter((s) => s.hr !== null) ?? [];
     if (!withHr.length) throw new Missing(NO_DETAIL);
     const every = Math.ceil(withHr.length / HR_POINTS);
-    const pace = paceAtHr(detail!.samples, profile.paceAtHr);
+    const pace = detail!.run.surface === 'treadmill' ? null : paceAtHr(detail!.samples, profile.paceAtHr);
     return {
       type: 'hr',
       title: `FC durante la corrida · ${detail!.run.name}`,

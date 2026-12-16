@@ -45,6 +45,19 @@ function speedNote(pace: readonly [string, string], note?: string): string {
   return withNote(`${kmh(secondsOf(pace[1]))}–${kmh(secondsOf(pace[0]))} km/h`, note);
 }
 
+const tenth = (value: number) => Math.round(value * 10) / 10;
+
+/** The speed the plan asked for in the work reps, in km/h slow to fast; null when no step has a pace. */
+export function workSpeed(steps: RunStep[]): readonly [number, number] | null {
+  for (const step of steps) {
+    const found = step.kind === 'repeat' ? workSpeed(step.steps) : step.kind === 'run' && step.pace
+      ? [tenth(kmhFromPace(secondsOf(step.pace[1]))), tenth(kmhFromPace(secondsOf(step.pace[0])))] as const
+      : null;
+    if (found) return found;
+  }
+  return null;
+}
+
 /** Easy pace range in s/km (`fast` is the lower number), from the current VDOT. */
 export type EasyPace = { fast: number; slow: number };
 

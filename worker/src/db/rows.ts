@@ -50,6 +50,8 @@ export type ActivityRow = {
   /** JSON: the watch laps (Lap[]) and the heart rate every 5 s (Sample[]); null until fetched. */
   laps?: string | null;
   hr_samples?: string | null;
+  /** The work speed the athlete said for a treadmill run, km/h. */
+  treadmill_kmh?: number | null;
   /** Kind of the plan session this run completed, when it is linked to one. */
   plan_kind?: string | null;
 };
