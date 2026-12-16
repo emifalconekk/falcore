@@ -1,9 +1,15 @@
 // Threads keep every content block the API returned, so later turns resend them unchanged.
 import type Anthropic from '@anthropic-ai/sdk';
 import type { MessageRow, ThreadRow } from '../db/rows';
+import { CHEAP_MODEL, logCost } from './models';
+import type { CoachClient } from './reply';
 
 type Block = Anthropic.Beta.Messages.BetaContentBlockParam;
 export type Stored = { blocks: Block[]; hidden?: boolean };
+
+/** A free chat keeps this title until the first answer names it. */
+export const NEW_CHAT_TITLE = 'Charla nueva';
+const TITLE_MAX = 60;
 
 export async function createThread(db: D1Database, kind: ThreadRow['kind'], title: string, ref: string | null = null): Promise<string> {
   const id = crypto.randomUUID();
@@ -23,6 +29,25 @@ export async function addMessage(db: D1Database, threadId: string, role: Message
 export async function readMessages(db: D1Database, threadId: string): Promise<(MessageRow & { stored: Stored })[]> {
   const { results } = await db.prepare('SELECT * FROM messages WHERE thread_id = ? ORDER BY id').bind(threadId).all<MessageRow>();
   return results.map((m) => ({ ...m, stored: JSON.parse(m.content) as Stored }));
+}
+
+/** Names a new chat after its first exchange, with the cheap model. Later calls leave the title alone. */
+export async function nameThread(db: D1Database, client: CoachClient, threadId: string): Promise<void> {
+  const thread = await db.prepare('SELECT title FROM threads WHERE id = ?').bind(threadId).first<{ title: string }>();
+  if (thread?.title !== NEW_CHAT_TITLE) return;
+  const talk = (await readMessages(db, threadId))
+    .filter((m) => !m.stored.hidden)
+    .map((m) => `${m.role === 'user' ? 'Atleta' : 'Coach'}: ${textOf(m.stored.blocks)}`)
+    .join('\n')
+    .slice(0, 2000);
+  const response = await client.create({
+    model: CHEAP_MODEL,
+    max_tokens: 30,
+    messages: [{ role: 'user', content: `Escribí un título de 3 a 6 palabras, en español, que diga de qué trata esta charla. Solo el título.\n\n${talk}` }],
+  });
+  await logCost(db, response.model ?? CHEAP_MODEL, 'title', response.usage);
+  const title = textOf(response.content as Block[]).replace(/^["'«]+|["'».]+$/g, '').trim().slice(0, TITLE_MAX);
+  if (title) await db.prepare('UPDATE threads SET title = ? WHERE id = ?').bind(title, threadId).run();
 }
 
 export function textOf(blocks: Block[]): string {

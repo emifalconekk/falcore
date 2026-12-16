@@ -2,7 +2,7 @@ import { openingFor } from '../coach/topics';
 import { Hono } from 'hono';
 import { coachClient } from '../coach/client';
 import { CoachUnavailable, coachReply } from '../coach/reply';
-import { addMessage, createThread, readMessages, textOf } from '../coach/thread';
+import { addMessage, createThread, nameThread, NEW_CHAT_TITLE, readMessages, textOf } from '../coach/thread';
 import { weeklySummary } from '../coach/automatic';
 import { localDate, isDate } from '../dates';
 import type { AppEnv } from '../env';
@@ -17,8 +17,8 @@ function unavailable(error: unknown) {
 
 export const threads = new Hono<AppEnv>()
   .get('/', async (c) => {
-    const { results } = await c.env.DB.prepare('SELECT * FROM threads ORDER BY updated_at DESC LIMIT 100').all<ThreadRow>();
-    return c.json(results.map((t) => ({ id: t.id, title: t.title, kind: KIND[t.kind], updatedAt: t.updated_at, unread: Boolean(t.unread), preview: null })));
+    const { results } = await c.env.DB.prepare('SELECT * FROM threads ORDER BY pinned DESC, updated_at DESC LIMIT 100').all<ThreadRow>();
+    return c.json(results.map((t) => ({ id: t.id, title: t.title, kind: KIND[t.kind], updatedAt: t.updated_at, unread: Boolean(t.unread), pinned: Boolean(t.pinned), preview: null })));
   })
   .post('/', async (c) => {
     const client = coachClient(c.env);
@@ -29,7 +29,7 @@ export const threads = new Hono<AppEnv>()
       const id = existing?.id ?? (await weeklySummary(c.env.DB, client, body.weekStart).catch(() => null));
       return id ? c.json({ id }) : c.json({ error: 'not_available' }, 503);
     }
-    let title = 'Charla';
+    let title = NEW_CHAT_TITLE;
     let topic: string | null = null;
     if (typeof body.sessionId === 'string') {
       const session = await c.env.DB.prepare('SELECT * FROM plan_sessions WHERE id = ?').bind(body.sessionId).first<PlanRow>();
@@ -45,6 +45,20 @@ export const threads = new Hono<AppEnv>()
     // The chat opens empty; the coach reads the topic with the athlete's first question.
     if (topic) await addMessage(c.env.DB, id, 'user', { blocks: [{ type: 'text', text: `[Chat abierto desde el panel sobre: ${topic}]` }], hidden: true });
     return c.json({ id }, 201);
+  })
+  .put('/:id/pin', async (c) => {
+    const { pinned } = await c.req.json<{ pinned?: unknown }>();
+    if (typeof pinned !== 'boolean') return c.json({ error: 'invalid_pin' }, 400);
+    const result = await c.env.DB.prepare('UPDATE threads SET pinned = ? WHERE id = ?').bind(pinned ? 1 : 0, c.req.param('id')).run();
+    return result.meta.changes ? c.json({ ok: true }) : c.json({ error: 'not_found' }, 404);
+  })
+  .delete('/:id', async (c) => {
+    const id = c.req.param('id');
+    const [, thread] = await c.env.DB.batch([
+      c.env.DB.prepare('DELETE FROM messages WHERE thread_id = ?').bind(id),
+      c.env.DB.prepare('DELETE FROM threads WHERE id = ?').bind(id),
+    ]);
+    return thread!.meta.changes ? c.json({ ok: true }) : c.json({ error: 'not_found' }, 404);
   })
   .get('/:id', async (c) => {
     const thread = await c.env.DB.prepare('SELECT * FROM threads WHERE id = ?').bind(c.req.param('id')).first<ThreadRow>();
@@ -65,7 +79,9 @@ export const threads = new Hono<AppEnv>()
     if (typeof text !== 'string' || !text.trim() || text.length > MAX_MESSAGE) return c.json({ error: 'invalid_message' }, 400);
     await addMessage(c.env.DB, id, 'user', { blocks: [{ type: 'text', text: text.trim() }] });
     try {
-      return c.json({ text: await coachReply(c.env.DB, client, id, localDate(c.env.TIMEZONE), 'chat') });
+      const text = await coachReply(c.env.DB, client, id, localDate(c.env.TIMEZONE), 'chat');
+      await nameThread(c.env.DB, client, id).catch(() => undefined);
+      return c.json({ text });
     } catch (error) {
       return c.json({ error: unavailable(error) }, error instanceof CoachUnavailable ? 429 : 502);
     }
