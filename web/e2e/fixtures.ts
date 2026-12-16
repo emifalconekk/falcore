@@ -44,8 +44,7 @@ const calendar = Array.from({ length: 35 }, (_, i) => {
 export const sleep = {
   lastNight: { date: TODAY, score: 74, hours: 6.5, stages: { deep: 1.2, light: 3.7, rem: 1.4, awake: 0.2 }, start: '00:40', end: '07:10', hrv: 60, restingHr: 52 },
   week: [], averages: { score: 76, hours: 6.8, hrv: 58, bedtime: '00:35', wake: '07:20' },
-  schedule: { wake: '08:00', bedtime: '00:30', phoneDown: '00:00', reachedGoal: false },
-  streaks: { wake: 3, score: 1 }, hrvByScore: { good: null, poor: null }, goals: [],
+  hrvByScore: { good: null, poor: null }, goals: [],
 };
 
 export const progress = {

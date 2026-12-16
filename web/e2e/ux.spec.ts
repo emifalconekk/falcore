@@ -244,12 +244,12 @@ test.describe('touch and feedback', () => {
 
   test('a screen that fails to load offers a retry that works', async ({ page }) => {
     let fail = true;
-    await mockApi(page, { 'GET /sleep': (route) => (fail ? route.fulfill({ status: 500, json: {} }) : { ...{}, lastNight: null, week: [], averages: { score: null, hours: null, hrv: null, bedtime: null, wake: null }, schedule: { wake: '08:00', bedtime: '00:30', phoneDown: '00:00', reachedGoal: false }, streaks: { wake: 0, score: 0 }, hrvByScore: { good: null, poor: null }, goals: [] }) });
+    await mockApi(page, { 'GET /sleep': (route) => (fail ? route.fulfill({ status: 500, json: {} }) : { ...{}, lastNight: null, week: [], averages: { score: null, hours: null, hrv: null, bedtime: null, wake: null }, hrvByScore: { good: null, poor: null }, goals: [] }) });
     await page.goto('/sueno');
     await expect(page.getByText('No se pudo cargar')).toBeVisible();
     fail = false;
     await page.getByRole('button', { name: 'Reintentar' }).click();
-    await expect(page.getByText('Plan de horario')).toBeVisible();
+    await expect(page.getByText('Últimos 7 días')).toBeVisible();
   });
 
   test('a save that fails says so', async ({ page }) => {
