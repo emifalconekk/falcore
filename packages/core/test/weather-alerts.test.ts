@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HourForecast } from '../src/best-hour';
-import { alertsByDay, weatherAlerts } from '../src/weather-alerts';
+import { alertHours, alertsByDay, weatherAlerts } from '../src/weather-alerts';
 
 const hour = (time: string, over: Partial<HourForecast> = {}): HourForecast => ({
   time: `2030-03-06T${time}`, tempC: 20, precipProb: 0, dewC: 12, feelsC: 20, windKmh: 10, gustKmh: 20, precipMm: 0, storm: false, ...over,
@@ -39,5 +39,13 @@ describe('alertsByDay', () => {
   it('groups the forecast by date', () => {
     const hours = [...day({ storm: true }), { ...hour('12:00'), time: '2030-03-07T12:00' }];
     expect(alertsByDay(hours)).toEqual({ '2030-03-06': ['storm'], '2030-03-07': [] });
+  });
+});
+
+describe('alertHours', () => {
+  it('the first and last training hour a cause applies, none for heat (it is all day)', () => {
+    const hours = day({ storm: true }, '15:00').map((h) => (h.time.endsWith('18:00') ? { ...h, storm: true } : h));
+    expect(alertHours(hours, 'storm')).toEqual({ from: 15, to: 18 });
+    expect(alertHours(hours, 'heat')).toBeNull();
   });
 });

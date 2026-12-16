@@ -6,6 +6,7 @@ import { num, shortDate } from '../lib/format';
 import { SLEEP_GOALS } from '../lib/sleepGoals';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
+import { PushSetting } from './PushSetting';
 import { useToast } from '../ui/Toast';
 
 type SettingsData = { aiUsdThisMonth: number; aiConfigured: boolean };
@@ -115,6 +116,7 @@ export function Settings() {
         </Link>
       </div>
       <Memory />
+      <PushSetting />
       {data && (
         <div className="card">
           <div className="kicker"><Icon name="spark" small />IA</div>

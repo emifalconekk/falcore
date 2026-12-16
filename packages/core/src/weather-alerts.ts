@@ -16,17 +16,30 @@ const awake = (h: HourForecast) => {
   return hour >= FIRST_HOUR && hour <= LAST_HOUR;
 };
 
+/** The causes judged hour by hour; heat looks at the whole day instead. */
+const BY_HOUR: Record<Exclude<WeatherAlert, 'heat'>, (h: HourForecast) => boolean> = {
+  storm: (h) => h.storm === true,
+  rain: (h) => (h.precipMm ?? 0) > HEAVY_RAIN_MM,
+  wind: (h) => (h.gustKmh ?? 0) > STRONG_GUST_KMH,
+  cold: (h) => h.feelsC !== undefined && h.feelsC < COLD_FEELS_C,
+};
+
+function hot(hours: HourForecast[]): boolean {
+  const withDew = hours.filter((h) => h.dewC !== undefined);
+  return withDew.length > 0 && withDew.length === hours.length && withDew.every((h) => h.dewC! >= HEAT_DEW_C);
+}
+
 export function weatherAlerts(hours: HourForecast[]): WeatherAlert[] {
   const day = hours.filter(awake);
-  const withDew = hours.filter((h) => h.dewC !== undefined);
-  const checks: [WeatherAlert, boolean][] = [
-    ['heat', withDew.length > 0 && withDew.length === hours.length && withDew.every((h) => h.dewC! >= HEAT_DEW_C)],
-    ['storm', day.some((h) => h.storm === true)],
-    ['rain', day.some((h) => (h.precipMm ?? 0) > HEAVY_RAIN_MM)],
-    ['wind', day.some((h) => (h.gustKmh ?? 0) > STRONG_GUST_KMH)],
-    ['cold', day.some((h) => h.feelsC !== undefined && h.feelsC < COLD_FEELS_C)],
-  ];
-  return checks.filter(([, on]) => on).map(([alert]) => alert);
+  const hourly = (Object.keys(BY_HOUR) as (keyof typeof BY_HOUR)[]).filter((a) => day.some(BY_HOUR[a]));
+  return [...(hot(hours) ? (['heat'] as const) : []), ...hourly];
+}
+
+/** The first and last training hour a cause applies on that day; null for heat, which is all day. */
+export function alertHours(hours: HourForecast[], alert: WeatherAlert): { from: number; to: number } | null {
+  if (alert === 'heat') return null;
+  const at = hours.filter(awake).filter(BY_HOUR[alert]).map((h) => Number(h.time.slice(11, 13)));
+  return at.length ? { from: Math.min(...at), to: Math.max(...at) } : null;
 }
 
 export function alertsByDay(hours: HourForecast[]): Record<string, WeatherAlert[]> {
