@@ -3,7 +3,7 @@ import type { Page, Route } from '@playwright/test';
 
 export const TODAY = '2030-03-06';
 
-const session = {
+export const session = {
   id: 's1', date: TODAY, kind: 'quality', title: '5 × 3 min a ritmo 5K', status: 'planned', activityId: null,
   street: [{ kind: 'run', minutes: 10, note: 'trote' }, { kind: 'repeat', times: 5, steps: [{ kind: 'run', minutes: 3, pace: ['4:20', '4:30'] }, { kind: 'recover', minutes: 2 }] }],
   treadmill: [{ kind: 'run', minutes: 8, note: 'caminata 5 km/h' }, { kind: 'repeat', times: 5, steps: [{ kind: 'run', minutes: 3, hr: [170, 180] }, { kind: 'recover', minutes: 2 }] }],
@@ -25,7 +25,7 @@ export const today = {
     { date: '2030-03-08', kind: null, status: null, km: 0 }, { date: '2030-03-09', kind: 'long', status: 'planned', km: 0 },
     { date: '2030-03-10', kind: null, status: null, km: 0 },
   ],
-  lastRun: { id: 'a0', date: '2030-03-05', name: 'Rodaje suave', km: 8, durationSec: 2880, paceSecPerKm: 360, avgHr: 141, load: 80, aerobicTe: 3.1, vdot: 40.5 },
+  lastRun: { id: 'a0', date: '2030-03-05', name: 'Rodaje suave', km: 8, durationSec: 2880, paceSecPerKm: 360, avgHr: 141, load: 80, aerobicTe: 3.1, vdot: 40.5, threadId: null, analyzed: false, verdict: null },
   weight: [{ date: '2030-01-20', kg: 80 }, { date: '2030-02-03', kg: 79.2 }, { date: '2030-02-20', kg: 78.4 }, { date: '2030-03-05', kg: 77.5 }],
   history: Array.from({ length: 14 }, (_, i) => ({
     date: new Date(Date.UTC(2030, 2, 6 - 13 + i)).toISOString().slice(0, 10),
