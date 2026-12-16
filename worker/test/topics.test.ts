@@ -27,3 +27,9 @@ describe('openingFor the optional cards', () => {
     expect(openingFor(topic)?.text).toMatch(/\?$/);
   });
 });
+
+describe('openingFor the Progress sheets', () => {
+  it.each(['paceAtHr', 'predictions', 'paces', 'km'])('opens a chat about %s', (topic) => {
+    expect(openingFor(topic)?.text).toMatch(/\?$/);
+  });
+});

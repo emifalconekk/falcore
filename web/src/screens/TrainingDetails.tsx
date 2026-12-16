@@ -25,7 +25,7 @@ function useProgress() {
   return useApi<ProgressView>('/progress').data?.running ?? null;
 }
 
-function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] }) {
+export function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] }) {
   const running = useProgress();
   const races = goals.filter((g) => g.vdotNeeded !== null);
   const top = Math.max(60, ...races.map((g) => Math.ceil(g.vdotNeeded! / 5) * 5 + 5));
@@ -62,7 +62,7 @@ function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] }) {
   );
 }
 
-function LoadDetail({ ratio }: { ratio: number | null }) {
+export function LoadDetail({ ratio }: { ratio: number | null }) {
   const running = useProgress();
   if (ratio === null) return <p className="mut">Hacen falta unas semanas de corridas para calcular tu carga.</p>;
   const [title, color, text] = LOAD_READING[loadZone(ratio)];
