@@ -13,6 +13,12 @@ function grow(box: HTMLTextAreaElement) {
 type Message = { id: number; role: 'user' | 'assistant'; text: string; at: string };
 type ThreadData = { id: string; title: string; messages: Message[] };
 
+function openFailure(e: unknown): string {
+  if (!(e instanceof ApiError)) return 'Sin conexión: no se pudo abrir la charla.';
+  if (e.status === 503) return 'La IA todavía no está conectada.';
+  return 'El servidor falló al abrir la charla. Probá de nuevo en un rato.';
+}
+
 /** Opens a new thread (free, about a planned session, a request, or a week) and replaces the URL with it. */
 export function NewThread() {
   const navigate = useNavigate();
@@ -26,7 +32,7 @@ export function NewThread() {
     const body = week ? { kind: 'week', weekStart: week } : { kind: params.get('sesion') ? 'session' : 'free', sessionId: params.get('sesion'), request: params.get('pedido') };
     api<{ id: string }>('/threads', { method: 'POST', body: JSON.stringify(body) })
       .then(({ id }) => navigate(`/chat/${id}`, { replace: true }))
-      .catch((e: unknown) => setError(e instanceof ApiError && e.status === 503 ? 'La IA todavía no está conectada.' : 'No se pudo abrir la charla.'));
+      .catch((e: unknown) => setError(openFailure(e)));
   }, [navigate, params, week]);
   return <Screen title="Charla" back="/chat"><Empty>{error ?? 'Abriendo…'}</Empty></Screen>;
 }
@@ -38,6 +44,13 @@ export function Thread() {
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const empty = data?.messages.length === 0;
+
+  // An empty chat is waiting for the question.
+  useEffect(() => {
+    if (empty) box.current?.focus();
+  }, [empty]);
 
   // Braces matter: newer browsers return a promise from scrollIntoView, and React would call it as cleanup.
   useEffect(() => {
@@ -74,11 +87,14 @@ export function Thread() {
             <div className="bub bot typing" role="status" aria-label="El coach está escribiendo"><i /><i /><i /></div>
           </>
         )}
+        {data?.messages.length === 0 && !pending && data.title !== 'Charla' && (
+          <div className="mut" style={{ textAlign: 'center', margin: '24px 12px' }}>Preguntale lo que quieras sobre esto: ya sabe de qué se habla.</div>
+        )}
         {failed && <div className="err" role="alert">{failed}</div>}
         <div ref={end} />
       </div>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-        <textarea rows={1} value={draft} onChange={(e) => { setDraft(e.target.value); grow(e.currentTarget); }} placeholder="Escribí o dictá" aria-label="Mensaje" />
+        <textarea ref={box} rows={1} value={draft} onChange={(e) => { setDraft(e.target.value); grow(e.currentTarget); }} placeholder="Escribí o dictá" aria-label="Mensaje" />
         <button type="submit" className="btn icon pri" aria-label="Enviar" disabled={!draft.trim() || Boolean(pending)}><Icon name="send" /></button>
       </form>
     </Screen>

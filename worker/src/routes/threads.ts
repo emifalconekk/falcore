@@ -24,29 +24,26 @@ export const threads = new Hono<AppEnv>()
     const client = coachClient(c.env);
     if (!client) return c.json({ error: 'ai_not_configured' }, 503);
     const body = await c.req.json<{ kind?: string; weekStart?: unknown; sessionId?: unknown; request?: unknown }>();
-    const today = localDate(c.env.TIMEZONE);
     if (body.kind === 'week' && isDate(body.weekStart)) {
       const existing = await c.env.DB.prepare("SELECT id FROM threads WHERE kind = 'week' AND ref = ?").bind(body.weekStart).first<{ id: string }>();
       const id = existing?.id ?? (await weeklySummary(c.env.DB, client, body.weekStart).catch(() => null));
       return id ? c.json({ id }) : c.json({ error: 'not_available' }, 503);
     }
     let title = 'Charla';
-    let opening: string | null = null;
+    let topic: string | null = null;
     if (typeof body.sessionId === 'string') {
       const session = await c.env.DB.prepare('SELECT * FROM plan_sessions WHERE id = ?').bind(body.sessionId).first<PlanRow>();
       if (session) {
         title = session.title;
-        opening = `Quiero hablar de la sesión planificada ${session.id} del ${session.date}: "${session.title}".`;
+        topic = `la sesión planificada ${session.id} del ${session.date}: "${session.title}"`;
       }
     } else {
-      const topic = openingFor(body.request);
-      if (topic) ({ title, text: opening } = topic);
+      const opening = openingFor(body.request);
+      if (opening) ({ title, text: topic } = opening);
     }
     const id = await createThread(c.env.DB, 'own', title);
-    if (opening) {
-      await addMessage(c.env.DB, id, 'user', { blocks: [{ type: 'text', text: opening }] });
-      await coachReply(c.env.DB, client, id, today, 'chat').catch(() => undefined);
-    }
+    // The chat opens empty; the coach reads the topic with the athlete's first question.
+    if (topic) await addMessage(c.env.DB, id, 'user', { blocks: [{ type: 'text', text: `[Chat abierto desde el panel sobre: ${topic}]` }], hidden: true });
     return c.json({ id }, 201);
   })
   .get('/:id', async (c) => {
