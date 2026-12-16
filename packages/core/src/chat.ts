@@ -55,7 +55,8 @@ export type ChatAction =
 export type ChatPart =
   | { kind: 'text'; text: string }
   | { kind: 'block'; block: PanelBlock }
-  | { kind: 'missing'; text: string }
+  /** `marker` is kept so the card can be built again once its data arrives. */
+  | { kind: 'missing'; text: string; marker?: string }
   | { kind: 'action'; action: ChatAction }
   | { kind: 'note'; text: string };
 

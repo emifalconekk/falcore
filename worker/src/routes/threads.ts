@@ -7,7 +7,8 @@ import { coachStatus } from '../coach/models';
 import { CoachUnavailable, coachReply } from '../coach/reply';
 import { addMessage, createThread, nameThread, NEW_CHAT_TITLE, readMessages, textOf } from '../coach/thread';
 import { weeklySummary } from '../coach/automatic';
-import { localDate, isDate } from '../dates';
+import { localDate, localTime, isDate } from '../dates';
+import { rebuildMissing } from '../coach/blocks';
 import type { AppEnv } from '../env';
 import type { MessageRow, PlanRow, ThreadRow } from '../db/rows';
 
@@ -67,8 +68,17 @@ export const threads = new Hono<AppEnv>()
     const thread = await c.env.DB.prepare('SELECT * FROM threads WHERE id = ?').bind(c.req.param('id')).first<ThreadRow>();
     if (!thread) return c.json({ error: 'not_found' }, 404);
     await c.env.DB.prepare('UPDATE threads SET unread = 0 WHERE id = ?').bind(thread.id).run();
-    const messages = (await readMessages(c.env.DB, thread.id))
-      .filter((m) => !m.stored.hidden)
+    const today = localDate(c.env.TIMEZONE);
+    const stored = await Promise.all(
+      (await readMessages(c.env.DB, thread.id)).filter((m) => !m.stored.hidden).map(async (m) => {
+        const rebuilt = m.stored.view && (await rebuildMissing(c.env.DB, m.stored.view, today));
+        if (!rebuilt) return m;
+        const fresh = { ...m.stored, view: rebuilt };
+        await c.env.DB.prepare('UPDATE messages SET content = ? WHERE id = ?').bind(JSON.stringify(fresh), m.id).run();
+        return { ...m, stored: fresh };
+      }),
+    );
+    const messages = stored
       .map((m) => {
         const text = textOf(m.stored.blocks);
         return { id: m.id, role: m.role, text, parts: m.stored.view ?? (text ? [{ kind: 'text' as const, text }] : []), at: m.created_at };
@@ -94,7 +104,7 @@ export const threads = new Hono<AppEnv>()
     if (typeof text !== 'string' || !text.trim() || text.length > MAX_MESSAGE) return c.json({ error: 'invalid_message' }, 400);
     await addMessage(c.env.DB, id, 'user', { blocks: [{ type: 'text', text: text.trim() }] });
     try {
-      const text = await coachReply(c.env.DB, client, id, localDate(c.env.TIMEZONE), 'chat');
+      const text = await coachReply(c.env.DB, client, id, localDate(c.env.TIMEZONE), 'chat', [], localTime(c.env.TIMEZONE));
       await nameThread(c.env.DB, client, id).catch(() => undefined);
       return c.json({ text });
     } catch (error) {

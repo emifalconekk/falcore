@@ -1,7 +1,7 @@
 // One coach turn: send the thread, run any tool calls, store everything, log the cost.
 import type Anthropic from '@anthropic-ai/sdk';
 import type { ChatPart } from '@panel/core';
-import { buildParts } from './blocks';
+import { buildParts, cardForCoach } from './blocks';
 import { logCost, MAIN_MODEL, modelFor, spentThisMonth } from './models';
 import { COACH_PROMPT, contextBlock } from './prompt';
 import { addMessage, readMessages, textOf, type Stored } from './thread';
@@ -44,13 +44,13 @@ async function withFixed(db: D1Database, text: string, fixed: string[], today: s
   return [...parts.slice(0, at), ...added, ...parts.slice(at)];
 }
 
-/** `fixed` are the blocks this kind of reply always carries (see the reply templates). */
-export async function coachReply(db: D1Database, client: CoachClient, threadId: string, today: string, purpose: string, fixed: string[] = []): Promise<string> {
+/** `fixed` are the blocks this kind of reply always carries (see the reply templates); `time` is the local HH:MM. */
+export async function coachReply(db: D1Database, client: CoachClient, threadId: string, today: string, purpose: string, fixed: string[] = [], time?: string): Promise<string> {
   const model = modelFor(await spentThisMonth(db));
   if (!model) throw new CoachUnavailable('monthly AI budget reached');
   const system: Params['system'] = [
     { type: 'text', text: COACH_PROMPT, cache_control: { type: 'ephemeral' } },
-    { type: 'text', text: await contextBlock(db, today) },
+    { type: 'text', text: await contextBlock(db, today, time) },
   ];
   const messages = asTurns(await readMessages(db, threadId));
   const remembered: ChatPart[] = [];
@@ -73,8 +73,14 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
     const calls = response.content.filter((b): b is Anthropic.Beta.Messages.BetaToolUseBlock => b.type === 'tool_use');
     const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = await Promise.all(
       calls.map(async (call) => {
-        const result = await runTool(db, call.name, call.input as Record<string, unknown>);
-        const input = call.input as { text?: unknown; date?: unknown; exercise?: unknown };
+        const input = call.input as { text?: unknown; date?: unknown; exercise?: unknown; card?: unknown };
+        if (call.name === 'show_card') {
+          const card = await cardForCoach(db, String(input.card ?? ''), today);
+          if (card.part.kind === 'block') always.push(card.marker);
+          const content = card.part.kind === 'block' ? JSON.stringify(card.part.block) : String((card.part as { text: string }).text);
+          return { type: 'tool_result' as const, tool_use_id: call.id, content, is_error: card.part.kind !== 'block' };
+        }
+        const result = await runTool(db, call.name, call.input as Record<string, unknown>, time && `${today}T${time}`);
         // A weather answer always shows the forecast of the day it looked up.
         if (call.name === 'get_forecast' && typeof input.date === 'string' && !result.isError) always.push(`[[block forecast ${input.date}]]`);
         if (call.name === 'propose_gym_note' && !result.isError) {

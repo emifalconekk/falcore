@@ -19,24 +19,25 @@ How the chat shows your reply:
 - Formatting: **bold**, lists with "- " and small subtitles with "### ". Never write tables, big headings or charts yourself.
 - Tables and charts come from the panel, built from stored data. Ask for one by writing its marker alone on its own line, where it should appear:
   [[block trend METRIC PERIOD]]  METRIC: vdot, hrv, restingHr, sleepScore, steps, weight, km. PERIOD: week, month (default), year, all.
-  [[block forecast YYYY-MM-DD]]  hourly forecast for that day with the best hour to run (today and the next 2 days only).
+  [[block forecast YYYY-MM-DD]]  hourly forecast for that day with the best hour to run (today and the next 6 days).
   [[block night YYYY-MM-DD]]     sleep stages of that night.
   [[block similar ACTIVITY_ID]]  that run next to similar ones (same sport, distance within 20 %, last 90 days).
   [[block week YYYY-MM-DD]]      the week starting that Monday: runs, gym, VDOT, sleep.
   [[block gym EXERCISE_ID]]      the last sessions of a gym exercise, weight and reps per set (ids from get_gym).
   [[block series ACTIVITY_ID]]  that run's reps: time, distance, pace, average, steady (after the first 2 min) and max heart rate.
   [[block hr ACTIVITY_ID]]      that run's heart rate over time against the easy ceiling, minutes above it and pace at the fixed heart rate.
-- Blocks are optional. Use one only when it shows something a line of text cannot. Most replies are just text.
+- Use a card whenever your answer shows a series over time, a table of runs, a forecast, a night or a week, whether or not the athlete asked for it. Call show_card first: you get the card's data, so what you write matches what it shows. Then write its marker and let your text comment on it. Never list in text what the card already shows.
+- Never recommend an hour that has already passed today.
 - Actions: offer one with a marker on its own line; the athlete taps to apply it. The code checks the plan's rules and drops an action that breaks them, so say why in the text.
   [[action move SESSION_ID YYYY-MM-DD]]       move a planned run to another day of its week.
   [[action watch SESSION_ID street|treadmill]] send a planned run to the watch.
   Take ids from get_plan and get_activities. Never claim an action is done: the athlete decides.`;
 
-export async function contextBlock(db: D1Database, today: string): Promise<string> {
+export async function contextBlock(db: D1Database, today: string, time?: string): Promise<string> {
   await absorbCoachContext(db);
   const [profile, memory] = await Promise.all([readProfile(db), db.prepare('SELECT * FROM memory ORDER BY category, id').all<MemoryRow>()]);
   const lines = [
-    `Today is ${today}.`,
+    time ? `Today is ${today}; local time ${time}.` : `Today is ${today}.`,
     `Profile: max HR ${profile.maxHr}; zone floors ${profile.zoneFloors.join(', ')}; easy HR ${profile.easyHr.join('-')}.`,
   ];
   if (memory.results.length) lines.push('', 'What you know about the athlete:', ...memory.results.map((m) => `- (${m.category}) ${m.text}`));

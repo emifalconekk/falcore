@@ -22,7 +22,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'get_forecast',
     description:
-      'Hourly forecast for Montevideo already stored by the daily sync (today and the next 2 days): temperature, dew point, feels-like, rain probability, wind, storm, and the best hour to run per day. Only when the athlete asks about the weather.',
+      'Hourly forecast for Montevideo already stored by the daily sync (today and the next 6 days): temperature, dew point, feels-like, rain probability, wind, storm, and the best hour to run per day. Today only has the hours still ahead.',
     input_schema: {
       type: 'object',
       properties: { date: { type: 'string', description: 'YYYY-MM-DD; omit for every stored day' } },
@@ -38,6 +38,17 @@ export const TOOLS: Tool[] = [
       type: 'object',
       properties: { exercise: { type: 'string', description: 'exercise id from get_gym' }, text: { type: 'string', maxLength: 140 } },
       required: ['exercise', 'text'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'show_card',
+    description:
+      'Shows a panel card in your reply and gives you its data first, so your text matches what the athlete sees. CARD is a block marker without brackets, e.g. "series 123", "trend km month", "week 2030-03-04". Then write its [[block ...]] marker where the card goes.',
+    input_schema: {
+      type: 'object',
+      properties: { card: { type: 'string', description: 'NAME ARGS, as in the block markers' } },
+      required: ['card'],
       additionalProperties: false,
     },
   },
@@ -60,7 +71,8 @@ function validRange(input: { from?: unknown; to?: unknown }): input is { from: s
   return (Date.parse(input.to) - Date.parse(input.from)) / 86_400_000 <= MAX_DAYS;
 }
 
-export async function runTool(db: D1Database, name: string, input: Record<string, unknown>): Promise<{ content: string; isError: boolean }> {
+/** `now` is the local 'YYYY-MM-DDTHH:MM'; with it, today's forecast keeps only the hours still ahead. */
+export async function runTool(db: D1Database, name: string, input: Record<string, unknown>, now?: string): Promise<{ content: string; isError: boolean }> {
   const ok = (value: unknown) => ({ content: JSON.stringify(value), isError: false });
   if (name === 'remember') {
     const { category, text } = input;
@@ -77,8 +89,9 @@ export async function runTool(db: D1Database, name: string, input: Record<string
     return ok({ proposed: true, exercise: exerciseName(names, exercise) });
   }
   if (name === 'get_forecast') {
-    const days = forecastByDay((await readSetting<HourForecast[]>(db, 'forecast')) ?? []).filter((d) => input.date === undefined || d.date === input.date);
-    return days.length ? ok(days) : { content: 'no forecast stored for that day; it covers today and the next 2 days', isError: false };
+    const ahead = ((await readSetting<HourForecast[]>(db, 'forecast')) ?? []).filter((h) => !now || h.time.slice(0, 10) !== now.slice(0, 10) || h.time >= now);
+    const days = forecastByDay(ahead).filter((d) => input.date === undefined || d.date === input.date);
+    return days.length ? ok(days) : { content: 'no forecast stored for that day; it covers today and the next 6 days', isError: false };
   }
   if (!validRange(input)) return { content: `from/to must be dates, from <= to, at most ${MAX_DAYS} days apart`, isError: true };
   if (name === 'get_days') return ok(await daysBetween(db, input.from, input.to));
