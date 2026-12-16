@@ -1,6 +1,5 @@
 // What each Today card shows at a glance. Tapping one opens its sheet (TodayDetails).
 import { useId, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type GoalView, type TodayCard, type TodayView } from '@panel/core';
 import { CARDS } from '../lib/todayCards';
 import { clock, hoursMinutes, num, pace, whole } from '../lib/format';
@@ -59,25 +58,13 @@ function Vdot({ vdot, goals, open }: { vdot: number; goals: GoalView[]; open: Op
 
 function Calories({ c, open }: { c: TodayView['calories']; open: Open }) {
   const id = useId();
-  const navigate = useNavigate();
   if (c.burned === null) return <Empty card="calories" text="Todavía no hay calorías de hoy." />;
   return (
     <div className="card">
       <button type="button" className="card-hit tap" aria-haspopup="dialog" aria-labelledby={`${id}l`} aria-describedby={`${id}d`} onClick={() => open('calories')}>
         <div className="kicker"><Icon name="flame" small /><span id={`${id}l`}>Calorías quemadas</span><Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} /></div>
-        <div className="row" style={{ gap: 16 }} id={`${id}d`}>
-          {c.goal !== null && <Ring value={c.burned} max={c.goal} color="#ff9f0a" size={78} />}
-          <div style={{ flex: 1 }}>
-            <div className="big num" style={{ fontSize: 30 }}>{num(c.burned)}{c.goal !== null && <small>/ {num(c.goal)}</small>}</div>
-            {c.goal !== null && c.burned < c.goal && <div className="mut" style={{ marginTop: 4 }}>Faltan {num(c.goal - c.burned)}</div>}
-          </div>
-        </div>
+        <div className="big num" style={{ fontSize: 30 }} id={`${id}d`}>{whole(c.burned)}<small>kcal</small></div>
       </button>
-      {c.suggestWalk && (
-        <div className="btns">
-          <button type="button" className="btn" onClick={() => navigate('/chat/nueva?pedido=caminata')}>Armame una caminata suave</button>
-        </div>
-      )}
     </div>
   );
 }

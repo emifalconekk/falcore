@@ -1,4 +1,4 @@
-import type { CaloriePhase, WarmupRules, WeekPlan, ZoneFloors } from '@panel/core';
+import type { WarmupRules, WeekPlan, ZoneFloors } from '@panel/core';
 
 /** The athlete's personal settings. Stored in D1, loaded from the git-ignored personal/ folder. */
 export type Profile = {
@@ -8,7 +8,6 @@ export type Profile = {
   paceAtHr: number;
   warmup: WarmupRules;
   gymSplit: Partial<Record<'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun', string>>;
-  caloriePhase: CaloriePhase;
   sleepPlan: { startDate: string; startBedtime: string };
   vdotCalibration: number;
 };
@@ -21,7 +20,6 @@ export const DEFAULT_PROFILE: Profile = {
   paceAtHr: 140,
   warmup: { streetTrotMinutes: 10, easyHr: [120, 140], treadmillWalk: 'caminata suave' },
   gymSplit: {},
-  caloriePhase: 'maintain',
   sleepPlan: { startDate: '2030-01-01', startBedtime: '00:30' },
   vdotCalibration: 1,
 };

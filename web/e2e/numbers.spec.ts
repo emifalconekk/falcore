@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
       const q = new URL(route.request().url()).searchParams;
       return withDecimals(series(q.get('metric')!, q.get('period')!));
     },
-    'GET /settings': () => ({ caloriePhase: 'maintain', aiUsdThisMonth: 0.4234567, aiConfigured: true, todayCards: [...TODAY_CARDS] }),
+    'GET /settings': () => ({ aiUsdThisMonth: 0.4234567, aiConfigured: true, todayCards: [...TODAY_CARDS] }),
   });
 });
 

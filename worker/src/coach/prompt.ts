@@ -22,7 +22,7 @@ export async function contextBlock(db: D1Database, today: string): Promise<strin
   ]);
   const lines = [
     `Today is ${today}.`,
-    `Profile: max HR ${profile.maxHr}; zone floors ${profile.zoneFloors.join(', ')}; easy HR ${profile.easyHr.join('-')}; calorie phase ${profile.caloriePhase}.`,
+    `Profile: max HR ${profile.maxHr}; zone floors ${profile.zoneFloors.join(', ')}; easy HR ${profile.easyHr.join('-')}.`,
   ];
   if (personal) lines.push('', 'About the athlete:', personal);
   if (memory.results.length) lines.push('', 'Things to remember:', ...memory.results.map((m) => `- (${m.category}) ${m.text}`));

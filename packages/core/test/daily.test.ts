@@ -1,29 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { calorieGoal, shouldSuggestWalk } from '../src/calories';
 import { gymStreak, runningWeekDone, wakeStreak } from '../src/streaks';
 import { sleepSchedule } from '../src/sleep-plan';
 import { bestRunWindow } from '../src/best-hour';
-
-describe('calorieGoal', () => {
-  const last28 = Array.from({ length: 28 }, () => 2800);
-  it('maintain = 4-week average, cut = +300, bulk = no goal', () => {
-    expect(calorieGoal('maintain', last28)).toBe(2800);
-    expect(calorieGoal('cut', last28)).toBe(3100);
-    expect(calorieGoal('bulk', last28)).toBeNull();
-  });
-  it('has no goal without data', () => {
-    expect(calorieGoal('maintain', [])).toBeNull();
-  });
-});
-
-describe('shouldSuggestWalk', () => {
-  it('only when short of the goal and tomorrow is not quality or long', () => {
-    expect(shouldSuggestWalk({ burned: 2500, goal: 2800, tomorrowIsHard: false })).toBe(true);
-    expect(shouldSuggestWalk({ burned: 2500, goal: 2800, tomorrowIsHard: true })).toBe(false);
-    expect(shouldSuggestWalk({ burned: 2900, goal: 2800, tomorrowIsHard: false })).toBe(false);
-    expect(shouldSuggestWalk({ burned: 2500, goal: null, tomorrowIsHard: false })).toBe(false);
-  });
-});
 
 describe('streaks', () => {
   it('a running week counts when quality and long are done (one easy may be missing)', () => {

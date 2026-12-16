@@ -15,7 +15,7 @@ export const CARDS: Record<TodayCard, CardInfo> = {
   hrv: { name: 'HRV', icon: 'pulse', about: 'Tu recuperación contra tu rango normal', wide: false },
   fc: { name: 'FC en reposo', icon: 'heart', about: 'Tu pulso en reposo contra tu promedio', wide: false },
   gym: { name: 'Gimnasio', icon: 'gym', about: 'Qué rutina toca hoy y si ya la hiciste', wide: true },
-  calories: { name: 'Calorías', icon: 'flame', about: 'Lo que quemaste contra tu meta del día', wide: true },
+  calories: { name: 'Calorías', icon: 'flame', about: 'Lo que quemaste hoy', wide: true },
   week: { name: 'Semana', icon: 'cal', about: 'Lo que corriste y lo que falta de la semana', wide: true },
   lastRun: { name: 'Última corrida', icon: 'road', about: 'Distancia, ritmo, pulso y esfuerzo de la última', wide: true },
   race: { name: 'Próxima carrera', icon: 'flag', about: 'Cuántos días faltan y cuánto VDOT te falta', wide: false },
