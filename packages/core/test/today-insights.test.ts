@@ -39,7 +39,7 @@ describe('weekTotals', () => {
       { status: 'done' as const, km: 8 }, { status: null, km: 0 }, { status: 'missed' as const, km: 0 },
       { status: 'planned' as const, km: 0 }, { status: null, km: 3.5 },
     ];
-    expect(weekTotals(days)).toEqual({ km: 11.5, done: 1, planned: 3 });
+    expect(weekTotals(days)).toEqual({ km: 11.5, done: 1, planned: 3, extra: 1 });
   });
 });
 
