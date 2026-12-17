@@ -2,6 +2,7 @@ import { addDays, alertsByDay, weekdayOf, type CalendarDay, type HourForecast } 
 import { moveOptions } from '../db/plan-moves';
 import { readProfile, readSetting } from '../db/profile';
 import { activitiesBetween, gymBetween, planBetween } from '../db/queries';
+import { runPace } from './run-pace';
 import { activityView, easyPaceNow, sessionView } from './shared';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
@@ -19,7 +20,7 @@ export async function buildCalendar(db: D1Database, from: string, to: string, to
       date: d,
       run: run ? sessionView(run, profile, easyPace) : null,
       gym: profile.gymSplit[WEEKDAY_KEYS[weekdayOf(d)]!] ?? null,
-      done: { runs: acts.filter((a) => a.date === d && a.sport === 'run').map((a) => activityView(a, null)), gym: gym.some((g) => g.date === d) },
+      done: { runs: await Promise.all(acts.filter((a) => a.date === d && a.sport === 'run').map(async (a) => activityView(a, null, await runPace(db, a)))), gym: gym.some((g) => g.date === d) },
       alerts: alerts[d] ?? [],
       moveOptions: moves && run?.status === 'planned' && d >= today ? await moveOptions(db, run, today, alerts) : [],
     });

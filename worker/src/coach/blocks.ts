@@ -1,6 +1,6 @@
 // The coach asks for a block by name; the panel builds it from stored data, so tables and charts are never invented.
 import {
-  addDays, forecastByDay, paceAtHr, PERIODS, SERIES_METRICS, splitMarkers, steadyHr, minutesAbove, workSpeed,
+  addDays, forecastByDay, paceAtHr, PERIODS, SERIES_METRICS, splitMarkers, steadyHr, minutesAbove,
   type ChatAction, type ChatPart, type HourForecast, type Marker, type PanelBlock, type Period, type RunCompare, type SeriesMetric, type WeekDay,
 } from '@panel/core';
 import { isDate } from '../dates';
@@ -11,6 +11,7 @@ import { activitiesBetween, daysBetween, gymBetween, planBetween } from '../db/q
 import type { ActivityRow, PlanRow } from '../db/rows';
 import { readRunDetail } from '../db/run-detail';
 import { buildSeries } from '../views/series';
+import { treadmillSpeed } from '../views/run-pace';
 import { currentVdot } from '../views/shared';
 
 const NOT_BUILT = 'No se pudo armar ese bloque.';
@@ -55,16 +56,6 @@ function similarRuns(current: ActivityRow, runs: ActivityRow[]): RunCompare[] {
       tempC: r.temp_c,
       current: r.id === current.id,
     }));
-}
-
-type TreadmillSpeed = NonNullable<Extract<PanelBlock, { type: 'series' }>['treadmill']>;
-
-/** The speed the athlete said or, without it, the one the plan asked for; null when neither is known. */
-async function treadmillSpeed(db: D1Database, run: ActivityRow): Promise<TreadmillSpeed | null> {
-  if (run.treadmill_kmh) return { kmh: [run.treadmill_kmh, run.treadmill_kmh], from: 'athlete' };
-  const session = await db.prepare('SELECT detail FROM plan_sessions WHERE activity_id = ?').bind(run.id).first<{ detail: string }>();
-  const planned = session ? workSpeed(JSON.parse(session.detail)) : null;
-  return planned ? { kmh: planned, from: 'plan' } : null;
 }
 
 type Builder = (db: D1Database, args: string[], today: string) => Promise<PanelBlock>;

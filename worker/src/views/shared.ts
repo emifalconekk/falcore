@@ -49,7 +49,8 @@ export function sessionView(row: PlanRow, profile: Profile, easyPace?: EasyPace)
   };
 }
 
-export function activityView(row: ActivityRow, threadId: string | null): ActivityView {
+/** paceSecPerKm comes from runPace: on a treadmill the row's own numbers give the wrong pace. */
+export function activityView(row: ActivityRow, threadId: string | null, paceSecPerKm: number | null): ActivityView {
   const km = row.distance_m === null ? null : row.distance_m / 1000;
   return {
     id: row.id,
@@ -59,7 +60,7 @@ export function activityView(row: ActivityRow, threadId: string | null): Activit
     name: row.name,
     distanceKm: km,
     durationMin: row.duration_s === null ? null : row.duration_s / 60,
-    paceSecPerKm: km && row.duration_s && row.sport === 'run' ? row.duration_s / km : null,
+    paceSecPerKm,
     avgHr: row.avg_hr,
     load: row.training_load,
     threadId,
