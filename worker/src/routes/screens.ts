@@ -9,6 +9,7 @@ import { buildCalendar } from '../views/calendar';
 import { buildGym } from '../views/gym';
 import { buildProgress } from '../views/progress';
 import { buildSeries } from '../views/series';
+import { runPace } from '../views/run-pace';
 import { activityView } from '../views/shared';
 import { cardForCoach } from '../coach/blocks';
 import type { ActivityRow } from '../db/rows';
@@ -46,7 +47,7 @@ export const screens = new Hono<AppEnv>()
   .get('/gym', async (c) => c.json(await buildGym(c.env.DB, localDate(c.env.TIMEZONE))))
   .get('/activities', async (c) => {
     const rows = await recentActivities(c.env.DB, 100);
-    const views = await Promise.all(rows.map(async (r) => activityView(r, await threadIdFor(c.env.DB, 'workout', r.id))));
+    const views = await Promise.all(rows.map(async (r) => activityView(r, await threadIdFor(c.env.DB, 'workout', r.id), await runPace(c.env.DB, r))));
     return c.json(views);
   })
   // Opening an activity only reads: its chat is created by Analizar or Charlar sobre esto (#50).
@@ -61,7 +62,7 @@ export const screens = new Hono<AppEnv>()
     const threadId = await threadIdFor(c.env.DB, 'workout', row.id);
     const [series, hr] = row.sport === 'run' ? await Promise.all([card('series'), card('hr')]) : [null, null];
     const detail: ActivityDetail = {
-      activity: activityView(row, threadId), tempC: row.temp_c, aerobicTe: row.aerobic_te, vdot: row.effective_vdot,
+      activity: activityView(row, threadId, await runPace(c.env.DB, row)), tempC: row.temp_c, aerobicTe: row.aerobic_te, vdot: row.effective_vdot,
       series, hr, threadId, analyzed: row.analyzed_at !== null,
     };
     return c.json(detail);

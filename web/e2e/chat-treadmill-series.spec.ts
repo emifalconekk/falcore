@@ -14,14 +14,14 @@ async function openSeries(page: Page, treadmill: object) {
   return page.getByRole('table', { name: 'Series · Cinta umbral' });
 }
 
-test('a treadmill rep table shows the athlete\'s speed and leaves out the watch\'s pace and distance', async ({ page }) => {
+test('a treadmill rep table shows the pace at the athlete\'s speed and leaves out the watch\'s pace and distance', async ({ page }) => {
   const table = await openSeries(page, { kmh: [12.6, 12.6], from: 'athlete' });
-  await expect(page.getByText('12,6 km/h · 4:46/km · según tu aclaración')).toBeVisible();
+  await expect(page.getByText('4:46/km · según tu aclaración', { exact: true })).toBeVisible();
   await expect(table.getByRole('columnheader')).toHaveText(['#', 'Tiempo', 'FC estable', 'Máx.']);
   await expect(table.getByRole('row').nth(1)).toContainText('161');
 });
 
 test('without the athlete\'s speed, the plan\'s', async ({ page }) => {
   await openSeries(page, { kmh: [12.2, 12.6], from: 'plan' });
-  await expect(page.getByText('12,2–12,6 km/h · del plan')).toBeVisible();
+  await expect(page.getByText('4:46–4:55/km · del plan', { exact: true })).toBeVisible();
 });
