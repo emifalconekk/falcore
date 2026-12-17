@@ -81,18 +81,18 @@ function Similar({ block }: { block: Extract<PanelBlock, { type: 'similar' }> })
   );
 }
 
-/** On a treadmill: the speed the athlete said, with its pace, or the plan's range. */
-function treadmillSpeedText({ kmh: [slow, fast], from }: NonNullable<Extract<PanelBlock, { type: 'series' }>['treadmill']>): string {
-  if (from === 'athlete') return `${num(slow, 1)} km/h · ${pace(3600 / slow)} · según tu aclaración`;
-  return `${slow === fast ? num(slow, 1) : `${num(slow, 1)}–${num(fast, 1)}`} km/h · del plan`;
+/** On a treadmill: the pace at the speed the athlete said, or the plan's range. km/h are only for the watch's notes. */
+function treadmillPaceText({ kmh: [slow, fast], from }: NonNullable<Extract<PanelBlock, { type: 'series' }>['treadmill']>): string {
+  const paces = slow === fast ? pace(3600 / fast) : `${clock(3600 / fast)}–${pace(3600 / slow)}`;
+  return `${paces} · ${from === 'athlete' ? 'según tu aclaración' : 'del plan'}`;
 }
 
-/** On a treadmill the watch's pace and distance are wrong, so the table drops them and says the speed above. */
+/** On a treadmill the watch's pace and distance are wrong, so the table drops them and says the real pace above. */
 function Series({ block }: { block: Extract<PanelBlock, { type: 'series' }> }) {
   const onTreadmill = block.treadmill !== undefined;
   return (
     <>
-      {block.treadmill && <div className="mut" style={{ marginBottom: 6 }}>{treadmillSpeedText(block.treadmill)}</div>}
+      {block.treadmill && <div className="mut" style={{ marginBottom: 6 }}>{treadmillPaceText(block.treadmill)}</div>}
       <table className="chat-table" aria-label={block.title}>
         <thead><tr><th>#</th><th>Tiempo</th>{!onTreadmill && <><th>Dist.</th><th>Ritmo</th></>}<th>FC estable</th><th>Máx.</th></tr></thead>
         <tbody>
