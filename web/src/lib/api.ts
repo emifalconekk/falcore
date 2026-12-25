@@ -20,9 +20,24 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const CACHE_PREFIX = 'panel:';
 
+/** Keeps an answer for the next time the app opens. With no room left, the saved ones make way; the app works without them. */
+export function saveAnswer(path: string, data: unknown): void {
+  const save = () => localStorage.setItem(CACHE_PREFIX + path, JSON.stringify(data));
+  try {
+    save();
+  } catch {
+    Object.keys(localStorage).filter((key) => key.startsWith(CACHE_PREFIX)).forEach((key) => localStorage.removeItem(key));
+    try {
+      save();
+    } catch {
+      // Private mode or a very large answer: it just is not there offline.
+    }
+  }
+}
+
 /** Asks ahead and saves the answer where useApi looks first, so the screen opens with it. */
 export function prefetch(path: string): void {
-  api(path).then((data) => localStorage.setItem(CACHE_PREFIX + path, JSON.stringify(data))).catch(() => undefined);
+  api(path).then((data) => saveAnswer(path, data)).catch(() => undefined);
 }
 
 /** `dataPath` says which request `data` answers: while a new path loads, it can still be the previous one's. */
@@ -48,8 +63,8 @@ export function useApi<T>(path: string | null): State<T> & { reload: () => void 
     });
     api<T>(path)
       .then((data) => {
-        localStorage.setItem(CACHE_PREFIX + path, JSON.stringify(data));
         if (alive) setState({ data, dataPath: path, error: null, loading: false, stale: false });
+        saveAnswer(path, data);
       })
       .catch((e: unknown) => {
         if (alive) setState((s) => ({ ...s, loading: false, stale: true, error: e instanceof Error ? e.message : 'Error' }));

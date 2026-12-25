@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { DEFAULT_TODAY_CARDS, validTodayCards, type TodayCard } from '@panel/core';
 import type { IconName } from '../ui/Icon';
 import { useToast } from '../ui/Toast';
-import { api, CACHE_PREFIX, useApi } from './api';
+import { api, CACHE_PREFIX, saveAnswer, useApi } from './api';
 
 type CardInfo = { name: string; icon: IconName; about: string; wide: boolean };
 
@@ -30,7 +30,7 @@ type Settings = { todayCards?: unknown };
 function cacheLayout(cards: TodayCard[]) {
   const key = `${CACHE_PREFIX}/settings`;
   const cached = JSON.parse(localStorage.getItem(key) ?? '{}') as Settings;
-  localStorage.setItem(key, JSON.stringify({ ...cached, todayCards: cards }));
+  saveAnswer('/settings', { ...cached, todayCards: cards });
 }
 
 /** Which cards Today shows and in what order; saving is optimistic and rolls back if it fails. */
