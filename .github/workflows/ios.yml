@@ -80,7 +80,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: ipa
       - run: gh release create "$GITHUB_REF_NAME" Falcore.ipa --repo "$GITHUB_REPOSITORY" --title "Falcore Widgets ${GITHUB_REF_NAME#ios-v}" --notes "Unsigned IPA. Install it with SideStore; see docs/ios.md."
