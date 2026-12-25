@@ -175,7 +175,7 @@ private struct HrvCard: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Format.number(today.widgets.hrv)).font(.system(size: 28, weight: .heavy)).monospacedDigit().foregroundStyle(Color.panelText)
-                Text(reading).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.panelCyan).lineLimit(1).minimumScaleFactor(0.7)
+                Text(reading).font(.system(size: 12, weight: .semibold)).foregroundStyle(today.widgets.hrv == nil ? Color.panelText2 : .panelCyan).lineLimit(1).minimumScaleFactor(0.7)
             }
             RangeChart(values: today.history.compactMap(\.hrv), range: today.widgets.hrvRange ?? [], color: .panelCyan)
         }
@@ -242,9 +242,9 @@ private struct RecoveryGrid: View {
     let metrics: Today.Metrics
 
     var body: some View {
-        Grid(horizontalSpacing: 12, verticalSpacing: 6) {
+        Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 6) {
             GridRow {
-                Metric(name: "Sueño", value: Format.number(metrics.sleepScore), note: Format.hours(metrics.sleepHours), color: .sleep(metrics.sleepScore ?? 0))
+                Metric(name: "Sueño", value: Format.number(metrics.sleepScore), note: metrics.sleepHours.map { Format.hours($0) }, color: .sleep(metrics.sleepScore ?? 0))
                 Metric(name: "HRV", value: Format.number(metrics.hrv), unit: "ms", note: hrvNote, color: .panelCyan)
             }
             GridRow {
@@ -321,8 +321,8 @@ private struct DayCard: View {
     let today: Today
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            RunCard(today: today, wide: true).frame(maxHeight: 96)
+        VStack(alignment: .leading, spacing: 8) {
+            RunCard(today: today, wide: true).frame(maxHeight: 88)
             Divider().overlay(Color.panelTrack)
             HStack {
                 Kicker(text: "Gimnasio", symbol: "dumbbell")
