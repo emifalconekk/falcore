@@ -18,26 +18,29 @@ import { Today } from './screens/Today';
 import { TabBar } from './ui/TabBar';
 import { ToastProvider } from './ui/Toast';
 
-function useSignedIn(): [boolean | null, () => void] {
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+type Access = { signedIn: boolean; passkey: boolean };
+
+function useAccess(): [Access | null, () => void] {
+  const [access, setAccess] = useState<Access | null>(null);
   useEffect(() => {
     // Offline: assume signed in, so the cached screens still open.
-    api<{ signedIn: boolean }>('/auth/me').then((r) => setSignedIn(r.signedIn), () => setSignedIn(true));
-    const out = () => setSignedIn(false);
+    const ask = () => api<Access>('/auth/me');
+    ask().then(setAccess, () => setAccess({ signedIn: true, passkey: false }));
+    const out = () => void ask().then(({ passkey }) => setAccess({ signedIn: false, passkey }), () => setAccess({ signedIn: false, passkey: false }));
     window.addEventListener('panel:signed-out', out);
     return () => window.removeEventListener('panel:signed-out', out);
   }, []);
-  return [signedIn, () => setSignedIn(true)];
+  return [access, () => setAccess((a) => ({ passkey: a?.passkey ?? false, signedIn: true }))];
 }
 
 export function App() {
-  const [signedIn, markSignedIn] = useSignedIn();
-  if (signedIn === null) return null;
-  if (!signedIn) {
+  const [access, markSignedIn] = useAccess();
+  if (access === null) return null;
+  if (!access.signedIn) {
     return (
       <>
         <div className="glow" aria-hidden="true"><i /><i /><i /></div>
-        <main><SignIn onSignedIn={markSignedIn} /></main>
+        <main><SignIn passkey={access.passkey} onSignedIn={markSignedIn} /></main>
       </>
     );
   }

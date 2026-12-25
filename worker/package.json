@@ -16,6 +16,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
     "@panel/core": "*",
+    "@simplewebauthn/server": "^14.2.1",
     "hono": "^5.0.1"
   }
 }

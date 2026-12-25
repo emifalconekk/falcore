@@ -6,6 +6,7 @@ import { SLEEP_GOALS } from '../lib/sleepGoals';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
 import { NativeAppSetting } from './NativeAppSetting';
+import { PasskeySetting } from './PasskeySetting';
 import { PushSetting } from './PushSetting';
 import { Sheet, useSheetParam } from '../ui/Sheet';
 import { AiSpendSheet } from './AiSpend';
@@ -41,6 +42,7 @@ export function Settings() {
       </div>
       <PushSetting />
       <NativeAppSetting />
+      <PasskeySetting />
       {data && (
         <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Gasto de IA del mes" onClick={() => openDetail('ia')} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
           <div className="kicker"><Icon name="spark" small />IA<Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} /></div>

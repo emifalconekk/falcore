@@ -19,9 +19,10 @@
     "vite-plugin-pwa": "^2.0.0"
   },
   "dependencies": {
+    "@panel/core": "*",
+    "@simplewebauthn/browser": "^14.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router": "^8.5.4",
-    "@panel/core": "*"
+    "react-router": "^8.5.4"
   }
 }
