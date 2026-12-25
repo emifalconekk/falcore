@@ -1,10 +1,10 @@
+import { KIND_LABEL } from '@panel/core';
 import type { SessionView, TodayView } from '@panel/core';
 import { clock, num, pace, whole } from '../lib/format';
 import { useRunChat } from '../lib/runChat';
 import { Icon } from './Icon';
 import { RunAnalysis } from './RunAnalysis';
 
-const KIND_LABEL = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
 
 /** Today's run once synced: its numbers, then Analizar with a note, or the verdict once analyzed (mock A1 and A2 of #50). */
 export function FinishedRunCard({ session, run }: { session: SessionView & { activityId: string }; run: NonNullable<NonNullable<TodayView['upcoming']>['finished']> }) {

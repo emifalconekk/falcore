@@ -1,4 +1,4 @@
-import type { RunStep, Surface } from '@panel/core';
+import type { RunStep, Surface } from './plan';
 
 function part(step: Exclude<RunStep, { kind: 'repeat' }>, surface: Surface): string {
   const amount = step.km !== undefined ? `${String(step.km).replace('.', ',')} km` : step.minutes !== undefined ? `${String(step.minutes).replace('.', ',')}'` : '';
