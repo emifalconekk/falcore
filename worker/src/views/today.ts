@@ -3,7 +3,6 @@ import {
   addDays,
   alertsByDay,
   bestRunWindow,
-  loadSeries,
   mondayOf,
   weekdayOf,
   type EasyPace,
@@ -17,21 +16,13 @@ import { readProfile, readSetting, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, daysBetween, gymBetween, lastSyncAt, planBetween, threadIdFor } from '../db/queries';
 import type { ActivityRow, DayRow, PlanRow } from '../db/rows';
 import { runPace } from './run-pace';
-import { currentVdot, easyPaceOf, goalView, raceDates, sessionView } from './shared';
+import { currentVdot, easyPaceOf, goalView, loadNow, raceDates, sessionView, SHAPE_DAYS } from './shared';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 function average(values: (number | null)[]): number | null {
   const present = values.filter((v): v is number => v !== null);
   return present.length ? present.reduce((a, b) => a + b, 0) / present.length : null;
-}
-
-function dailyLoads(runs: ActivityRow[], from: string, to: string) {
-  const byDate = new Map<string, number>();
-  for (const r of runs) byDate.set(r.date, (byDate.get(r.date) ?? 0) + (r.training_load ?? 0));
-  const days = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) days.push({ date: d, load: byDate.get(d) ?? 0 });
-  return days;
 }
 
 function widgets(day: DayRow | undefined, lastWeek: DayRow[], vdot: number | null, loadRatio: number | null): TodayView['widgets'] {
@@ -164,7 +155,7 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
   const weekStart = mondayOf(today);
   const [days, runs, gym, plan, goals, syncAt, forecast, weekPlan, weights] = await Promise.all([
     daysBetween(db, addDays(today, -28), today),
-    activitiesBetween(db, addDays(today, -60), today),
+    activitiesBetween(db, addDays(today, -SHAPE_DAYS), today),
     gymBetween(db, today, today),
     planBetween(db, today, tomorrow),
     allGoals(db),
@@ -175,7 +166,7 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
   ]);
   const day = days.find((d) => d.date === today);
   const vdot = currentVdot(runs, today, profile, raceDates(goals));
-  const loadRatio = loadSeries(dailyLoads(runs, addDays(today, -60), today)).at(-1)?.ratio ?? null;
+  const loadRatio = loadNow(runs, today).at(-1)?.ratio ?? null;
   const runRow = plan.find((p) => p.date === today);
   const gymName = profile.gymSplit[WEEKDAY_KEYS[weekdayOf(today)]!];
   const burned = day?.calories_total ?? null;

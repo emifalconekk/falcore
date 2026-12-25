@@ -3,7 +3,6 @@ import {
   formatDuration,
   gymStreak,
   kmhFromPace,
-  loadSeries,
   longRunCapKm,
   mondayOf,
   paceAtHeartRate,
@@ -15,10 +14,9 @@ import {
 import { readProfile, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, gymBetween } from '../db/queries';
 import type { ActivityRow, GymRow } from '../db/rows';
-import { currentVdot, currentVdotDetail, goalView, raceDates } from './shared';
+import { currentVdot, currentVdotDetail, goalView, loadNow, raceDates, SHAPE_DAYS } from './shared';
 import { raceGoalView, sleepGoalDetails } from './goals';
 
-const HISTORY_DAYS = 180;
 const WEEKS_SHOWN = 12;
 
 export function weekStarts(today: string, count: number): string[] {
@@ -72,17 +70,13 @@ function gymSection(gym: GymRow[], today: string): ProgressView['gym'] {
 
 export async function buildProgress(db: D1Database, today: string): Promise<ProgressView> {
   const profile = await readProfile(db);
-  const from = addDays(today, -HISTORY_DAYS);
+  const from = addDays(today, -SHAPE_DAYS);
   const [all, gym, goals] = await Promise.all([activitiesBetween(db, from, today), gymBetween(db, from, today), allGoals(db)]);
   const runs = all.filter((a) => a.sport === 'run');
   const races = raceDates(goals);
   const now = currentVdotDetail(runs, today, profile, races);
   const vdot = now?.vdot ?? null;
-  const loads = new Map<string, number>();
-  for (const r of runs) loads.set(r.date, (loads.get(r.date) ?? 0) + (r.training_load ?? 0));
   const weekly = vdotSeries(runs, profile, today, races);
-  const days = [];
-  for (let d = addDays(today, -HISTORY_DAYS); d <= today; d = addDays(d, 1)) days.push({ date: d, load: loads.get(d) ?? 0 });
 
   return {
     running: {
@@ -90,7 +84,7 @@ export async function buildProgress(db: D1Database, today: string): Promise<Prog
       vdotStale: now?.stale ?? false,
       vdotFrom: now?.from ?? null,
       vdotSeries: weekly,
-      load: loadSeries(days).slice(-56),
+      load: loadNow(runs, today).slice(-56),
       predictions: vdot
         ? Object.entries(RACE_DISTANCES_M).map(([label, meters]) => ({ label, seconds: raceTimeForVdot(meters, vdot) }))
         : [],

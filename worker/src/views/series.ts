@@ -1,8 +1,8 @@
 import { addDays, mondayOf, periodSeries, periodStart, type Combine, type Period, type Sample, type SeriesMetric, type SeriesView } from '@panel/core';
 import { readProfile } from '../db/profile';
-import { activitiesBetween, daysBetween } from '../db/queries';
+import { activitiesBetween, allGoals, daysBetween } from '../db/queries';
 import type { DayRow } from '../db/rows';
-import { currentVdot } from './shared';
+import { currentVdot, raceDates } from './shared';
 
 const COMBINE: Record<SeriesMetric, Combine> = { hrv: 'mean', restingHr: 'mean', sleepScore: 'mean', steps: 'mean', weight: 'mean', vdot: 'mean', km: 'sum' };
 
@@ -27,9 +27,10 @@ const READERS: Record<SeriesMetric, Reader> = {
     (await activitiesBetween(db, from, today)).filter((a) => a.sport === 'run').map((a) => ({ date: a.date, value: (a.distance_m ?? 0) / 1000 })),
   // Each day's VDOT looks back at the runs before it, so read them all.
   vdot: async (db, from, today) => {
-    const [profile, runs] = await Promise.all([readProfile(db), activitiesBetween(db, '0000-01-01', today)]);
+    const [profile, runs, goals] = await Promise.all([readProfile(db), activitiesBetween(db, '0000-01-01', today), allGoals(db)]);
+    const races = raceDates(goals);
     const samples = [];
-    for (let d = from; d <= today; d = addDays(d, 1)) samples.push({ date: d, value: currentVdot(runs, d, profile) });
+    for (let d = from; d <= today; d = addDays(d, 1)) samples.push({ date: d, value: currentVdot(runs, d, profile, races) });
     return samples.filter(withValue);
   },
 };

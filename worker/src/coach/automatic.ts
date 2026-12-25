@@ -4,7 +4,7 @@ import { threadIdFor } from '../db/queries';
 import type { ActivityRow, PlanRow } from '../db/rows';
 import { coachReply, type CoachClient } from './reply';
 import { runDetailFacts } from '../db/run-detail';
-import { addMessage, createThread } from './thread';
+import { addMessage, createThread, readMessages } from './thread';
 
 async function kickoff(db: D1Database, client: CoachClient, threadId: string, prompt: string, template: ReplyTemplate, today: string, purpose: string): Promise<void> {
   const text = `${prompt}\n\nForma de la respuesta: ${template.guide}`;
@@ -12,6 +12,9 @@ async function kickoff(db: D1Database, client: CoachClient, threadId: string, pr
   await coachReply(db, client, threadId, today, purpose, template.fixed);
   await db.prepare('UPDATE threads SET unread = 1 WHERE id = ?').bind(threadId).run();
 }
+
+const hasReply = async (db: D1Database, threadId: string) =>
+  (await readMessages(db, threadId)).some((m) => m.role === 'assistant' && !m.stored.hidden);
 
 /** Every run has one chat; whichever button is tapped first creates it. Null when the run does not exist. */
 export async function runThread(db: D1Database, activityId: string): Promise<string | null> {
@@ -33,11 +36,12 @@ export async function analyzeRun(db: D1Database, client: CoachClient, activityId
   return threadId;
 }
 
-/** Sunday: the summary of the week that ends today. */
-export async function weeklySummary(db: D1Database, client: CoachClient, today: string): Promise<string | null> {
-  const weekStart = mondayOf(today);
-  if (await threadIdFor(db, 'week', weekStart)) return null;
-  const threadId = await createThread(db, 'week', `Semana del ${Number(weekStart.slice(8))}/${Number(weekStart.slice(5, 7))}`, weekStart);
+/** The summary of the week `date` is in, once; a week whose summary failed is tried again. Null if already written. */
+export async function weeklySummary(db: D1Database, client: CoachClient, date: string, today = date): Promise<string | null> {
+  const weekStart = mondayOf(date);
+  const existing = await threadIdFor(db, 'week', weekStart);
+  if (existing && (await hasReply(db, existing))) return null;
+  const threadId = existing ?? await createThread(db, 'week', `Semana del ${Number(weekStart.slice(8))}/${Number(weekStart.slice(5, 7))}`, weekStart);
   const prompt = `Escribí el resumen de la semana del ${weekStart} al ${addDays(weekStart, 6)}. Compará con la semana anterior.`;
   await kickoff(db, client, threadId, prompt, weekTemplate(weekStart), today, 'weekly_summary');
   return threadId;

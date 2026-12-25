@@ -20,13 +20,18 @@ export async function createThread(db: D1Database, kind: ThreadRow['kind'], titl
   return id;
 }
 
-export async function addMessage(db: D1Database, threadId: string, role: MessageRow['role'], stored: Stored): Promise<void> {
+type NewMessage = { role: MessageRow['role']; stored: Stored };
+
+/** All of them or none. */
+export async function addMessages(db: D1Database, threadId: string, messages: NewMessage[]): Promise<void> {
   const now = new Date().toISOString();
   await db.batch([
-    db.prepare('INSERT INTO messages (thread_id, role, content, created_at) VALUES (?, ?, ?, ?)').bind(threadId, role, JSON.stringify(stored), now),
+    ...messages.map((m) => db.prepare('INSERT INTO messages (thread_id, role, content, created_at) VALUES (?, ?, ?, ?)').bind(threadId, m.role, JSON.stringify(m.stored), now)),
     db.prepare('UPDATE threads SET updated_at = ? WHERE id = ?').bind(now, threadId),
   ]);
 }
+
+export const addMessage = (db: D1Database, threadId: string, role: MessageRow['role'], stored: Stored): Promise<void> => addMessages(db, threadId, [{ role, stored }]);
 
 export async function readMessages(db: D1Database, threadId: string): Promise<(MessageRow & { stored: Stored })[]> {
   const { results } = await db.prepare('SELECT * FROM messages WHERE thread_id = ? ORDER BY id').bind(threadId).all<MessageRow>();
