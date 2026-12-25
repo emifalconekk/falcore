@@ -30,3 +30,15 @@ it('the key reads Today and nothing else, until disconnected', async () => {
   await call('/native', 'DELETE', { Cookie: cookie });
   expect((await call('/native/today', 'GET', bearer(token))).status).toBe(401);
 });
+
+it('a key in use never runs out, and one that ran out stays out', async () => {
+  const { token } = (await (await call('/native/token', 'POST', { Cookie: cookie })).json()) as { token: string };
+  const expireAt = (iso: string) => ctx.db.prepare('UPDATE native_keys SET expires_at = ?').bind(iso).run();
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+  await expireAt(tomorrow);
+  expect((await call('/native/today', 'GET', bearer(token))).status).toBe(200);
+  const row = await ctx.db.prepare('SELECT expires_at FROM native_keys').first<{ expires_at: string }>();
+  expect(Date.parse(row!.expires_at)).toBeGreaterThan(Date.now() + 390 * 86_400_000);
+  await expireAt('2020-01-01T00:00:00.000Z');
+  expect((await call('/native/today', 'GET', bearer(token))).status).toBe(401);
+});
