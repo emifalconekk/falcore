@@ -17,6 +17,6 @@
     "@anthropic-ai/sdk": "^1.24.0",
     "@panel/core": "*",
     "@simplewebauthn/server": "^14.2.1",
-    "hono": "^5.0.4"
+    "hono": "^5.0.5"
   }
 }
