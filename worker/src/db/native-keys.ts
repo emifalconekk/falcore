@@ -20,9 +20,15 @@ export async function spendCode(db: D1Database, code: string): Promise<boolean> 
   return row !== null && row.expires_at > new Date().toISOString();
 }
 
+/** A token in use renews itself, at most once a day, so the widgets never have to be connected again. */
 export async function validNativeToken(db: D1Database, token: string): Promise<boolean> {
-  const row = await db.prepare("SELECT 1 FROM native_keys WHERE hash = ? AND kind = 'token' AND expires_at > ?").bind(await sha256(token), new Date().toISOString()).first();
-  return row !== null;
+  const hash = await sha256(token);
+  const row = await db.prepare("SELECT expires_at FROM native_keys WHERE hash = ? AND kind = 'token' AND expires_at > ?").bind(hash, new Date().toISOString()).first<{ expires_at: string }>();
+  if (!row) return false;
+  if (Date.parse(row.expires_at) < Date.now() + LIFE_MS.token - 86_400_000) {
+    await db.prepare('UPDATE native_keys SET expires_at = ? WHERE hash = ?').bind(new Date(Date.now() + LIFE_MS.token).toISOString(), hash).run();
+  }
+  return true;
 }
 
 export async function nativeConnected(db: D1Database): Promise<boolean> {
