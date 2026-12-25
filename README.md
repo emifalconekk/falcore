@@ -67,6 +67,8 @@ VDOT, Daniels paces, training load and the plan's rules live in `packages/core`,
 | **Progress** | VDOT trend, race predictions, Daniels paces, pace at a fixed HR, weekly km, load |
 | **Sleep** | Score, stages, HRV and resting HR, plus a bedtime plan that moves 20 minutes every 3 days |
 | **Gym** | Sessions from openGym; progression stays in openGym, never prescribed here |
+| **Widgets** | A small SwiftUI app puts the day on the home and lock screens ([how to install it](docs/ios.md)) |
+| **Notices** | Analysis ready, a reading out of your range, time to sleep, rain or storm: at most one per sync |
 
 ## Built to cost almost nothing
 
@@ -79,6 +81,7 @@ VDOT, Daniels paces, training load and the plan's rules live in `packages/core`,
 | Piece | Choice |
 |---|---|
 | App | React 19 + Vite + TypeScript, installable PWA |
+| Widgets | SwiftUI + WidgetKit, built and tested on GitHub's Macs |
 | API | Cloudflare Workers + Hono |
 | Data | Cloudflare D1 (SQLite) + daily KV backups |
 | Calculations | `packages/core`, pure TypeScript with tests |
