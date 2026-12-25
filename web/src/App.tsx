@@ -15,6 +15,7 @@ import { Settings } from './screens/Settings';
 import { Sleep } from './screens/Sleep';
 import { NewThread, Thread } from './screens/Thread';
 import { Today } from './screens/Today';
+import { Widgets } from './screens/Widgets';
 import { TabBar } from './ui/TabBar';
 import { ToastProvider } from './ui/Toast';
 
@@ -70,6 +71,7 @@ function SignedInApp() {
           <Route path="/ajustes/metas" element={<Goals />} />
           <Route path="/ajustes/memoria" element={<MemoryScreen />} />
           <Route path="/ajustes/metas-sueno" element={<SleepGoals />} />
+          <Route path="/ajustes/widgets" element={<Widgets />} />
           <Route path="/actividades" element={<Activities />} />
           <Route path="*" element={<Today />} />
         </Routes>

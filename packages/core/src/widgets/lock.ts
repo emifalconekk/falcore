@@ -83,10 +83,10 @@ export const LOCK_WIDGETS: readonly Widget[] = [
   { id: 'bloqueo-corridas', name: 'Corridas', theme, size: 'round', description: 'Las de la semana.',
     draw(p, view) { const week = weekFacts(view); dial(p, `${week.done}/${week.planned}`, { share: week.share, icon: 'run' }); } },
 
-  { id: 'bloqueo-linea-corrida', name: 'Renglón: corrida', theme, size: 'line', description: 'Va arriba de la hora.',
+  { id: 'bloqueo-linea-corrida', name: 'Renglón: corrida', theme, size: 'line', description: 'La sesión que toca.',
     draw(p, view) { const run = runFacts(view); p.sentence(run ? `${run.label} · ${run.title}` : 'Hoy no hay corrida'); } },
-  { id: 'bloqueo-linea-sueno', name: 'Renglón: sueño', theme, size: 'line', description: 'Va arriba de la hora.',
+  { id: 'bloqueo-linea-sueno', name: 'Renglón: sueño', theme, size: 'line', description: 'Puntaje y horas.',
     draw(p, { widgets: w }) { p.sentence(w.sleepScore === null ? 'Sueño sin datos' : `Sueño ${whole(w.sleepScore)} · ${show(w.sleepHours, hoursMinutes)}`); } },
-  { id: 'bloqueo-linea-carrera', name: 'Renglón: carrera', theme, size: 'line', description: 'Va arriba de la hora.',
+  { id: 'bloqueo-linea-carrera', name: 'Renglón: carrera', theme, size: 'line', description: 'Los días que faltan.',
     draw(p, view) { const { days } = goalFacts(view); p.sentence(days === null ? 'Sin carrera con fecha' : days === 0 ? 'Hoy es la carrera' : `${num(days)} ${days === 1 ? 'día' : 'días'} para la carrera`); } },
 ];

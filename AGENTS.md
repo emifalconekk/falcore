@@ -4,9 +4,10 @@ Personal training panel: running (Garmin), gym (openGym), sleep and weight, with
 
 ## Map
 - `packages/core/`: pure TypeScript calculations (VDOT, zones, paces, streaks, calories, sleep). No I/O.
+- `packages/scriptable/`: runs the widgets inside Scriptable on the iPhone (`docs/ios.md`).
 - `worker/`: Cloudflare Worker (Hono). API under `/api`, D1 database, cron sync, AI chats. Also serves `web/dist`.
 - `web/`: React + Vite PWA. Screens follow the approved mocks (OLED black, glass cards, SVG icons).
-- `ios/`: SwiftUI companion app with widgets; built only on GitHub's Macs (`docs/ios.md`).
+- `ios/`: stored SwiftUI companion app with widgets; built only on GitHub's Macs (`docs/ios.md`).
 - `docs/`: decisions and how-tos.
 
 ## Commands
