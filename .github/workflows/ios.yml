@@ -1,0 +1,88 @@
+name: iOS
+
+# Builds the native companion app on GitHub's Macs: tests, pictures of every widget and an unsigned IPA for SideStore.
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  push:
+    tags: ['ios-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: ios
+      - name: Test and draw the widgets
+        working-directory: ios
+        env:
+          TEST_RUNNER_PICTURES_DIR: ${{ runner.temp }}/pictures
+        run: |
+          mkdir -p "$TEST_RUNNER_PICTURES_DIR"
+          xcodebuild test -project Falcore.xcodeproj -scheme Falcore -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build/test -quiet
+      - name: Open the app
+        working-directory: ios
+        run: |
+          xcrun simctl boot 'iPhone 17' || true
+          xcrun simctl bootstatus 'iPhone 17' -b
+          xcrun simctl install booted build/test/Build/Products/Debug-iphonesimulator/Falcore.app
+          xcrun simctl launch booted win.emifalconek.falcore
+          sleep 8
+          xcrun simctl io booted screenshot "$RUNNER_TEMP/pictures/app.png"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+
+  package:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: ios
+      - name: Build for the iPhone
+        working-directory: ios
+        run: xcodebuild build -project Falcore.xcodeproj -scheme Falcore -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/device CODE_SIGNING_ALLOWED=NO -quiet
+      # SideStore signs with your Apple ID, but it reads the App Group from the signature already there.
+      - name: Package the IPA
+        working-directory: ios
+        run: |
+          mkdir -p build/Payload
+          cp -R build/device/Build/Products/Release-iphoneos/Falcore.app build/Payload/
+          codesign --force --sign - --entitlements Widgets/FalcoreWidgets.entitlements build/Payload/Falcore.app/PlugIns/FalcoreWidgets.appex
+          codesign --force --sign - --entitlements App/Falcore.entitlements build/Payload/Falcore.app
+          for bundle in build/Payload/Falcore.app build/Payload/Falcore.app/PlugIns/FalcoreWidgets.appex; do
+            codesign -d --entitlements - --xml "$bundle" | grep -q group.win.emifalconek.falcore
+          done
+          cd build && zip -qry Falcore.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ipa
+          path: ios/build/Falcore.ipa
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/ios-v')
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ipa
+      - run: gh release create "$GITHUB_REF_NAME" Falcore.ipa --repo "$GITHUB_REPOSITORY" --title "Falcore Widgets ${GITHUB_REF_NAME#ios-v}" --notes "Unsigned IPA. Install it with SideStore; see docs/ios.md."
+        env:
+          GH_TOKEN: ${{ github.token }}
