@@ -1,4 +1,17 @@
+# iPhone widgets
+
+The widgets Emilio uses run in [Scriptable](https://apps.apple.com/uy/app/scriptable/id1405459188), which is free and never expires.
+
+- Ajustes → Widgets del iPhone copies the connected code once, and then each widget's short name for Scriptable's Parameter. A style can follow the name: `sueno claro`.
+- `packages/core/src/widgets/` draws every widget as plain shapes. The panel shows them as SVG and `packages/scriptable/` paints them on the iPhone, so a widget is written once.
+- The pasted code downloads `/widgets.js` from the panel and keeps a copy, so design changes arrive without pasting again.
+- Its key can only read `GET /api/native/today`. It renews itself while in use; Desconectar stops it.
+
+To add a widget, add one entry to `home.ts` or `lock.ts` and run the tests: they check that it fits its frame with full and empty data.
+
 # Falcore Widgets, the native iPhone app
+
+Stored, not in use: with a free Apple ID it expires every 7 days.
 
 A small SwiftUI app whose only job is widgets on the home and lock screens. The PWA stays the main app: if the native one expires, nothing else breaks.
 
@@ -6,7 +19,7 @@ A small SwiftUI app whose only job is widgets on the home and lock screens. The 
 
 1. Set up [SideStore](https://docs.sidestore.io) on the iPhone. It needs a computer once.
 2. Download `Falcore.ipa` from the latest `ios-v…` release and open it with SideStore. Keep app extensions when it asks: they are the widgets.
-3. In the panel, go to Ajustes → Widgets del iPhone → Conectar la app, then Abrir Falcore Widgets.
+3. In the panel, go to Ajustes → Widgets del iPhone → Tengo la app Falcore Widgets → Conectar la app, then Abrir Falcore Widgets.
 4. Hold the home screen, tap Editar and look for Falcore.
 
 With a free Apple ID the signature lasts 7 days. SideStore renews it from the iPhone.

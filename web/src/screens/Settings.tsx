@@ -1,11 +1,10 @@
 import { Link } from 'react-router';
-import type { GoalView, MemoryItem, SleepGoal } from '@panel/core';
+import { WIDGETS, type GoalView, type MemoryItem, type SleepGoal } from '@panel/core';
 import { useApi } from '../lib/api';
 import { num, shortDate } from '../lib/format';
 import { SLEEP_GOALS } from '../lib/sleepGoals';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
-import { NativeAppSetting } from './NativeAppSetting';
 import { PasskeySetting } from './PasskeySetting';
 import { PushSetting } from './PushSetting';
 import { Sheet, useSheetParam } from '../ui/Sheet';
@@ -39,9 +38,13 @@ export function Settings() {
           <div className="ab"><div className="an">Lo que el coach sabe de vos</div><div className="am">{memory ? memoryCount(memory.length) : '…'}</div></div>
           <Icon name="chev" small />
         </Link>
+        <Link to="/ajustes/widgets" className="act linkcard">
+          <div className="aico"><Icon name="phone" /></div>
+          <div className="ab"><div className="an">Widgets del iPhone</div><div className="am">{WIDGETS.length} para elegir</div></div>
+          <Icon name="chev" small />
+        </Link>
       </div>
       <PushSetting />
-      <NativeAppSetting />
       <PasskeySetting />
       {data && (
         <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Gasto de IA del mes" onClick={() => openDetail('ia')} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
