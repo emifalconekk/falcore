@@ -1,6 +1,6 @@
 // Today's training sheets: VDOT, load, the week, the last run, the next race, steps, calories and weight.
 import type { ReactNode } from 'react';
-import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type DayTrend, type GoalView, type ProgressView, type TodayView } from '@panel/core';
+import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type DayTrend, type GoalView, type ProgressView, type TodayView, KIND_LABEL } from '@panel/core';
 import { useApi } from '../lib/api';
 import { clock, km, longDate, num, pace, shortDate, weekdayShort, whole } from '../lib/format';
 import { Bars, Gauge, TrendLine } from '../ui/charts';
@@ -16,7 +16,6 @@ export const LOAD_READING = {
   high: ['Subiendo rápido', '#ff9f0a', 'Esta semana cargaste bastante más que en las últimas cuatro. Es cuando más aparecen las lesiones: no sumes más.'],
 } as const;
 
-const KIND_NAMES = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
 const STATUS_NAMES = { done: 'Hecha', planned: 'Pendiente', missed: 'No se hizo' } as const;
 const RACES = [{ m: 5000, label: '5K' }, { m: 10000, label: '10K' }, { m: 21097.5, label: '21K' }];
 
@@ -110,7 +109,7 @@ function WeekDetail({ week }: { week: TodayView['week'] }) {
       <Section title="Día por día">
         <Bars label="Km por día" values={week.map((d) => d.km)} labels={week.map((d) => weekdayShort(d.date))} tips={week.map((d) => shortDate(d.date))} color="#0a84ff" format={km} />
         {week.map((d) => (
-          <Kv key={d.date} label={<>{weekdayShort(d.date)} {shortDate(d.date)}{d.kind && <span className="tag" style={{ marginLeft: 8 }}>{KIND_NAMES[d.kind]}</span>}</>}>
+          <Kv key={d.date} label={<>{weekdayShort(d.date)} {shortDate(d.date)}{d.kind && <span className="tag" style={{ marginLeft: 8 }}>{KIND_LABEL[d.kind]}</span>}</>}>
             {d.km > 0 ? km(d.km) : d.status ? STATUS_NAMES[d.status] : 'Libre'}
           </Kv>
         ))}

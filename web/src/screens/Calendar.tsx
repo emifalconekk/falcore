@@ -1,3 +1,4 @@
+import { KIND_LABEL } from '@panel/core';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { CalendarDay, GymView } from '@panel/core';
@@ -13,7 +14,6 @@ import { KIND_COLOR, MonthGrid, MonthLegend, monthPath, MonthSkeleton, monthSumm
 import { gymSheet, useGymChat } from './GymProgress';
 import { Section } from '../ui/SheetParts';
 
-const KIND_LABEL = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
 
 function DayCard({ label, icon, color, title, tag, onOpen }: { label: string; icon: 'run' | 'gym'; color: string; title: string; tag: string; onOpen: () => void }) {
   return (

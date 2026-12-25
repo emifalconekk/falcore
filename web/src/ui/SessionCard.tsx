@@ -1,15 +1,14 @@
+import { KIND_LABEL, stepLines, totalMinutes } from '@panel/core';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { SessionView, Surface, TodayView, WeatherAlert } from '@panel/core';
 import { api, ApiError } from '../lib/api';
 import { useRunChat } from '../lib/runChat';
-import { stepLines, totalMinutes } from '../lib/steps';
 import { Icon } from './Icon';
 import { Segmented } from './Segmented';
 import { useToast } from './Toast';
 import { ALERT_NAME, AlertIcon, alertWhy } from './Weather';
 
-const KIND_LABEL = { quality: 'Calidad', long: 'Larga', easy: 'Suave', test: 'Test' } as const;
 const SURFACE_LABEL = { street: 'Calle', treadmill: 'Cinta' } as const;
 
 function AlertStrip({ alerts, onTreadmill, onMove, onChat }: { alerts: WeatherAlert[]; onTreadmill: () => void; onMove?: () => void; onChat: () => void }) {
