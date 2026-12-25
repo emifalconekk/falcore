@@ -67,3 +67,30 @@ test('a planned session already run chats in its run chat', async ({ page }) => 
   await expect(page).toHaveURL(/\/chat\/t9$/);
   expect(posted).toEqual([{}]);
 });
+
+test('leaving the app while the analysis is being written asks for a notice', async ({ page }) => {
+  let waiting = 0;
+  let finish = () => {};
+  const written = new Promise<void>((resolve) => { finish = resolve; });
+  await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00Z`));
+  await mockApi(page, {
+    ...cards,
+    'GET /today': () => ({ ...today, lastRun }),
+    'POST /activities/a0/wait': () => { waiting += 1; return { ok: true }; },
+    'POST /activities/a0/chat': async () => { await written; return { id: 't9' }; },
+  });
+  await page.goto('/');
+  const leave = () => page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await leave();
+  await page.getByRole('button', { name: 'Última corrida' }).click();
+  await page.getByRole('dialog', { name: 'Rodaje suave' }).getByRole('button', { name: 'Analizar' }).click();
+  await leave();
+  await expect.poll(() => waiting).toBe(1);
+  finish();
+  await expect(page).toHaveURL(/\/chat\/t9$/);
+  await leave();
+  expect(waiting).toBe(1);
+});

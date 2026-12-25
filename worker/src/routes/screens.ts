@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { addDays, PERIODS, SERIES_METRICS, type Period, type SeriesMetric } from '@panel/core';
 import { analyzeRun, runThread } from '../coach/automatic';
 import { coachClient } from '../coach/client';
@@ -16,6 +16,8 @@ import type { ActivityRow } from '../db/rows';
 import type { ActivityDetail } from '@panel/core';
 import { buildSleep } from '../views/sleep';
 import { buildToday } from '../views/today';
+import { analysisNotice, waitForAnalysis } from '../sync/analysis-notice';
+import { vapidKeys } from '../sync/vapid';
 
 const MAX_CALENDAR_DAYS = 62;
 
@@ -76,7 +78,27 @@ export const screens = new Hono<AppEnv>()
     const threadId = await runThread(c.env.DB, id);
     if (!threadId) return c.json({ error: 'not_found' }, 404);
     if (analyze !== true) return c.json({ id: threadId });
-    const failed = await analyzeRun(c.env.DB, client!, id, localDate(c.env.TIMEZONE), typeof note === 'string' ? note.slice(0, 500) : undefined)
-      .then(() => false, () => true);
-    return c.json({ id: threadId, failed });
+    const writing = analyzeRun(c.env.DB, client!, id, localDate(c.env.TIMEZONE), typeof note === 'string' ? note.slice(0, 500) : undefined)
+      .then(async () => {
+        const keys = vapidKeys(c.env);
+        if (keys) await analysisNotice(c.env.DB, keys, id, threadId).catch(() => false);
+        return false;
+      }, () => true);
+    // Keeps writing if the phone locks or leaves the app halfway.
+    keepAlive(c, writing);
+    return c.json({ id: threadId, failed: await writing });
+  })
+  // The app says it went to the background while the analysis was being written.
+  .post('/activities/:id/wait', async (c) => {
+    await waitForAnalysis(c.env.DB, c.req.param('id'));
+    return c.json({ ok: true });
   });
+
+/** The execution context is missing when a test calls the app directly. */
+function keepAlive(c: Context<AppEnv>, work: Promise<unknown>): void {
+  try {
+    c.executionCtx.waitUntil(work);
+  } catch {
+    // The request awaits the work anyway.
+  }
+}
