@@ -153,6 +153,7 @@ export async function mockApi(page: Page, overrides: Record<string, Handler> = {
     'GET /settings': () => ({ aiUsdThisMonth: 0.42, aiConfigured: true, todayCards: null }),
     'PUT /settings/today-cards': () => ({ ok: true }),
     'GET /memory': () => [],
+    'GET /native': () => ({ connected: false }),
     'GET /sleep-goals': () => [],
     'GET /sleep': () => sleep,
     'GET /progress': () => progress,
