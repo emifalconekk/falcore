@@ -30,6 +30,22 @@ describe('widgets', () => {
     expect(WIDGETS.filter((w) => w.theme !== 'Pantalla de bloqueo')).toHaveLength(41);
   });
 
+  it('there are 21 for the lock screen, in one color and without background', () => {
+    const lock = WIDGETS.filter((w) => w.theme === 'Pantalla de bloqueo');
+    expect(lock).toHaveLength(21);
+    for (const { id } of lock) {
+      const { background, shapes } = drawWidget(id, invented(), 'claro')!;
+      expect(background).toEqual([]);
+      for (const s of shapes) expect(s.kind === 'text' || s.kind === 'line' ? s.color : s.fill).toMatch(/^#ffffff/);
+    }
+  });
+
+  it('the line above the clock is a single text', () => {
+    for (const { id } of WIDGETS.filter((w) => w.size === 'line')) expect(texts(id)).toHaveLength(1);
+    expect(texts('bloqueo-linea-sueno')).toEqual(['Sueño 84 · 7 h 24']);
+    expect(texts('bloqueo-linea-carrera')).toEqual(['56 días para la carrera']);
+  });
+
   describe.each(WIDGETS.map((w) => [w.id] as const))('%s', (id) => {
     it.each([['full', invented()], ['empty', emptyToday()]])('draws inside its frame with %s data', (_, view) => {
       for (const style of WIDGET_STYLES) {
