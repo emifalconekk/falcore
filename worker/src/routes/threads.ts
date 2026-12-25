@@ -1,6 +1,8 @@
 import { openingFor } from '../coach/topics';
 import { gymNames } from '../db/gym';
 import { Hono } from 'hono';
+import { mondayOf } from '@panel/core';
+import { threadIdFor } from '../db/queries';
 import { decideAction } from '../coach/actions';
 import { coachClient } from '../coach/client';
 import { coachStatus } from '../coach/models';
@@ -32,9 +34,12 @@ export const threads = new Hono<AppEnv>()
     if (!client) return c.json({ error: 'ai_not_configured' }, 503);
     const body = await c.req.json<{ kind?: string; weekStart?: unknown; sessionId?: unknown; request?: unknown }>();
     if (body.kind === 'week' && isDate(body.weekStart)) {
-      const existing = await c.env.DB.prepare("SELECT id FROM threads WHERE kind = 'week' AND ref = ?").bind(body.weekStart).first<{ id: string }>();
-      const id = existing?.id ?? (await weeklySummary(c.env.DB, client, body.weekStart).catch(() => null));
-      return id ? c.json({ id }) : c.json({ error: 'not_available' }, 503);
+      try {
+        const written = await weeklySummary(c.env.DB, client, body.weekStart, localDate(c.env.TIMEZONE));
+        return c.json({ id: written ?? (await threadIdFor(c.env.DB, 'week', mondayOf(body.weekStart))) });
+      } catch {
+        return c.json({ error: 'not_available' }, 503);
+      }
     }
     let title = NEW_CHAT_TITLE;
     let topic: string | null = null;

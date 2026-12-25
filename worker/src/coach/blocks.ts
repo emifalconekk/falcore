@@ -7,12 +7,12 @@ import { isDate } from '../dates';
 import { exerciseName, exerciseSessions, gymNames } from '../db/gym';
 import { moveCheckFor } from '../db/plan-moves';
 import { readProfile, readSetting } from '../db/profile';
-import { activitiesBetween, daysBetween, gymBetween, planBetween } from '../db/queries';
+import { activitiesBetween, daysBetween, gymBetween, planBetween, allGoals } from '../db/queries';
 import type { ActivityRow, PlanRow } from '../db/rows';
 import { readRunDetail } from '../db/run-detail';
 import { buildSeries } from '../views/series';
 import { treadmillSpeed } from '../views/run-pace';
-import { currentVdot } from '../views/shared';
+import { currentVdot, raceDates } from '../views/shared';
 
 const NOT_BUILT = 'No se pudo armar ese bloque.';
 const NO_DETAIL = 'Esta corrida no tiene vueltas ni FC guardadas.';
@@ -131,16 +131,17 @@ const BLOCKS: Record<string, Builder> = {
   week: async (db, [monday], today) => {
     if (!isDate(monday) || dayOf(monday) !== 1) throw new Missing(NOT_BUILT);
     const sunday = addDays(monday, 6);
-    const [plan, gym, days, runs, profile] = await Promise.all([
-      planBetween(db, monday, sunday), gymBetween(db, monday, sunday), daysBetween(db, monday, sunday), activitiesBetween(db, '0000-01-01', sunday), readProfile(db),
+    const [plan, gym, days, runs, profile, goals] = await Promise.all([
+      planBetween(db, monday, sunday), gymBetween(db, monday, sunday), daysBetween(db, monday, sunday), activitiesBetween(db, '0000-01-01', sunday), readProfile(db), allGoals(db),
     ]);
     const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
       const date = addDays(monday, i);
       const session = plan.find((p) => p.date === date);
       return { date, run: session ? session.status : null, gym: gym.some((g) => g.date === date) };
     });
-    const before = currentVdot(runs, addDays(monday, -1), profile);
-    const after = currentVdot(runs, sunday < today ? sunday : today, profile);
+    const races = raceDates(goals);
+    const before = currentVdot(runs, addDays(monday, -1), profile, races);
+    const after = currentVdot(runs, sunday < today ? sunday : today, profile, races);
     const slept = days.map((d) => d.sleep_seconds).filter((s): s is number => s !== null);
     return {
       type: 'week',

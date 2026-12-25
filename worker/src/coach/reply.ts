@@ -4,13 +4,15 @@ import type { ChatPart } from '@panel/core';
 import { buildParts, cardForCoach } from './blocks';
 import { logCost, MAIN_MODEL, modelFor, spentThisMonth } from './models';
 import { COACH_PROMPT, contextBlock } from './prompt';
-import { addMessage, readMessages, textOf, type Stored } from './thread';
+import { addMessage, addMessages, readMessages, textOf, type Stored } from './thread';
 import { runTool, TOOLS } from './tools';
 
 type Message = Anthropic.Beta.Messages.BetaMessage;
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 /** The one SDK call used here, so tests can pass a fake. */
 export type CoachClient = { create: (params: Params) => Promise<Message> };
+
+type ToolResult = Anthropic.Beta.Messages.BetaToolResultBlockParam;
 
 export class CoachUnavailable extends Error {}
 
@@ -56,6 +58,25 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
   const remembered: ChatPart[] = [];
   const always = [...fixed];
 
+  const answerCall = async (call: Anthropic.Beta.Messages.BetaToolUseBlock): Promise<ToolResult> => {
+    const input = call.input as { text?: unknown; date?: unknown; exercise?: unknown; card?: unknown };
+    if (call.name === 'show_card') {
+      const card = await cardForCoach(db, String(input.card ?? ''), today);
+      if (card.part.kind === 'block') always.push(card.marker);
+      const content = card.part.kind === 'block' ? JSON.stringify(card.part.block) : String((card.part as { text: string }).text);
+      return { type: 'tool_result' as const, tool_use_id: call.id, content, is_error: card.part.kind !== 'block' };
+    }
+    const result = await runTool(db, call.name, call.input as Record<string, unknown>, time && `${today}T${time}`);
+    // A weather answer always shows the forecast of the day it looked up.
+    if (call.name === 'get_forecast' && typeof input.date === 'string' && !result.isError) always.push(`[[block forecast ${input.date}]]`);
+    if (call.name === 'propose_gym_note' && !result.isError) {
+      const { exercise } = JSON.parse(result.content) as { exercise: string };
+      remembered.push({ kind: 'action', action: { type: 'gymnote', exerciseId: String(input.exercise), title: exercise, text: String(input.text).trim(), state: 'pending' } });
+    }
+    if (call.name === 'remember' && !result.isError) remembered.push({ kind: 'note', text: `Guardado en tu memoria: ${String(input.text).trim()}` });
+    return { type: 'tool_result' as const, tool_use_id: call.id, content: result.content, is_error: result.isError };
+  };
+
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
     const response = await client.create({ ...paramsFor(model, system, messages), cache_control: { type: 'ephemeral' } });
     await logCost(db, response.model ?? model, purpose, response.usage, threadId);
@@ -65,34 +86,19 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
       return REFUSED;
     }
     const final = response.stop_reason !== 'tool_use';
-    const view = final ? [...(await withFixed(db, textOf(blocks), always, today)), ...remembered] : undefined;
-    await addMessage(db, threadId, 'assistant', { blocks, hidden: !final, view });
-    messages.push({ role: 'assistant', content: blocks });
-    if (final) return textOf(blocks);
+    if (final) {
+      const view = [...(await withFixed(db, textOf(blocks), always, today)), ...remembered];
+      await addMessage(db, threadId, 'assistant', { blocks, hidden: false, view });
+      return textOf(blocks);
+    }
 
     const calls = response.content.filter((b): b is Anthropic.Beta.Messages.BetaToolUseBlock => b.type === 'tool_use');
-    const results: Anthropic.Beta.Messages.BetaToolResultBlockParam[] = await Promise.all(
-      calls.map(async (call) => {
-        const input = call.input as { text?: unknown; date?: unknown; exercise?: unknown; card?: unknown };
-        if (call.name === 'show_card') {
-          const card = await cardForCoach(db, String(input.card ?? ''), today);
-          if (card.part.kind === 'block') always.push(card.marker);
-          const content = card.part.kind === 'block' ? JSON.stringify(card.part.block) : String((card.part as { text: string }).text);
-          return { type: 'tool_result' as const, tool_use_id: call.id, content, is_error: card.part.kind !== 'block' };
-        }
-        const result = await runTool(db, call.name, call.input as Record<string, unknown>, time && `${today}T${time}`);
-        // A weather answer always shows the forecast of the day it looked up.
-        if (call.name === 'get_forecast' && typeof input.date === 'string' && !result.isError) always.push(`[[block forecast ${input.date}]]`);
-        if (call.name === 'propose_gym_note' && !result.isError) {
-          const { exercise } = JSON.parse(result.content) as { exercise: string };
-          remembered.push({ kind: 'action', action: { type: 'gymnote', exerciseId: String(input.exercise), title: exercise, text: String(input.text).trim(), state: 'pending' } });
-        }
-        if (call.name === 'remember' && !result.isError) remembered.push({ kind: 'note', text: `Guardado en tu memoria: ${String(input.text).trim()}` });
-        return { type: 'tool_result' as const, tool_use_id: call.id, content: result.content, is_error: result.isError };
-      }),
+    const results = await Promise.all(
+      calls.map((call) => answerCall(call).catch((): ToolResult => ({ type: 'tool_result', tool_use_id: call.id, content: 'the lookup failed', is_error: true }))),
     );
-    await addMessage(db, threadId, 'user', { blocks: results, hidden: true });
-    messages.push({ role: 'user', content: results });
+    // Together: a call stored without its result would break every later turn of the chat.
+    await addMessages(db, threadId, [{ role: 'assistant', stored: { blocks, hidden: true } }, { role: 'user', stored: { blocks: results, hidden: true } }]);
+    messages.push({ role: 'assistant', content: blocks }, { role: 'user', content: results });
   }
   throw new Error('too many tool rounds');
 }

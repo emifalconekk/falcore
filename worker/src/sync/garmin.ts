@@ -45,6 +45,7 @@ export async function syncGarmin(db: D1Database, call: ToolCaller, today: string
       return dayRow(date, sleep, hrv, summary, now);
     }),
   );
-  await db.batch([...activityStatements, ...dayRows.map((d) => upsert(db, 'days', 'date', d))]);
+  // A Garmin call that failed leaves its columns null: the readings the day already had stay.
+  await db.batch([...activityStatements, ...dayRows.map((d) => upsert(db, 'days', 'date', d, { keepKnown: true }))]);
   return { days: dayRows.length, activities: rows.length, newRunIds: rows.filter((r) => r.sport === 'run' && !known.has(r.id)).map((r) => r.id) };
 }

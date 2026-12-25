@@ -1,6 +1,8 @@
 import {
   addDays,
   formatDuration,
+  loadSeries,
+  type LoadPoint,
   stepsFor,
   trainingPaces,
   type EasyPace,
@@ -29,8 +31,11 @@ export function easyPaceOf(vdot: number | null): EasyPace | undefined {
   return vdot === null ? undefined : trainingPaces(vdot).easy;
 }
 
+/** How far back every screen looks for the VDOT and the load, so they all show the same number. */
+export const SHAPE_DAYS = 180;
+
 export async function easyPaceNow(db: D1Database, profile: Profile, today: string): Promise<EasyPace | undefined> {
-  const [runs, goals] = await Promise.all([activitiesBetween(db, addDays(today, -60), today), allGoals(db)]);
+  const [runs, goals] = await Promise.all([activitiesBetween(db, addDays(today, -SHAPE_DAYS), today), allGoals(db)]);
   return easyPaceOf(currentVdot(runs, today, profile, raceDates(goals)));
 }
 
@@ -92,10 +97,19 @@ export function raceDates(goals: GoalRow[]): string[] {
   return goals.filter((g) => g.kind === 'race' && g.date).map((g) => g.date!);
 }
 
+/** Training load per day of the window, rest days as zero, up to today. */
+export function loadNow(runs: ActivityRow[], today: string): LoadPoint[] {
+  const byDate = new Map<string, number>();
+  for (const r of runs) byDate.set(r.date, (byDate.get(r.date) ?? 0) + (r.training_load ?? 0));
+  const days = [];
+  for (let d = addDays(today, -SHAPE_DAYS); d <= today; d = addDays(d, 1)) days.push({ date: d, load: byDate.get(d) ?? 0 });
+  return loadSeries(days);
+}
+
 const COUNTING_KINDS = new Set(['quality', 'test']);
 
 /** Current running shape: quality sessions, tests and races of the last 6 weeks, calibrated. */
-export function currentVdotDetail(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[] = []): VdotNow | null {
+export function currentVdotDetail(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[]): VdotNow | null {
   const samples = runs
     .filter((r) => r.sport === 'run' && r.effective_vdot !== null && r.duration_s !== null)
     .map((r) => ({
@@ -107,6 +121,6 @@ export function currentVdotDetail(runs: ActivityRow[], today: string, profile: P
   return qualityVdot(samples, today, profile.vdotCalibration);
 }
 
-export function currentVdot(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[] = []): number | null {
+export function currentVdot(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[]): number | null {
   return currentVdotDetail(runs, today, profile, raceDates)?.vdot ?? null;
 }
