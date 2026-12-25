@@ -44,7 +44,7 @@ const PAD = 15;
 export class Pen {
   readonly shapes: Shape[] = [];
   dated = false;
-  constructor(readonly w: number, readonly h: number, readonly c: Palette, private readonly staleDate: string | null = null) {}
+  constructor(readonly w: number, readonly h: number, readonly c: Palette, readonly staleDate: string | null = null) {}
 
   /** Writes inside `w`: shrinks first, then cuts with an ellipsis. Returns where the text ends, down or to the right. */
   text(text: string, x: number, y: number, { size = 13, bold = false, color = this.c.text, align = 'left', w, lines = 1 }: TextOptions = {}): { right: number; bottom: number } {
@@ -75,7 +75,8 @@ export class Pen {
     const edge = this.w - PAD;
     const rightWidth = right ? textWidth(right, 11.5, true) + (pill ? 16 : 2) : 0;
     this.icon(icon, PAD, PAD, 15);
-    this.text(this.staleDate ? `${this.staleDate} · ${title}` : title, PAD + 21, PAD + 0.5, { size: 11, bold: true, color: this.c.soft, w: edge - rightWidth - 6 - PAD - 21 });
+    const dated = title === 'HOY' ? this.staleDate : `${this.staleDate} · ${title}`;
+    this.text((this.staleDate && dated) || title, PAD + 21, PAD + 0.5, { size: 11, bold: true, color: this.c.soft, w: edge - rightWidth - 6 - PAD - 21 });
     if (!right) return;
     if (pill) this.rect(edge - rightWidth, PAD - 3, rightWidth, 20, 9, `${pill}38`);
     this.text(right, edge - (pill ? 8 : 0), PAD, { size: 11.5, bold: true, color: pill ?? this.c.soft, align: 'right', w: rightWidth });
@@ -162,8 +163,26 @@ export class Pen {
 
   divider(y: number) { this.rect(PAD, y, this.w - 2 * PAD, 1, 0, this.c.track); }
 
-  /** For drawings without a title: the date in a corner when the answer is old. */
+  /** Three lines for the wide lock-screen slot. */
+  lockCard(title: string, value: string, note: string) {
+    this.lockTitle(title);
+    this.text(value, 1, 20, { size: 20, bold: true, w: this.w - 2 });
+    this.text(note, 1, 51, { size: 13, w: this.w - 2 });
+  }
+
+  lockTitle(title: string) {
+    this.dated = true;
+    this.text(this.staleDate ? `${this.staleDate} · ${title}` : title, 1, 2, { size: 13, bold: true, w: this.w - 2 });
+  }
+
+  /** The line above the clock. iOS writes it itself, so it is only a text. */
+  sentence(text: string) {
+    this.dated = true;
+    this.shapes.push({ kind: 'text', x: 0, y: 0, w: this.w, size: 15, bold: true, color: this.c.text, align: 'left', text: this.staleDate ? `${this.staleDate}: ${text}` : text });
+  }
+
+  /** For drawings without a title: a small date at the bottom when the answer is old. */
   finish() {
-    if (this.staleDate && !this.dated) this.text(this.staleDate, this.w - 10, this.h - 15, { size: 9, bold: true, color: this.c.soft, align: 'right', w: 60 });
+    if (this.staleDate && !this.dated) this.text(this.staleDate, this.w / 2, this.h - 11.5, { size: 9, bold: true, color: this.c.soft, align: 'center', w: 40 });
   }
 }
