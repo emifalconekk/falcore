@@ -1,0 +1,15 @@
+{
+  "name": "@panel/scriptable",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/loader.ts",
+  "types": "src/loader.ts",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@panel/core": "*"
+  }
+}
