@@ -66,7 +66,7 @@ private struct StaleMark: View {
     }
 }
 
-private func cardWidget(_ card: Card) -> some WidgetConfiguration {
+@MainActor private func cardWidget(_ card: Card) -> some WidgetConfiguration {
     StaticConfiguration(kind: "falcore.\(card.rawValue)", provider: Provider()) { entry in
         CardWidgetView(card: card, snapshot: entry.snapshot)
     }

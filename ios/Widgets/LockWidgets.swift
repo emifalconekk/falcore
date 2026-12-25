@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 /// Lock-screen widgets. iOS draws them in one color, so they carry no color of their own.
-private func lockWidget<Content: View>(
+@MainActor private func lockWidget<Content: View>(
     _ kind: String, name: String, about: String, family: WidgetFamily, @ViewBuilder content: @escaping @Sendable (Today?) -> Content
 ) -> some WidgetConfiguration {
     StaticConfiguration(kind: "falcore.lock.\(kind)", provider: Provider()) { entry in
