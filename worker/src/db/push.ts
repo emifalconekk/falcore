@@ -22,6 +22,11 @@ export async function claimNotice(db: D1Database, kind: string, date: string): P
   return result.meta.changes > 0;
 }
 
+/** Whether a notice of this kind went out from that day on. */
+export async function noticeSentSince(db: D1Database, kind: string, date: string): Promise<boolean> {
+  return (await db.prepare('SELECT 1 FROM notices_sent WHERE kind = ? AND date >= ? LIMIT 1').bind(kind, date).first()) !== null;
+}
+
 // The push carries no payload (no encryption needed): the phone asks for the latest notice when it arrives.
 export const latestNotice = (db: D1Database) => readSetting<Notice>(db, 'latest_notice');
 export const keepNotice = (db: D1Database, notice: Notice) => writeSetting(db, 'latest_notice', notice);

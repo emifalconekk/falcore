@@ -1,13 +1,14 @@
 import { weeklySummary } from '../coach/automatic';
 import { coachClient } from '../coach/client';
-import { localDate } from '../dates';
+import { localDate, localTime } from '../dates';
 import { dailyBackup } from './backup';
 import type { Env } from '../env';
 import { syncGarmin, type GarminSyncResult } from './garmin';
 import { mcpCaller } from './mcp-client';
 import { syncOpenGym } from './opengym';
 import { reconcilePlan } from './plan-status';
-import { sendWeatherNotice } from './notify';
+import { sendDueNotice } from './notices';
+import { vapidKeys } from './vapid';
 import { syncRunDetail } from './run-detail';
 import { syncWeather } from './weather';
 
@@ -49,7 +50,7 @@ export async function syncAll(env: Env, fetcher: typeof fetch = fetch): Promise<
   }
   await reconcilePlan(env.DB, today);
   await coachOnItsOwn(env, today);
-  await eveningWeatherNotice(env, today, fetcher);
+  await phoneNotice(env, fetcher);
   await logged(env.DB, 'backup', () => dailyBackup(env.DB, env.BACKUPS, today));
   return { garmin, openGym, weather };
 }
@@ -60,13 +61,11 @@ function localHour(timezone: string): number {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
 }
 
-const NOTICE_HOUR = 20;
-
-/** At 20:00, a notice if tomorrow's run has a weather alert; only once the server has VAPID keys. */
-async function eveningWeatherNotice(env: Env, today: string, fetcher: typeof fetch): Promise<void> {
-  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT || localHour(env.TIMEZONE) !== NOTICE_HOUR) return;
-  const keys = { publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY, subject: env.VAPID_SUBJECT };
-  await logged(env.DB, 'notice', () => sendWeatherNotice(env.DB, keys, today, fetcher));
+/** At most one notice per sync; only once the server has VAPID keys. */
+async function phoneNotice(env: Env, fetcher: typeof fetch): Promise<void> {
+  const keys = vapidKeys(env);
+  if (!keys) return;
+  await logged(env.DB, 'notice', () => sendDueNotice(env.DB, keys, { date: localDate(env.TIMEZONE), time: localTime(env.TIMEZONE) }, fetcher));
 }
 
 /** Sunday evening gets the week's summary. Runs are analyzed only when Emilio taps Analizar. Failures only get logged. */

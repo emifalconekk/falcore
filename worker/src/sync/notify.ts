@@ -1,14 +1,14 @@
 // The 20:00 notice when tomorrow's run has a weather alert.
 import { addDays, alertHours, alertsByDay, type HourForecast, type WeatherAlert } from '@panel/core';
 import { readSetting } from '../db/profile';
-import { claimNotice, forgetSubscription, keepNotice, subscriptionEndpoints, type Notice } from '../db/push';
+import { claimNotice, type Notice } from '../db/push';
+import { deliver } from './deliver';
 import { planBetween } from '../db/queries';
-import { pushTo, type VapidKeys } from './vapid';
+import type { VapidKeys } from './vapid';
 
 export type { VapidKeys };
 
 const NAME: Record<WeatherAlert, string> = { heat: 'calor', storm: 'tormenta eléctrica', rain: 'lluvia fuerte', wind: 'viento fuerte', cold: 'frío' };
-const GONE = new Set([404, 410]);
 
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
@@ -37,12 +37,5 @@ export async function weatherNotice(db: D1Database, today: string): Promise<Noti
 export async function sendWeatherNotice(db: D1Database, keys: VapidKeys, today: string, fetcher: typeof fetch = fetch): Promise<number> {
   const notice = await weatherNotice(db, today);
   if (!notice || !(await claimNotice(db, 'weather', today))) return 0;
-  await keepNotice(db, notice);
-  let sent = 0;
-  for (const endpoint of await subscriptionEndpoints(db)) {
-    const status = await pushTo(endpoint, keys, fetcher);
-    if (GONE.has(status)) await forgetSubscription(db, endpoint);
-    else if (status < 300) sent += 1;
-  }
-  return sent;
+  return deliver(db, keys, notice, fetcher);
 }

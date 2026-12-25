@@ -1,4 +1,4 @@
-// "Avisos en el celular": subscribes this phone to the 20:00 weather notice.
+// "Avisos en el celular": subscribes this phone to the panel's notices.
 import { useEffect, useState } from 'react';
 import { api, useApi } from '../lib/api';
 import { Icon } from '../ui/Icon';
@@ -33,7 +33,7 @@ export function PushSetting() {
       const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(data!.publicKey!) });
       await api('/push/subscription', { method: 'POST', body: JSON.stringify(subscription.toJSON()) });
       setState('on');
-      toast('Listo: te aviso a las 20 si mañana el clima complica la corrida.');
+      toast('Listo: los avisos quedaron activados en este celular.');
     } catch {
       toast('No se pudieron activar los avisos.');
     } finally {
@@ -54,7 +54,7 @@ export function PushSetting() {
     : !data.publicKey ? 'Falta configurar las notificaciones en el servidor.'
       : state === 'unsupported' ? 'En el iPhone, primero agregá Falcore a la pantalla de inicio y abrilo desde ahí.'
         : state === 'blocked' ? 'Las notificaciones están bloqueadas: activalas en los ajustes del iPhone.'
-          : 'A las 20, si mañana hay tormenta, lluvia fuerte, viento, calor o frío sobre tu corrida.';
+          : 'A las 20, si mañana hay tormenta, lluvia fuerte, viento, calor o frío sobre tu corrida. También una hora antes de acostarte, si la HRV, el sueño o la carga se salen de lo normal, y cuando termina un análisis que dejaste escribiéndose.';
 
   return (
     <div className="card">

@@ -26,3 +26,4 @@ export * from './sleep-night';
 export * from './compare';
 export * from './weather-alerts';
 export * from './run-detail';
+export * from './notices';

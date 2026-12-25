@@ -1,6 +1,14 @@
 // Web Push with VAPID (RFC 8292) and no payload, so no message encryption is needed.
 
+import type { Env } from '../env';
+
 export type VapidKeys = { publicKey: string; privateKey: string; subject: string };
+
+/** Null until the server has the three secrets. */
+export function vapidKeys(env: Env): VapidKeys | null {
+  const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT: subject } = env;
+  return publicKey && privateKey && subject ? { publicKey, privateKey, subject } : null;
+}
 
 const TTL_SECONDS = 12 * 3600;
 const JWT_HOURS = 12;
