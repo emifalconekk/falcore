@@ -20,9 +20,14 @@ const MAX_TOOL_ROUNDS = 6;
 const REFUSED = 'No puedo ayudarte con eso.';
 
 function paramsFor(model: string, system: Params['system'], messages: Params['messages']): Params {
-  const base: Params = { model, max_tokens: 4000, system, tools: TOOLS, messages, output_config: { effort: 'medium' } };
+  const base: Params = {
+    model, max_tokens: 4000, system, tools: TOOLS, messages, output_config: { effort: 'medium' },
+    // The API rejects past thinking once the system changes, and ours carries the time, the memory and the profile as they are now.
+    thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
+    betas: ['thinking-binding-controls-2026-08-01'],
+  };
   // Server-side fallback exists for Sonnet, not for Haiku.
-  return model === MAIN_MODEL ? { ...base, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : base;
+  return model === MAIN_MODEL ? { ...base, betas: [...base.betas!, 'server-side-fallback-2026-07-01'], fallbacks: 'default' } : base;
 }
 
 /** One turn per role change: a chat's hidden topic and the first question go to the coach as one message. */
