@@ -116,6 +116,7 @@ export const threads = new Hono<AppEnv>()
       await nameThread(c.env.DB, client, id).catch(() => undefined);
       return c.json({ text });
     } catch (error) {
+      console.error('coach reply failed', error);
       return c.json({ error: unavailable(error) }, error instanceof CoachUnavailable ? 429 : 502);
     }
   });
