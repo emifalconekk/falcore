@@ -71,3 +71,12 @@ describe('run detail', () => {
     expect(await runDetailFacts(ctx.db, '104')).toBeUndefined();
   });
 });
+
+it('a run with more than 40 laps asks for all of them', async () => {
+  const many = Array.from({ length: 45 }, () => laps[1]!);
+  const trimming = (async (name: string, args: { detailed?: boolean }) =>
+    name === 'get_activity_splits' ? { lapDTOs: args.detailed ? many : '[45 items omitted, call again with detailed=true]' } : details) as unknown as ToolCaller;
+  await seedActivities(ctx.db, [run('105', '2030-03-07')]);
+  await syncRunDetail(ctx.db, trimming);
+  expect(JSON.parse((await ctx.db.prepare("SELECT laps FROM activities WHERE id = '105'").first<string>('laps'))!)).toHaveLength(45);
+});

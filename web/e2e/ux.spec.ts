@@ -287,6 +287,14 @@ test.describe('touch and feedback', () => {
     release();
     await expect(chip).not.toHaveAttribute('aria-busy', 'true');
   });
+
+  test('sync says so when Garmin failed, instead of up to date', async ({ page }) => {
+    await mockApi(page, { 'POST /sync': () => ({ garmin: 'error: boom', openGym: 1, weather: 1 }) });
+    await page.goto('/');
+    await page.getByRole('button', { name: /Sincronizar Garmin/ }).click();
+    await expect(page.getByText('Garmin no se pudo sincronizar. Probá de nuevo en un rato.')).toBeVisible();
+    await expect(page.getByText('Datos de Garmin al día.')).toHaveCount(0);
+  });
 });
 
 test.describe('every Today sheet leads to the coach', () => {

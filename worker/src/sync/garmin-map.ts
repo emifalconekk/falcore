@@ -17,6 +17,9 @@ export type GarminActivity = {
   aerobicTE?: number;
 };
 
+/** The Garmin server swaps a list over 40 items for this text, unless called with detailed=true. */
+export type OmittedList = string;
+
 export type GarminSleep = {
   dailySleepDTO?: {
     sleepTimeSeconds?: number;
@@ -32,7 +35,7 @@ export type GarminSleep = {
   };
   restingHeartRate?: number;
   /** activityLevel: 0 deep, 1 light, 2 REM, 3 awake. */
-  sleepLevels?: { startGMT: string; endGMT: string; activityLevel: number }[];
+  sleepLevels?: { startGMT: string; endGMT: string; activityLevel: number }[] | OmittedList;
 };
 
 export type GarminHrv = {
@@ -64,7 +67,7 @@ const STAGES = ['deep', 'light', 'rem', 'awake'] as const;
 /** Garmin's sleep segments in local HH:MM; the offset comes from the night's own local and GMT start. */
 function sleepLevels(sleep: GarminSleep | null): string | null {
   const s = sleep?.dailySleepDTO;
-  if (!sleep?.sleepLevels?.length || s?.sleepStartTimestampLocal === undefined || s.sleepStartTimestampGMT === undefined) return null;
+  if (!Array.isArray(sleep?.sleepLevels) || sleep.sleepLevels.length === 0 || s?.sleepStartTimestampLocal === undefined || s.sleepStartTimestampGMT === undefined) return null;
   const offset = s.sleepStartTimestampLocal - s.sleepStartTimestampGMT;
   const local = (gmt: string) => new Date(Date.parse(`${gmt.slice(0, 19)}Z`) + offset).toISOString().slice(11, 16);
   return JSON.stringify(
