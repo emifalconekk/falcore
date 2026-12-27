@@ -112,7 +112,7 @@ button.chip:disabled{cursor:default;opacity:.7}
 .kv .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
 
 /* Loading */
-.skel{background:linear-gradient(100deg,var(--card) 40%,rgba(255,255,255,.08) 50%,var(--card) 60%) 0 0/200% 100%;animation:shimmer 1.4s linear infinite}
+.skel{background:linear-gradient(100deg,var(--card) 40%,rgba(255,255,255,.08) 50%,var(--card) 60%) 0 0/200% 100%}
 @keyframes shimmer{to{background-position:-200% 0}}
 .typing{display:flex;width:max-content;padding:12px 16px}
 /* iOS activity indicator: eight spokes that step around. */
@@ -289,7 +289,7 @@ a.btn{text-decoration:none}
 .widget-styles [aria-checked=true]{color:var(--tx)}
 .widget-styles [aria-checked=true] i{outline:2px solid var(--tx);outline-offset:3px}
 .widget-grid{display:grid;grid-auto-flow:dense;grid-template-columns:1fr 1fr;gap:20px 12px;margin-bottom:26px}
-.widget-card{display:flex;flex-direction:column;gap:3px;min-width:0;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.widget-card{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 
 .widget-card:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:22px}
 .widget-card:is(.medium,.large,.line){grid-column:1/-1}

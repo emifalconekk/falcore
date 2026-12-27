@@ -1,9 +1,10 @@
 // The iPhone widgets: connect Scriptable once, then tap a widget to copy the name it goes by.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { drawWidget, WIDGET_STYLES, WIDGETS, type TodayView, type Widget, type WidgetSize, type WidgetTheme } from '@panel/core';
 import { scriptableCode } from '@panel/scriptable';
 import { api, useApi } from '../lib/api';
 import { copyLater, copyText } from '../lib/clipboard';
+import { CONFIRM_MS } from '../lib/durations';
 import { Icon } from '../ui/Icon';
 import { Pending, Screen } from '../ui/Screen';
 import { useToast } from '../ui/Toast';
@@ -76,9 +77,17 @@ function WidgetCard({ widget, today, style }: { widget: Widget; today: TodayView
   const parameter = onLock || style === DEFAULT_STYLE ? widget.id : `${widget.id} ${style}`;
   const drawing = useMemo(() => drawWidget(widget.id, today, style)!, [widget.id, today, style]);
 
+  const [copied, setCopied] = useState(0);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(0), CONFIRM_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
   async function copy() {
     try {
       await copyText(parameter);
+      setCopied((times) => times + 1);
       toast(`Copiado: ${parameter}`);
     } catch {
       toast(`No se pudo copiar. El nombre es: ${parameter}`);
@@ -88,6 +97,7 @@ function WidgetCard({ widget, today, style }: { widget: Widget; today: TodayView
   return (
     <button type="button" className={`widget-card ${widget.size}`} aria-label={`Copiar ${widget.name}`} onClick={copy}>
       <span className={onLock ? 'widget-lock' : undefined}><WidgetPreview drawing={drawing} /></span>
+      <span className={copied ? 'widget-copied on' : 'widget-copied'} aria-hidden="true"><Icon name="check" small /></span>
       <b>{widget.name}</b>
       <span className="mut3">{SIZE_NAMES[widget.size]} · {widget.description}</span>
     </button>

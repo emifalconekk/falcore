@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react';
 import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type GoalView, type TodayCard, type TodayView } from '@panel/core';
 import { CARDS } from '../lib/todayCards';
 import { clock, hoursMinutes, num, whole } from '../lib/format';
+import { ChangingNumber } from '../ui/ChangingNumber';
 import { Gauge, RangeBar, Ring } from '../ui/charts';
 import { GOAL_COLORS, SCORE_COLOR, SCORE_LABEL } from '../ui/colors';
 import { Icon } from '../ui/Icon';
@@ -12,6 +13,9 @@ import { signed } from '../ui/SheetParts';
 import { LOAD_READING } from './TrainingDetails';
 
 type Open = (key: string) => void;
+
+const oneDecimal = (n: number) => num(n, 1);
+const twoDecimals = (n: number) => num(n, 2);
 
 export const MOVE_SHEET = 'mover';
 
@@ -66,7 +70,7 @@ function Calories({ c, open }: { c: TodayView['calories']; open: Open }) {
     <div className="card">
       <button type="button" className="card-hit tap" aria-haspopup="dialog" aria-labelledby={`${id}l`} aria-describedby={`${id}d`} onClick={() => open('calories')}>
         <div className="kicker"><Icon name="flame" small /><span id={`${id}l`}>Calorías quemadas</span><Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} /></div>
-        <div className="big num" style={{ fontSize: 30 }} id={`${id}d`}>{whole(c.burned)}<small>kcal</small></div>
+        <div className="big num" style={{ fontSize: 30 }} id={`${id}d`}><ChangingNumber value={c.burned} format={whole} /><small>kcal</small></div>
       </button>
     </div>
   );
@@ -79,7 +83,7 @@ function Week({ week, open }: { week: TodayView['week']; open: Open }) {
     <DetailCard card="week" onOpen={open}>
       <div className="row" style={{ alignItems: 'flex-end', gap: 16 }}>
         <div>
-          <div className="big num" style={{ fontSize: 28 }}>{num(totals.km, 1)}<small>km</small></div>
+          <div className="big num" style={{ fontSize: 28 }}><ChangingNumber value={totals.km} format={oneDecimal} /><small>km</small></div>
           <div className="mut">{totals.done} de {totals.planned} del plan{totals.extra > 0 && ` · ${totals.extra} ${totals.extra === 1 ? 'extra' : 'extras'}`}</div>
         </div>
         <div className="week-mini" aria-hidden="true">
@@ -125,7 +129,7 @@ function Weight({ weight, open }: { weight: TodayView['weight']; open: Open }) {
   const month = kgChange(weight, 30);
   return (
     <DetailCard card="weight" onOpen={open}>
-      <div className="val num">{num(latest.kg, 1)}<small>kg</small></div>
+      <div className="val num"><ChangingNumber value={latest.kg} format={oneDecimal} /><small>kg</small></div>
       <div className="st mut">{month === null ? 'último pesaje' : `${signed(month, 'kg', 1)} en 30 días`}</div>
     </DetailCard>
   );
@@ -175,14 +179,14 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
     case 'battery':
       return (
         <DetailCard card="battery" onOpen={open}>
-          <div className="val num">{w.bodyBattery === null ? '—' : whole(w.bodyBattery)}</div>
+          <div className="val num">{w.bodyBattery === null ? '—' : <ChangingNumber value={w.bodyBattery} format={whole} />}</div>
           <div className="st mut">máximo de hoy</div>
         </DetailCard>
       );
     case 'hrv':
       return (
         <DetailCard card="hrv" onOpen={open}>
-          <div className="val num">{w.hrv === null ? '—' : whole(w.hrv)}{w.hrv !== null && <small>ms</small>}</div>
+          <div className="val num">{w.hrv === null ? '—' : <ChangingNumber value={w.hrv} format={whole} />}{w.hrv !== null && <small>ms</small>}</div>
           {w.hrvWeekly !== null && <div className="st mut">7 días: {whole(w.hrvWeekly)}</div>}
           {w.hrv !== null && w.hrvRange && <RangeBar value={w.hrv} low={w.hrvRange[0]} high={w.hrvRange[1]} />}
         </DetailCard>
@@ -190,7 +194,7 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
     case 'fc':
       return (
         <DetailCard card="fc" onOpen={open}>
-          <div className="val num">{w.restingHr === null ? '—' : whole(w.restingHr)}{w.restingHr !== null && <small>lpm</small>}</div>
+          <div className="val num">{w.restingHr === null ? '—' : <ChangingNumber value={w.restingHr} format={whole} />}{w.restingHr !== null && <small>lpm</small>}</div>
           {w.restingHr !== null && w.restingHrBaseline !== null && (
             <div className="st mut">
               {Math.round(w.restingHr - w.restingHrBaseline) === 0 ? '= promedio 7 días' : `${w.restingHr > w.restingHrBaseline ? '+' : ''}${Math.round(w.restingHr - w.restingHrBaseline)} vs 7 días`}
@@ -212,7 +216,7 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
       const zone = w.loadRatio === null ? null : LOAD_READING[loadZone(w.loadRatio)];
       return (
         <DetailCard card="load" onOpen={open}>
-          <div className="val num">{w.loadRatio === null ? '—' : num(w.loadRatio, 2)}</div>
+          <div className="val num">{w.loadRatio === null ? '—' : <ChangingNumber value={w.loadRatio} format={twoDecimals} />}</div>
           <div className="st" style={{ color: zone?.[1] }}>{zone ? zone[0] : 'sin datos'}</div>
         </DetailCard>
       );
@@ -220,7 +224,7 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
     case 'steps':
       return (
         <DetailCard card="steps" onOpen={open}>
-          <div className="val num">{w.steps === null ? '—' : num(w.steps)}</div>
+          <div className="val num">{w.steps === null ? '—' : <ChangingNumber value={w.steps} format={num} />}</div>
           <div className="st mut">hasta ahora</div>
         </DetailCard>
       );
