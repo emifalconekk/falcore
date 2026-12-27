@@ -1,5 +1,7 @@
 // A run's detail from Garmin: the watch laps grouped into the workout's steps, and heart rate second by second.
 
+import { mean } from './stats';
+
 /** The fields the panel keeps from Garmin's `lapDTOs`. */
 export type Lap = { intensityType: string; wktStepIndex?: number; duration: number; distance: number; averageHR?: number; maxHR?: number };
 export type RunSegment = { kind: 'warmup' | 'work' | 'rest' | 'cooldown' | 'other'; start: number; seconds: number; meters: number; avgHr: number | null; maxHr: number | null };
@@ -60,12 +62,10 @@ export function readSamples(raw: unknown): HrSample[] {
     .map((s) => ({ ...s, t: Math.round(s.t) }));
 }
 
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-
 /** Average heart rate of a rep once its first 2 minutes of ramp are over; null for a rep that short. */
 export function steadyHr(samples: HrSample[], start: number, end: number): number | null {
-  const hrs = samples.filter((s) => s.t >= start + RAMP_S && s.t < end && s.hr !== null).map((s) => s.hr!);
-  return hrs.length ? Math.round(mean(hrs)) : null;
+  const hr = mean(samples.filter((s) => s.t >= start + RAMP_S && s.t < end).map((s) => s.hr));
+  return hr === null ? null : Math.round(hr);
 }
 
 /** Minutes spent above a heart rate. */

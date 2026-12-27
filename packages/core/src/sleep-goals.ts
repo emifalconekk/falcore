@@ -1,4 +1,7 @@
 // Sleep goals: whether each night met them, and how the last week went.
+import { clockAfterNoon, minutesAfterNoon } from './clock-time';
+import { mean } from './stats';
+
 export const SLEEP_GOAL_KINDS = ['bedtime', 'wake', 'hours', 'score', 'regularity'] as const;
 export type SleepGoalKind = (typeof SLEEP_GOAL_KINDS)[number];
 
@@ -7,22 +10,13 @@ export type SleepGoal = { kind: SleepGoalKind; target: string | number };
 export type GoalNight = { date: string; start: string | null; end: string | null; hours: number | null; score: number | null };
 export type SleepGoalProgress = { week: { date: string; met: boolean | null }[]; met: number; nights: number; streak: number };
 
-const DAY_MINUTES = 24 * 60;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const WEEK = 7;
 
-/** Minutes after noon, so the night reads in order: 23:50 comes before 00:30. */
-function nightMinutes(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number) as [number, number];
-  return ((h + 12) % 24) * 60 + m;
-}
-
 /** Mean clock time, treating times after noon as the evening before (23:50 and 00:10 average to 00:00). */
 export function meanClock(times: (string | null)[]): string | null {
-  const minutes = times.filter((t): t is string => t !== null).map(nightMinutes);
-  if (!minutes.length) return null;
-  const total = (Math.round(minutes.reduce((a, b) => a + b, 0) / minutes.length) + 12 * 60) % DAY_MINUTES;
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  const average = mean(times.map((t) => (t === null ? null : minutesAfterNoon(t))));
+  return average === null ? null : clockAfterNoon(average);
 }
 
 export function validSleepTarget(kind: SleepGoalKind, target: unknown): boolean {
@@ -37,12 +31,12 @@ export function validSleepTarget(kind: SleepGoalKind, target: unknown): boolean 
 export function nightMeetsGoal(goal: SleepGoal, night: GoalNight, usualBedtime: string | null): boolean | null {
   const t = goal.target;
   switch (goal.kind) {
-    case 'bedtime': return night.start === null ? null : nightMinutes(night.start) <= nightMinutes(t as string);
-    case 'wake': return night.end === null ? null : nightMinutes(night.end) <= nightMinutes(t as string);
+    case 'bedtime': return night.start === null ? null : minutesAfterNoon(night.start) <= minutesAfterNoon(t as string);
+    case 'wake': return night.end === null ? null : minutesAfterNoon(night.end) <= minutesAfterNoon(t as string);
     case 'hours': return night.hours === null ? null : night.hours >= (t as number);
     case 'score': return night.score === null ? null : night.score >= (t as number);
     case 'regularity':
-      return night.start === null || usualBedtime === null ? null : Math.abs(nightMinutes(night.start) - nightMinutes(usualBedtime)) <= (t as number);
+      return night.start === null || usualBedtime === null ? null : Math.abs(minutesAfterNoon(night.start) - minutesAfterNoon(usualBedtime)) <= (t as number);
   }
 }
 

@@ -1,4 +1,5 @@
 // A metric over a chosen period: daily for a week or a month, weekly for a year or the whole history.
+import { mean } from './stats';
 import { addDays, mondayOf } from './plan';
 
 export const PERIODS = ['week', 'month', 'year', 'all'] as const;
@@ -16,10 +17,6 @@ export type Combine = 'mean' | 'sum';
 type Options = { period: Period; today: string; firstDate: string | null; combine: Combine };
 
 const DAYS_SHOWN = { week: 7, month: 30, year: 365 } as const;
-
-function mean(values: number[]): number | null {
-  return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
-}
 
 /** The first day the period covers. */
 export function periodStart(period: Period, today: string, firstDate: string | null): string {
@@ -42,7 +39,7 @@ export function periodSeries(samples: Sample[], { period, today, firstDate, comb
   return starts.map((date) => {
     const list = byBucket.get(date)!;
     const values = list.map((s) => s.value);
-    const band = (pick: (s: Sample) => number | null | undefined) => mean(list.map(pick).filter((v): v is number => typeof v === 'number'));
+    const band = (pick: (s: Sample) => number | null | undefined) => mean(list.map(pick));
     return {
       date,
       value: combine === 'sum' ? values.reduce((a, b) => a + b, 0) : mean(values),

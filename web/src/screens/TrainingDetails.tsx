@@ -1,13 +1,13 @@
 // Today's training sheets: VDOT, load, the week, the last run, the next race, steps, calories and weight.
 import type { ReactNode } from 'react';
-import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type DayTrend, type GoalView, type ProgressView, type TodayView, KIND_LABEL } from '@panel/core';
+import { daysUntil, kgChange, loadZone, mean, nextRace, raceTimeForVdot, weekTotals, type DayTrend, type GoalView, type ProgressView, type TodayView, KIND_LABEL } from '@panel/core';
 import { useApi } from '../lib/api';
 import { clock, km, longDate, num, pace, shortDate, weekdayShort, whole } from '../lib/format';
 import { Bars, Gauge, TrendLine } from '../ui/charts';
 import { GOAL_COLORS } from '../ui/colors';
 import { PeriodChart } from '../ui/PeriodChart';
 import { RunAnalysis } from '../ui/RunAnalysis';
-import { historyOf, Kv, mean, present, Reading, Section, signed, Stats } from '../ui/SheetParts';
+import { historyOf, Kv, present, Reading, Section, signed, Stats } from '../ui/SheetParts';
 
 /** Name, color and meaning of each load zone (acute:chronic ratio). */
 export const LOAD_READING = {

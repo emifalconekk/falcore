@@ -6,7 +6,7 @@ import { clock, hoursMinutes, num, whole } from '../lib/format';
 import { ChangingNumber } from '../ui/ChangingNumber';
 import { Gauge, RangeBar, Ring } from '../ui/charts';
 import { GOAL_COLORS, SCORE_COLOR, SCORE_LABEL } from '../ui/colors';
-import { Icon } from '../ui/Icon';
+import { Chevron, Icon } from '../ui/Icon';
 import { FinishedRunCard } from '../ui/FinishedRunCard';
 import { SessionCard } from '../ui/SessionCard';
 import { signed } from '../ui/SheetParts';
@@ -25,7 +25,7 @@ function DetailCard({ card, onOpen, label, children }: { card: TodayCard; onOpen
   const { name, icon, wide } = CARDS[card];
   return (
     <button type="button" className={wide ? 'card tap' : 'card tile tap'} aria-haspopup="dialog" aria-labelledby={`${id}l`} aria-describedby={`${id}d`} onClick={() => onOpen(card)}>
-      <div className={wide ? 'kicker' : 'lab'}><Icon name={icon} small /><span id={`${id}l`}>{label ?? name}</span><Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} /></div>
+      <div className={wide ? 'kicker' : 'lab'}><Icon name={icon} small /><span id={`${id}l`}>{label ?? name}</span><Chevron /></div>
       <div id={`${id}d`} className={wide ? undefined : 'tile-main'}>{children}</div>
     </button>
   );
@@ -69,7 +69,7 @@ function Calories({ c, open }: { c: TodayView['calories']; open: Open }) {
   return (
     <div className="card">
       <button type="button" className="card-hit tap" aria-haspopup="dialog" aria-labelledby={`${id}l`} aria-describedby={`${id}d`} onClick={() => open('calories')}>
-        <div className="kicker"><Icon name="flame" small /><span id={`${id}l`}>Calorías quemadas</span><Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} /></div>
+        <div className="kicker"><Icon name="flame" small /><span id={`${id}l`}>Calorías quemadas</span><Chevron /></div>
         <div className="big num" style={{ fontSize: 30 }} id={`${id}d`}><ChangingNumber value={c.burned} format={whole} /><small>kcal</small></div>
       </button>
     </div>

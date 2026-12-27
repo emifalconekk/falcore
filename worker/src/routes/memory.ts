@@ -1,12 +1,12 @@
 import { Hono } from 'hono';
 import type { MemoryItem } from '@panel/core';
 import { absorbCoachContext } from '../db/memory';
+import type { MemoryRow } from '../db/rows';
 import type { AppEnv } from '../env';
 
-type Row = { id: number; category: string; text: string; source: 'ai' | 'emilio'; updated_at: string };
 const MAX_TEXT = 500;
 
-const toItem = (r: Row): MemoryItem => ({ id: r.id, category: r.category, text: r.text, source: r.source, updatedAt: r.updated_at });
+const toItem = (r: MemoryRow): MemoryItem => ({ id: r.id, category: r.category, text: r.text, source: r.source, updatedAt: r.updated_at });
 
 function validText(text: unknown): text is string {
   return typeof text === 'string' && text.trim().length > 0 && text.length <= MAX_TEXT;
@@ -15,7 +15,7 @@ function validText(text: unknown): text is string {
 export const memory = new Hono<AppEnv>()
   .get('/', async (c) => {
     await absorbCoachContext(c.env.DB);
-    const { results } = await c.env.DB.prepare('SELECT * FROM memory ORDER BY category, updated_at DESC').all<Row>();
+    const { results } = await c.env.DB.prepare('SELECT * FROM memory ORDER BY category, updated_at DESC').all<MemoryRow>();
     return c.json(results.map(toItem));
   })
   .post('/', async (c) => {
@@ -25,7 +25,7 @@ export const memory = new Hono<AppEnv>()
     const row = await c.env.DB
       .prepare("INSERT INTO memory (category, text, source, created_at, updated_at) VALUES (?, ?, 'emilio', ?, ?) RETURNING *")
       .bind(category.trim(), text.trim(), now, now)
-      .first<Row>();
+      .first<MemoryRow>();
     return c.json(toItem(row!), 201);
   })
   .put('/:id', async (c) => {
@@ -34,7 +34,7 @@ export const memory = new Hono<AppEnv>()
     const row = await c.env.DB
       .prepare('UPDATE memory SET text = ?, updated_at = ? WHERE id = ? RETURNING *')
       .bind(text.trim(), new Date().toISOString(), Number(c.req.param('id')))
-      .first<Row>();
+      .first<MemoryRow>();
     return row ? c.json(toItem(row)) : c.json({ error: 'not_found' }, 404);
   })
   .delete('/:id', async (c) => {

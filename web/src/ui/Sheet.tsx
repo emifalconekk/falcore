@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent,
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { FAST_MS } from '../lib/durations';
+import { onTouch } from '../lib/touch';
 import { Icon } from './Icon';
 
 // Two resting heights, like iOS sheets: half the screen, and almost all of it.
@@ -155,16 +156,7 @@ function useContentPullDown(body: RefObject<HTMLDivElement | null>, handlers: Dr
       if (dragging) latest.current.endDrag(lastY);
       dragging = false;
     };
-    el.addEventListener('touchstart', onStart, { passive: true });
-    el.addEventListener('touchmove', onMove, { passive: false });
-    el.addEventListener('touchend', onEnd);
-    el.addEventListener('touchcancel', onEnd);
-    return () => {
-      el.removeEventListener('touchstart', onStart);
-      el.removeEventListener('touchmove', onMove);
-      el.removeEventListener('touchend', onEnd);
-      el.removeEventListener('touchcancel', onEnd);
-    };
+    return onTouch(el, { start: onStart, move: onMove, end: onEnd });
   }, [body]);
 }
 
@@ -189,12 +181,7 @@ function useStillBackground(shade: RefObject<HTMLDivElement | null>, body: RefOb
       const canScroll = inContent && (down ? content.scrollTop > 0 : content.scrollTop + content.clientHeight < content.scrollHeight - 1);
       if (!canScroll && e.cancelable) e.preventDefault();
     };
-    el.addEventListener('touchstart', onStart, { passive: true });
-    el.addEventListener('touchmove', onMove, { passive: false });
-    return () => {
-      el.removeEventListener('touchstart', onStart);
-      el.removeEventListener('touchmove', onMove);
-    };
+    return onTouch(el, { start: onStart, move: onMove });
   }, [shade, body]);
 }
 

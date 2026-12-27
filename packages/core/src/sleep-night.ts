@@ -1,4 +1,5 @@
 // What a night means against your own usual numbers.
+import { minutesAfterNoon } from './clock-time';
 import { meanClock } from './sleep-goals';
 
 const MIN_VALUES = 7;
@@ -10,11 +11,6 @@ export function normalRange(values: (number | null)[]): { low: number; high: num
   const at = (p: number) => sorted[Math.round(p * (sorted.length - 1))]!;
   return { low: at(0.1), high: at(0.9) };
 }
-
-const minutesAfterNoon = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number) as [number, number];
-  return ((h + 12) % 24) * 60 + m;
-};
 
 /** Regularity: on average, how many minutes you fall asleep away from your usual time. */
 export function bedtimeDeviation(starts: (string | null)[]): number | null {

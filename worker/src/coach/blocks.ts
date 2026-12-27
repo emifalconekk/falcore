@@ -1,6 +1,6 @@
 // The coach asks for a block by name; the panel builds it from stored data, so tables and charts are never invented.
 import {
-  addDays, forecastByDay, paceAtHr, PERIODS, SERIES_METRICS, splitMarkers, steadyHr, minutesAbove,
+  addDays, dayAndDate, forecastByDay, paceAtHr, PERIODS, SERIES_METRICS, shortDate, splitMarkers, steadyHr, minutesAbove, weekdayName, weekdayOf,
   type ChatAction, type ChatPart, type HourForecast, type Marker, type PanelBlock, type Period, type RunCompare, type SeriesMetric, type WeekDay,
 } from '@panel/core';
 import { isDate } from '../dates';
@@ -18,13 +18,6 @@ const NOT_BUILT = 'No se pudo armar ese bloque.';
 const NO_DETAIL = 'Esta corrida no tiene vueltas ni FC guardadas.';
 const HR_POINTS = 120;
 class Missing extends Error {}
-
-const WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-const WEEKDAYS_LONG = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
-const dayOf = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
-const shortDay = (date: string) => `${Number(date.slice(8))} ${MONTHS[Number(date.slice(5, 7)) - 1]}`;
-const weekdayDay = (date: string) => `${WEEKDAYS[dayOf(date)]} ${shortDay(date)}`;
 
 const TREND: Record<SeriesMetric, { title: string; unit: string }> = {
   vdot: { title: 'VDOT', unit: '' },
@@ -73,7 +66,7 @@ const BLOCKS: Record<string, Builder> = {
     if (!day) throw new Missing('No hay pronóstico guardado para ese día.');
     return {
       type: 'forecast',
-      title: `${WEEKDAYS_LONG[dayOf(day.date)]} ${Number(day.date.slice(8))} · por hora`,
+      title: `${weekdayName(day.date)} ${Number(day.date.slice(8))} · por hora`,
       hours: day.hours.map((h) => ({ time: h.time, tempC: h.tempC, dewC: h.dewC })),
       best: day.best?.time ?? null,
     };
@@ -83,7 +76,7 @@ const BLOCKS: Record<string, Builder> = {
     const [d] = await daysBetween(db, date, date);
     if (!d || d.deep_seconds === null || d.light_seconds === null || d.rem_seconds === null) throw new Missing('Garmin no mandó las fases de esa noche.');
     const hours = (s: number | null) => (s ?? 0) / 3600;
-    return { type: 'night', title: `Fases de la noche del ${shortDay(date)}`, stages: { deep: hours(d.deep_seconds), light: hours(d.light_seconds), rem: hours(d.rem_seconds), awake: hours(d.awake_seconds) } };
+    return { type: 'night', title: `Fases de la noche del ${shortDate(date)}`, stages: { deep: hours(d.deep_seconds), light: hours(d.light_seconds), rem: hours(d.rem_seconds), awake: hours(d.awake_seconds) } };
   },
   series: async (db, [id]) => {
     const detail = await readRunDetail(db, id ?? '');
@@ -129,7 +122,7 @@ const BLOCKS: Record<string, Builder> = {
     return { type: 'gym', title: `${exerciseName(await gymNames(db), id!)} · últimas sesiones`, sessions };
   },
   week: async (db, [monday], today) => {
-    if (!isDate(monday) || dayOf(monday) !== 1) throw new Missing(NOT_BUILT);
+    if (!isDate(monday) || weekdayOf(monday) !== 1) throw new Missing(NOT_BUILT);
     const sunday = addDays(monday, 6);
     const [plan, gym, days, runs, profile, goals] = await Promise.all([
       planBetween(db, monday, sunday), gymBetween(db, monday, sunday), daysBetween(db, monday, sunday), activitiesBetween(db, '0000-01-01', sunday), readProfile(db), allGoals(db),
@@ -145,7 +138,7 @@ const BLOCKS: Record<string, Builder> = {
     const slept = days.map((d) => d.sleep_seconds).filter((s): s is number => s !== null);
     return {
       type: 'week',
-      title: `Semana del ${shortDay(monday)} al ${shortDay(sunday)}`,
+      title: `Semana del ${shortDate(monday)} al ${shortDate(sunday)}`,
       days: week,
       runs: { done: plan.filter((p) => p.status === 'done').length, planned: plan.length },
       gym: gym.length,
@@ -160,7 +153,7 @@ async function buildAction(db: D1Database, [sessionId, target]: string[], name: 
   const run = await db.prepare('SELECT * FROM plan_sessions WHERE id = ?').bind(sessionId ?? '').first<PlanRow>();
   if (!run || run.status !== 'planned') return null;
   if (name === 'watch' && (target === 'street' || target === 'treadmill')) {
-    return { type: 'watch', sessionId: run.id, surface: target, title: `${run.title} · ${weekdayDay(run.date)}`, state: 'pending' };
+    return { type: 'watch', sessionId: run.id, surface: target, title: `${run.title} · ${dayAndDate(run.date)}`, state: 'pending' };
   }
   if (name === 'move' && isDate(target) && (await moveCheckFor(db, run, target, today)).ok) {
     return { type: 'move', sessionId: run.id, from: run.date, to: target, title: run.title, state: 'pending' };

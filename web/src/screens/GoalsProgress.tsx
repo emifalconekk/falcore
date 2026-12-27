@@ -1,16 +1,14 @@
 // Progress → Metas: race and sleep goals with how they are going; reached race goals move to Cumplidas.
 import type { ReactNode } from 'react';
-import type { ProgressView, RaceGoalView, SleepGoalDetail } from '@panel/core';
+import { clockAfterNoon, minutesAfterNoon, type ProgressView, type RaceGoalView, type SleepGoalDetail } from '@panel/core';
 import { clock, hoursMinutes, num, shortDate, whole } from '../lib/format';
 import { SLEEP_GOALS } from '../lib/sleepGoals';
 import { TrendLine } from '../ui/charts';
-import { Icon } from '../ui/Icon';
+import { Chevron, Icon } from '../ui/Icon';
 import { Kv, Section, Stats } from '../ui/SheetParts';
 import { WeekDots } from '../ui/WeekDots';
 
 type Open = (key: string) => void;
-
-const chev = <Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} />;
 
 function GoalCard({ label, open, sheet, children }: { label: string; open: Open; sheet: string; children: ReactNode }) {
   return (
@@ -31,7 +29,7 @@ function RaceCard({ g, open }: { g: RaceGoalView; open: Open }) {
   const gap = g.predictedSec !== null && g.targetSec !== null ? g.predictedSec - g.targetSec : null;
   return (
     <GoalCard label={g.label} open={open} sheet={`meta:${g.id}`}>
-      <div className="kicker"><Icon name="flag" small />{g.label}{chev}</div>
+      <div className="kicker"><Icon name="flag" small />{g.label}<Chevron /></div>
       <div className="row" style={{ gap: 16, alignItems: 'baseline' }}>
         <div><div className="sv num">{g.predictedSec === null ? '—' : clock(g.predictedSec)}</div><div className="sl">hoy</div></div>
         <div><div className="sv num">{g.targetSec === null ? '—' : clock(g.targetSec)}</div><div className="sl">objetivo</div></div>
@@ -55,7 +53,7 @@ const sleepName = (g: SleepGoalDetail) => SLEEP_GOALS[g.kind].text(g.target);
 function SleepCard({ g, open }: { g: SleepGoalDetail; open: Open }) {
   return (
     <GoalCard label={sleepName(g)} open={open} sheet={`metasueno:${g.kind}`}>
-      <div className="kicker"><Icon name="moon" small />{sleepName(g)}{chev}</div>
+      <div className="kicker"><Icon name="moon" small />{sleepName(g)}<Chevron /></div>
       <div className="kv"><span>Esta semana</span><b className="num">{whole(g.progress.met)} de {whole(g.progress.nights)} noches</b></div>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <WeekDots week={g.progress.week} />
@@ -116,15 +114,6 @@ function RaceSheet({ g, p }: { g: RaceGoalView; p: ProgressView }) {
 }
 
 const TIME_KINDS = new Set(['bedtime', 'wake', 'regularity']);
-/** Clock times plot as minutes after noon, so a night past midnight stays in order. */
-const minutesAfterNoon = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number) as [number, number];
-  return ((h + 12) % 24) * 60 + m;
-};
-const clockOf = (minutes: number) => {
-  const total = (Math.round(minutes) + 12 * 60) % (24 * 60);
-  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-};
 
 function nightValue(g: SleepGoalDetail, value: string | number | null): string {
   if (value === null) return 'sin datos';
@@ -145,7 +134,7 @@ function SleepSheet({ g }: { g: SleepGoalDetail }) {
       {values.some((v) => v !== null) && (
         <Section title="Último mes">
           <TrendLine label={`${SLEEP_GOALS[g.kind].name} contra la meta`} values={values} labels={g.history.map((n) => shortDate(n.date))} baseline={target} color="#5e5ce6"
-            format={(v) => (time ? clockOf(v) : g.kind === 'hours' ? hoursMinutes(v) : num(Math.round(v)))} />
+            format={(v) => (time ? clockAfterNoon(v) : g.kind === 'hours' ? hoursMinutes(v) : num(Math.round(v)))} />
         </Section>
       )}
       <section aria-label="Noches sin cumplir">

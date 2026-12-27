@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { onTouch } from '../lib/touch';
 import { Icon } from './Icon';
 
 const PIN_AT = 72; // slide right this far and let go to pin
@@ -50,16 +51,7 @@ export function SwipeRow({ pinned, label, onPin, onDelete, children }: Props) {
       if (dx >= PIN_AT) latest.current.onPin();
       setX(dx <= -OPEN_AT ? OPEN_X : 0);
     };
-    el.addEventListener('touchstart', onStart, { passive: true });
-    el.addEventListener('touchmove', onMove, { passive: false });
-    el.addEventListener('touchend', onEnd);
-    el.addEventListener('touchcancel', onEnd);
-    return () => {
-      el.removeEventListener('touchstart', onStart);
-      el.removeEventListener('touchmove', onMove);
-      el.removeEventListener('touchend', onEnd);
-      el.removeEventListener('touchcancel', onEnd);
-    };
+    return onTouch(el, { start: onStart, move: onMove, end: onEnd });
   }, []);
 
   // A slide is not a tap; a tap on an open row closes it.

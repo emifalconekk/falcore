@@ -129,22 +129,6 @@ export function RangeBar({ value, low, high, color = '#30d158', span = 140 }: { 
   );
 }
 
-export function Sparkline({ values, color, baseline, height = 34 }: { values: number[]; color: string; baseline?: number; height?: number }) {
-  if (values.length < 2) return null;
-  const min = Math.min(...values, baseline ?? Infinity);
-  const max = Math.max(...values, baseline ?? -Infinity);
-  const y = (v: number) => (max === min ? height / 2 : height - 4 - ((v - min) / (max - min)) * (height - 8));
-  const step = 136 / (values.length - 1);
-  const points = values.map((v, i) => `${(4 + i * step).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
-  return (
-    <svg viewBox={`0 0 140 ${height}`} style={{ width: '100%', marginTop: 10 }} aria-hidden="true">
-      {baseline !== undefined && <line x1="0" y1={y(baseline)} x2="140" y2={y(baseline)} stroke="rgba(255,255,255,.12)" strokeDasharray="3 3" />}
-      <polyline points={points} fill="none" stroke={color} strokeWidth="2" />
-      <circle cx={4 + (values.length - 1) * step} cy={y(values.at(-1)!)} r="3.5" fill={color} />
-    </svg>
-  );
-}
-
 export function StageBar({ deep, light, rem, awake }: { deep: number; light: number; rem: number; awake: number }) {
   const total = deep + light + rem + awake || 1;
   const part = (v: number, color: string) => <i style={{ width: `${(v / total) * 100}%`, background: color }} />;

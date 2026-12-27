@@ -3,7 +3,7 @@ import { WIDGETS, type GoalView, type MemoryItem, type SleepGoal } from '@panel/
 import { useApi } from '../lib/api';
 import { num, shortDate, todayDate } from '../lib/format';
 import { SLEEP_GOALS } from '../lib/sleepGoals';
-import { Icon } from '../ui/Icon';
+import { Chevron, Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
 import { PasskeySetting } from './PasskeySetting';
 import { PushSetting } from './PushSetting';
@@ -48,7 +48,7 @@ export function Settings() {
       <PasskeySetting />
       {data && (
         <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Gasto de IA del mes" onClick={() => openDetail('ia')} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-          <div className="kicker"><Icon name="spark" small />IA<Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} /></div>
+          <div className="kicker"><Icon name="spark" small />IA<Chevron /></div>
           <div className="kv"><span>Gasto del mes</span><b className="num">US$ {num(data.aiUsdThisMonth, 2)}</b></div>
           <div className="mut3">{data.aiConfigured ? 'Pasa al modelo más barato desde US$ 4 en el mes.' : 'Falta la clave de la IA: las charlas quedan apagadas.'}</div>
         </button>

@@ -2,16 +2,16 @@
 // The sheet opens with the reading; pulled up, it shows the charts behind it.
 import type { ReactNode } from 'react';
 import {
-  averageSplit, bedtimeSpread, bodyBatteryLevel, bodyBatteryReading, hrvReading, hrvStatus, nightsInRange, restingHrReading, restingHrStatus, sleepReading, weekChange,
+  averageSplit, bedtimeSpread, bodyBatteryLevel, bodyBatteryReading, hrvReading, hrvStatus, mean, nightsInRange, restingHrReading, restingHrStatus, sleepReading, weekChange,
   type DayTrend, type SleepView, type TodayView,
 } from '@panel/core';
 import { useApi } from '../lib/api';
 import { hoursMinutes, shortDate, weekdayShort, whole } from '../lib/format';
-import { Bars, RangeBar, RangeBars, Ring, SleepWindows, StageBar, StageBars } from '../ui/charts';
-import { SCORE_COLOR } from '../ui/colors';
+import { Bars, RangeBar, RangeBars, SleepWindows, StageBar, StageBars } from '../ui/charts';
+import { NightHead } from '../ui/NightHead';
 import { PeriodChart } from '../ui/PeriodChart';
 import { Pending } from '../ui/Screen';
-import { dates, historyOf, Kv, mean, present, Reading, Section, signed, Stats } from '../ui/SheetParts';
+import { dates, historyOf, Kv, present, Reading, Section, signed, Stats } from '../ui/SheetParts';
 import { TRAINING_DETAILS } from './TrainingDetails';
 
 type Widgets = TodayView['widgets'];
@@ -37,19 +37,13 @@ function SleepDetail({ history }: { history: DayTrend[] }) {
   const n = data.lastNight;
   const spread = bedtimeSpread(history.map((d) => d.bedtime));
   const hours = present(history.map((d) => d.sleepHours));
-  const deep = mean(present(history.map((d) => d.deepHours)));
-  const rem = mean(present(history.map((d) => d.remHours)));
+  const deep = mean(history.map((d) => d.deepHours));
+  const rem = mean(history.map((d) => d.remHours));
   return (
     <>
       {n ? (
         <>
-          <div className="row" style={{ gap: 16 }}>
-            {n.score !== null && <Ring value={n.score} max={100} color={SCORE_COLOR(n.score)} size={84} label={whole(n.score)} />}
-            <div>
-              {n.hours !== null && <div className="big num" style={{ fontSize: 30 }}>{hoursMinutes(n.hours)}</div>}
-              {n.start && n.end && <div className="mut num">{n.start} → {n.end}</div>}
-            </div>
-          </div>
+          <NightHead n={n} />
           {n.score !== null && <Reading title={sleepReading(n.score)[0]}>{sleepReading(n.score)[1]}</Reading>}
           {n.stages && (
             <>

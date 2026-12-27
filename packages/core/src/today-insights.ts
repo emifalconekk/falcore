@@ -1,11 +1,11 @@
 // Small calculations behind Today's cards and sheets: the app computes, the coach explains.
+import { mean } from './stats';
+
 const DAY_MS = 86_400_000;
 
 export function daysUntil(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
 }
-
-const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
 
 /** Average of `value` on days whose `key` reaches the threshold, and on the rest (e.g. battery charged after good vs poor sleep). */
 export function averageSplit(days: { key: number | null; value: number | null }[], threshold: number) {

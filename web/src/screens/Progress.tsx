@@ -4,7 +4,7 @@ import type { GymView, ProgressView } from '@panel/core';
 import { useApi } from '../lib/api';
 import { clock, km, num, pace, shortDate } from '../lib/format';
 import { Line } from '../ui/charts';
-import { Icon } from '../ui/Icon';
+import { Chevron, Icon } from '../ui/Icon';
 import { PeriodChart } from '../ui/PeriodChart';
 import { Pending, Screen } from '../ui/Screen';
 import { Segmented } from '../ui/Segmented';
@@ -29,14 +29,12 @@ function Opens({ sheet, label, open, children }: { sheet: string; label: string;
   );
 }
 
-const chev = <Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} />;
-
 function Running({ r, open }: { r: ProgressView['running']; open: (key: string) => void }) {
   return (
     <>
       <div className="card">
         <Opens sheet="vdot" label="VDOT" open={open}>
-          <div className="kicker"><Icon name="target" small />VDOT{chev}</div>
+          <div className="kicker"><Icon name="target" small />VDOT<Chevron /></div>
           <div className="big num">{r.vdot === null ? '—' : num(r.vdot, 1)}</div>
         </Opens>
         <PeriodChart metric="vdot" label="VDOT" color="#64d2ff" format={(v) => num(v, 1)} />
@@ -44,7 +42,7 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
       {r.paceAt145.length > 0 && (
         <div className="card">
           <Opens sheet="paceAtHr" label="Ritmo a FC fija · por mes" open={open}>
-            <div className="kicker"><Icon name="heart" small />Ritmo a FC fija · por mes{chev}</div>
+            <div className="kicker"><Icon name="heart" small />Ritmo a FC fija · por mes<Chevron /></div>
             <div className="mut">Si baja con el mismo pulso, la base aeróbica crece.</div>
           </Opens>
           <Line values={r.paceAt145.map((p) => p.secPerKm)} labels={r.paceAt145.map((p) => p.month.slice(5))} color="#30d158" invert format={pace} />
@@ -53,14 +51,14 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
       {r.predictions.length > 0 && (
         <div className="card">
           <Opens sheet="predictions" label="Predicciones · VDOT" open={open}>
-            <div className="kicker"><Icon name="flag" small />Predicciones · VDOT{chev}</div>
+            <div className="kicker"><Icon name="flag" small />Predicciones · VDOT<Chevron /></div>
             <div className="stat3">{r.predictions.map((p) => <div key={p.label}><div className="sv num">{clock(p.seconds)}</div><div className="sl">{p.label}</div></div>)}</div>
           </Opens>
         </div>
       )}
       {r.paces.length > 0 && (
         <div className="card">
-          <Opens sheet="paces" label="Ritmos de entrenamiento" open={open}><div className="kicker"><Icon name="list" small />Ritmos de entrenamiento{chev}</div></Opens>
+          <Opens sheet="paces" label="Ritmos de entrenamiento" open={open}><div className="kicker"><Icon name="list" small />Ritmos de entrenamiento<Chevron /></div></Opens>
           <table>
             <thead><tr><th>Tipo</th><th>Calle</th><th>Cinta</th><th>FC</th></tr></thead>
             <tbody>{r.paces.map((p) => <tr key={p.label}><td><b>{p.label}</b></td><td className="num">{p.street}</td><td className="num">{p.treadmill}</td><td className="num">{p.hr}</td></tr>)}</tbody>
@@ -68,13 +66,13 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
         </div>
       )}
       <div className="card">
-        <Opens sheet="km" label="Km corridos" open={open}><div className="kicker"><Icon name="chart" small />Km corridos{chev}</div></Opens>
+        <Opens sheet="km" label="Km corridos" open={open}><div className="kicker"><Icon name="chart" small />Km corridos<Chevron /></div></Opens>
         <PeriodChart metric="km" kind="bars" label="Km corridos" color="#0a84ff" format={km} />
         {r.longRunCapKm !== null && <div className="mut3" style={{ marginTop: 6 }}>La próxima larga puede llegar a {num(r.longRunCapKm, 1)} km (+10 % sobre la más larga del mes).</div>}
       </div>
       {r.load.length > 0 && (
         <div className="card">
-          <Opens sheet="load" label="Carga aguda vs crónica" open={open}><div className="kicker"><Icon name="pulse" small />Carga aguda vs crónica{chev}</div></Opens>
+          <Opens sheet="load" label="Carga aguda vs crónica" open={open}><div className="kicker"><Icon name="pulse" small />Carga aguda vs crónica<Chevron /></div></Opens>
           <Line values={r.load.map((p) => p.ratio ?? 0)} labels={r.load.map((p) => shortDate(p.date))} color="#ff9f0a" format={(v) => num(v, 2)}
             band={{ low: 0.8, high: 1.3, text: 'zona tranquila de 0,8 a 1,3' }} />
           <div className="leg"><span><i style={{ background: 'rgba(48,209,88,.45)' }} />Zona tranquila: entre 0,8 y 1,3</span></div>

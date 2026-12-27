@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { frequencyWords, type GymExerciseSets, type GymView, type ProgressView, type VolumeChange } from '@panel/core';
 import { num, shortDate } from '../lib/format';
 import { Bars, TrendLine } from '../ui/charts';
-import { Icon } from '../ui/Icon';
+import { Chevron, Icon } from '../ui/Icon';
 import { Pending } from '../ui/Screen';
 import { Kv, Section, Stats } from '../ui/SheetParts';
 
@@ -23,7 +23,7 @@ function Row({ label, open, sheet, children }: { label: string; open: Open; shee
   return (
     <button type="button" className="act rowbtn" aria-haspopup="dialog" aria-label={label} onClick={() => open(sheet)}>
       {children}
-      <Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} />
+      <Chevron />
     </button>
   );
 }
@@ -41,7 +41,7 @@ export function GymTab({ g, gym, error, retry, open }: { g: ProgressView['gym'];
         <>
           <div className="card">
             <button type="button" className="card-open" aria-haspopup="dialog" aria-label="Series por grupo muscular" onClick={() => open(GROUPS_SHEET)}>
-              <div className="kicker"><Icon name="chart" small />Series por grupo · esta semana<Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} /></div>
+              <div className="kicker"><Icon name="chart" small />Series por grupo · esta semana<Chevron /></div>
             </button>
             {thisWeek.length === 0 ? <div className="mut">Todavía no hay series esta semana.</div> : thisWeek.map((m) => <Kv key={m.group} label={m.group}>{m.sets.at(-1)} series</Kv>)}
           </div>

@@ -73,8 +73,3 @@ export function phases(night: DayTrend | null, c: Palette) {
 const LOAD_WORDS = { low: 'bajando', steady: 'en zona', high: 'subiendo' } as const;
 export const loadWord = (ratio: number | null): string => show(ratio, (r) => LOAD_WORDS[loadZone(r)]);
 export const sleepWord = (score: number | null): string => show(score, (s) => sleepReading(s)[0]);
-
-export const average = (values: (number | null)[]): number | null => {
-  const known = values.filter((v): v is number => v !== null);
-  return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
-};
