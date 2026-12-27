@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { MemoryItem } from '@panel/core';
 import { api, useApi } from '../lib/api';
 import { Icon } from '../ui/Icon';
+import { Rows } from '../ui/Rows';
 import { Screen } from '../ui/Screen';
 import { useToast } from '../ui/Toast';
 
@@ -78,12 +79,12 @@ export function MemoryScreen() {
     <Screen title="Lo que el coach sabe de vos" back="/ajustes">
       <div className="mut3" style={{ margin: '0 4px 12px' }}>Es todo lo que el coach usa sobre vos: lo que cambies acá cambia la próxima charla.</div>
       <div className="card">
-        {bySection(data ?? []).map(([section, items]) => (
-          <section key={section}>
+        {data && <Rows items={bySection(data)} id={([section]) => section}>{([section, items]) => (
+          <section>
             <h3 className="mem-section">{section === 'general' ? 'General' : section}</h3>
-            {items.map((m) => <MemoryLine key={m.id} item={m} onRemove={() => remove(m)} onSaved={reload} />)}
+            <Rows items={items} id={(m) => m.id}>{(m) => <MemoryLine item={m} onRemove={() => remove(m)} onSaved={reload} />}</Rows>
           </section>
-        ))}
+        )}</Rows>}
         {data?.length === 0 && <div className="mut">Todavía nada. Lo va llenando el coach cuando charlan.</div>}
         <form className="row" style={{ gap: 8, marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <input className="input" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Agregar algo que tenga que saber" aria-label="Nuevo recuerdo" />

@@ -77,11 +77,16 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   const { error, reload } = loaded;
   const data = unsaved ? DRAFT : loaded.data;
   const [draft, setDraft] = useState('');
-  const [pending, setPending] = useState<string | null>(null);
+  const [sending, setSending] = useState<{ text: string; after: number; delivered: boolean } | null>(null);
   const [unsent, setUnsent] = useState<{ text: string; why: string } | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const empty = data?.messages.length === 0;
+  const count = data?.messages.length ?? 0;
+  const empty = data !== null && count === 0;
+  // The bubble and the spinner stay until the answer is here to take their place, or could not be loaded.
+  const answered = sending !== null && sending.delivered && loaded.settled;
+  const arriving = answered && count > sending.after ? count - 1 : null;
+  const pending = sending && !answered ? sending.text : null;
   const coach = data?.coach ?? { state: 'ok', resetsOn: null };
   const silent = coach.state === 'capped' || coach.state === 'offline';
 
@@ -99,15 +104,15 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   async function send(text: string) {
     if (!text || pending) return;
     if (unsaved) return startWith(text);
-    setPending(text);
+    setSending({ text, after: count, delivered: false });
     setUnsent(null);
     try {
       await api(`/threads/${id}/messages`, { method: 'POST', body: JSON.stringify({ text }) });
+      setSending((s) => s && { ...s, delivered: true });
       reload();
     } catch (e) {
+      setSending(null);
       setUnsent({ text, why: e instanceof ApiError && e.status === 503 ? 'La IA no está conectada' : 'No llegó' });
-    } finally {
-      setPending(null);
     }
   }
 
@@ -142,18 +147,18 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
       {!data && <Pending error={error} onRetry={reload} />}
       {data && <CoachBanner coach={coach} />}
       <div className="chatlog">
-        {data?.messages.map((m) => (m.role === 'user' ? (
+        {data?.messages.map((m, i) => (m.role === 'user' ? (
           <div key={m.id} className="bub me" style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
         ) : (
           <Fragment key={m.id}>
-            <div className="bub bot rich"><ChatParts parts={partsOf(m)} actionPath={(i) => `/threads/${id}/messages/${m.id}/actions/${i}`} /></div>
+            <div className={i === arriving ? 'bub bot rich arrives' : 'bub bot rich'}><ChatParts parts={partsOf(m)} actionPath={(i) => `/threads/${id}/messages/${m.id}/actions/${i}`} /></div>
             <ChatNotes parts={partsOf(m)} />
           </Fragment>
         )))}
         {pending && (
           <>
-            <div className="bub me" style={{ whiteSpace: 'pre-wrap' }}>{pending}</div>
-            <div className="bub bot typing" role="status" aria-label="El coach está escribiendo"><Spinner /></div>
+            <div className="bub me arrives" style={{ whiteSpace: 'pre-wrap' }}>{pending}</div>
+            <div className="bub bot typing arrives" role="status" aria-label="El coach está escribiendo"><Spinner /></div>
           </>
         )}
         {unsent && (

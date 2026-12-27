@@ -5,6 +5,7 @@ import { CHAT_GROUPS, chatGroup } from '../lib/chatGroups';
 import { shortDate } from '../lib/format';
 import { Icon } from '../ui/Icon';
 import { Empty, Pending, Screen } from '../ui/Screen';
+import { Rows } from '../ui/Rows';
 import { SwipeRow } from '../ui/SwipeRow';
 import { useToast } from '../ui/Toast';
 
@@ -82,6 +83,7 @@ export function Chats() {
 
   const shown = (data ?? []).filter((t) => !hidden.has(t.id) && plain(t.title).includes(plain(query.trim())));
   const groups = CHAT_GROUPS.map((g) => [g, shown.filter((t) => chatGroup(t.updatedAt, t.pinned) === g)] as const).filter(([, list]) => list.length);
+  const pinnedIds = shown.filter((t) => t.pinned).map((t) => t.id).join();
   const stopSearching = () => { setSearching(false); setQuery(''); };
   // Like the iOS search bar: the field takes the buttons' place, with Cancelar on its right.
   const action = searching ? (
@@ -101,22 +103,25 @@ export function Chats() {
         <Empty>Todavía no hay charlas. Cada corrida nueva trae su análisis acá.</Empty>
       ) : shown.length === 0 ? (
         <Empty>Ninguna charla con ese título.</Empty>
-      ) : groups.map(([group, list]) => (
-        <section key={group}>
-          <h3 className="chat-group">{group}</h3>
-          <div className="card list chat-list">
-            {list.map((t) => (
-              <SwipeRow key={t.id} pinned={t.pinned} label={t.title} onPin={() => void pin(t)} onDelete={() => remove(t)}>
-                <Link to={`/chat/${t.id}`} className="act linkcard">
-                  <div className="aico"><Icon name={t.pinned ? 'pin' : ICON[t.kind]} /></div>
-                  <div className="ab"><div className="an">{t.title}</div><div className="am">{shortDate(t.updatedAt.slice(0, 10))}{t.preview && ` · ${t.preview}`}</div></div>
-                  <Icon name="chev" small />
-                </Link>
-              </SwipeRow>
-            ))}
-          </div>
-        </section>
-      ))}
+      ) : (
+        // A new search or a pin is a new list: it shows at once, so no row slides away from under the finger.
+        <Rows key={`${query}\n${pinnedIds}`} items={groups} id={([group]) => group}>{([group, list]) => (
+          <section>
+            <h3 className="chat-group">{group}</h3>
+            <div className="card list chat-list">
+              <Rows items={list} id={(t) => t.id}>{(t) => (
+                <SwipeRow pinned={t.pinned} label={t.title} onPin={() => void pin(t)} onDelete={() => remove(t)}>
+                  <Link to={`/chat/${t.id}`} className="act linkcard">
+                    <div className="aico"><Icon name={t.pinned ? 'pin' : ICON[t.kind]} /></div>
+                    <div className="ab"><div className="an">{t.title}</div><div className="am">{shortDate(t.updatedAt.slice(0, 10))}{t.preview && ` · ${t.preview}`}</div></div>
+                    <Icon name="chev" small />
+                  </Link>
+                </SwipeRow>
+              )}</Rows>
+            </div>
+          </section>
+        )}</Rows>
+      )}
     </Screen>
   );
 }
