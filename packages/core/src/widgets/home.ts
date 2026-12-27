@@ -1,5 +1,6 @@
 // The home-screen widgets. Each one is drawn on a fixed frame, in points, that the phone scales to its own size.
 import type { TodayView } from '../api';
+import { mean } from '../stats';
 import { clock, dayAndDate, hoursMinutes, KIND_LABEL, km, num, shortDate, weekdayName, weekdayShort } from '../format';
 import type { RunStep } from '../plan';
 import { bodyBatteryLevel, bodyBatteryReading, hrvStatus } from '../readings';
@@ -7,7 +8,7 @@ import { kgChange } from '../today-insights';
 import type { IconName } from './icons';
 import type { Pen } from './pen';
 import {
-  average, decimal, goalFacts, gymFacts, kindColor, lastNight, loadWord, NONE, phases, runFacts, show, slept, sleepWord, weekFacts, whole,
+  decimal, goalFacts, gymFacts, kindColor, lastNight, loadWord, NONE, phases, runFacts, show, slept, sleepWord, weekFacts, whole,
 } from './facts';
 
 export type WidgetSize = 'small' | 'medium' | 'large' | 'wide' | 'round' | 'line';
@@ -248,13 +249,13 @@ const sleeping: Widget[] = [
     draw(p, view) {
       const week = lastDays(view, 7);
       p.header('moon', '7 NOCHES');
-      headline(p, whole(view.widgets.sleepScore), `prom. ${whole(average(week.map((d) => d.sleepScore)))}`, p.c.text);
+      headline(p, whole(view.widgets.sleepScore), `prom. ${whole(mean(week.map((d) => d.sleepScore)))}`, p.c.text);
       p.bars(week.map((d) => d.sleepScore), LEFT, 80, inner(p), 44, p.c.green, dayLetters(week));
     } },
   { id: 'sueno-semana-mediano', name: 'Sueño, 7 noches, mediano', theme: 'Sueño', size: 'medium', description: 'Con el número de cada noche a la vista.',
     draw(p, view) {
       const week = lastDays(view, 7);
-      p.header('moon', '7 NOCHES', `Promedio ${whole(average(week.map((d) => d.sleepScore)))}`);
+      p.header('moon', '7 NOCHES', `Promedio ${whole(mean(week.map((d) => d.sleepScore)))}`);
       const slot = inner(p) / 7;
       week.forEach((d, i) => p.text(whole(d.sleepScore), LEFT + slot * (i + 0.5), 42, { size: 14, bold: true, align: 'center', w: slot }));
       p.bars(week.map((d) => d.sleepScore), LEFT, 63, inner(p), 60, p.c.green, dayLetters(week));
@@ -464,7 +465,7 @@ const wholeDay: Widget[] = [
   { id: 'pasos-mediano', name: 'Pasos, mediano', theme: 'Todo el día', size: 'medium', description: 'Los siete días en barras anchas.',
     draw(p, view) {
       const week = lastDays(view, 7);
-      p.header('shoe', 'PASOS', `Promedio ${whole(average(week.map((d) => d.steps)))}`);
+      p.header('shoe', 'PASOS', `Promedio ${whole(mean(week.map((d) => d.steps)))}`);
       p.text(whole(view.widgets.steps), LEFT, 37, { size: 28, bold: true });
       p.bars(week.map((d) => d.steps), LEFT, 80, inner(p), 44, p.c.orange, dayLetters(week));
     } },

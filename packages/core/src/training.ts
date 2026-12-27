@@ -23,7 +23,6 @@ export type TrainingPaces = {
   marathon: number;
   threshold: number;
   interval: number;
-  repetition: number;
 };
 
 /** Daniels training paces in seconds per km. */
@@ -33,7 +32,6 @@ export function trainingPaces(vdot: number): TrainingPaces {
     marathon: paceAt(vdot, 0.82),
     threshold: paceAt(vdot, 0.88),
     interval: paceAt(vdot, 0.975),
-    repetition: paceAt(vdot, 1.05),
   };
 }
 

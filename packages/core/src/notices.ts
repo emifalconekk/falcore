@@ -1,4 +1,5 @@
 // When a phone notice is worth sending. Rules, not AI: a single bad night never counts.
+import { clockOf, minutesOf } from './clock-time';
 import { loadZone } from './today-cards';
 import type { SleepGoal } from './sleep-goals';
 
@@ -24,16 +25,6 @@ export function recoveryAlerts({ hrvWeekly, hrvRange, sleepScores, loadRatio }: 
   if (loadRatio !== null && loadZone(loadRatio) === 'high') alerts.push('load');
   return alerts;
 }
-
-function minutesOf(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number) as [number, number];
-  return h * 60 + m;
-}
-
-const clockOf = (minutes: number) => {
-  const m = ((minutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
-  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-};
 
 /** The bedtime goal or, without one, the hour that leaves the hours goal before the wake goal. */
 export function targetBedtime(goals: SleepGoal[]): string | null {
