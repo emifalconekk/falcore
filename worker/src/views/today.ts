@@ -3,6 +3,8 @@ import {
   addDays,
   alertsByDay,
   bestRunWindow,
+  mean,
+  minutesOf,
   mondayOf,
   weekdayOf,
   type EasyPace,
@@ -12,18 +14,11 @@ import {
   type WeatherAlert,
 } from '@panel/core';
 import { moveOptions } from '../db/plan-moves';
-import { readProfile, readSetting, type Profile } from '../db/profile';
+import { gymOn, readProfile, readSetting, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, daysBetween, gymBetween, lastSyncAt, planBetween, threadIdFor } from '../db/queries';
 import type { ActivityRow, DayRow, PlanRow } from '../db/rows';
 import { runPace } from './run-pace';
 import { currentVdot, easyPaceOf, goalView, loadNow, raceDates, sessionView, SHAPE_DAYS } from './shared';
-
-const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
-
-function average(values: (number | null)[]): number | null {
-  const present = values.filter((v): v is number => v !== null);
-  return present.length ? present.reduce((a, b) => a + b, 0) / present.length : null;
-}
 
 function widgets(day: DayRow | undefined, lastWeek: DayRow[], vdot: number | null, loadRatio: number | null): TodayView['widgets'] {
   return {
@@ -31,7 +26,7 @@ function widgets(day: DayRow | undefined, lastWeek: DayRow[], vdot: number | nul
     sleepHours: day?.sleep_seconds ? day.sleep_seconds / 3600 : null,
     bodyBattery: day?.body_battery_high ?? null,
     restingHr: day?.resting_hr ?? null,
-    restingHrBaseline: average(lastWeek.map((d) => d.resting_hr)),
+    restingHrBaseline: mean(lastWeek.map((d) => d.resting_hr)),
     hrv: day?.hrv_last_night ?? null,
     hrvWeekly: day?.hrv_weekly ?? null,
     hrvRange: day?.hrv_balanced_low && day.hrv_balanced_high ? [day.hrv_balanced_low, day.hrv_balanced_high] : null,
@@ -135,11 +130,6 @@ async function upcomingRun(db: D1Database, plan: PlanRow[], runs: ActivityRow[],
 // Time to get ready: an hour that starts sooner than this is already gone for a run.
 const LEAD_MINUTES = 60;
 
-function minutesOf(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number) as [number, number];
-  return h * 60 + m;
-}
-
 /** Today's best among the hours still ahead; with none left, tomorrow's best. `now` is HH:MM, omitted to see the whole day. */
 function bestHourFrom(forecast: HourForecast[], today: string, now?: string): TodayView['bestHour'] {
   const ahead = forecast.filter((h) => h.time.startsWith(today) && (!now || minutesOf(h.time.slice(11, 16)) > minutesOf(now) + LEAD_MINUTES));
@@ -168,7 +158,7 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
   const vdot = currentVdot(runs, today, profile, raceDates(goals));
   const loadRatio = loadNow(runs, today).at(-1)?.ratio ?? null;
   const runRow = plan.find((p) => p.date === today);
-  const gymName = profile.gymSplit[WEEKDAY_KEYS[weekdayOf(today)]!];
+  const gymName = gymOn(profile, today);
   const burned = day?.calories_total ?? null;
   const isSunday = weekdayOf(today) === 0;
   const easyPace = easyPaceOf(vdot);

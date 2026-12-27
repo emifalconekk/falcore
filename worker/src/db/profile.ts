@@ -1,4 +1,4 @@
-import type { WarmupRules, WeekPlan, ZoneFloors } from '@panel/core';
+import { weekdayOf, type WarmupRules, type ZoneFloors } from '@panel/core';
 
 /** The athlete's personal settings. Stored in D1, loaded from the git-ignored personal/ folder. */
 export type Profile = {
@@ -38,6 +38,7 @@ export async function readProfile(db: D1Database): Promise<Profile> {
   return { ...DEFAULT_PROFILE, ...((await readSetting<Partial<Profile>>(db, 'profile')) ?? {}) };
 }
 
-export async function savePlan(db: D1Database, weeks: WeekPlan[]): Promise<void> {
-  await writeSetting(db, 'plan', weeks);
-}
+const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
+/** The gym routine that day of the week asks for, if any. */
+export const gymOn = (profile: Profile, date: string): string | null => profile.gymSplit[WEEKDAY_KEYS[weekdayOf(date)]!] ?? null;

@@ -55,11 +55,7 @@ export async function syncAll(env: Env, fetcher: typeof fetch = fetch): Promise<
   return { garmin, openGym, weather };
 }
 
-const SUMMARY_HOUR = 20;
-
-function localHour(timezone: string): number {
-  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
-}
+const SUMMARY_TIME = '20:00';
 
 /** At most one notice per sync; only once the server has VAPID keys. */
 async function phoneNotice(env: Env, fetcher: typeof fetch): Promise<void> {
@@ -72,7 +68,7 @@ async function phoneNotice(env: Env, fetcher: typeof fetch): Promise<void> {
 async function coachOnItsOwn(env: Env, today: string): Promise<void> {
   const client = coachClient(env);
   if (!client) return;
-  if (new Date(`${today}T12:00:00Z`).getUTCDay() === 0 && localHour(env.TIMEZONE) >= SUMMARY_HOUR) {
+  if (new Date(`${today}T12:00:00Z`).getUTCDay() === 0 && localTime(env.TIMEZONE) >= SUMMARY_TIME) {
     await logged(env.DB, 'coach', () => weeklySummary(env.DB, client, today));
   }
 }

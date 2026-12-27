@@ -1,4 +1,4 @@
-import { addDays, bedtimeDeviation, meanClock, normalRange, sleepGoalProgress, type NightView, type SleepLevel, type SleepView } from '@panel/core';
+import { addDays, bedtimeDeviation, mean, meanClock, normalRange, sleepGoalProgress, type NightView, type SleepLevel, type SleepView } from '@panel/core';
 import { daysBetween } from '../db/queries';
 import type { DayRow } from '../db/rows';
 import { sleepGoals } from '../db/sleep-goals';
@@ -24,11 +24,6 @@ export function night(d: DayRow): NightView {
     bodyBatteryCharged: d.body_battery_charged,
     restingHr: d.resting_hr,
   };
-}
-
-function mean(values: (number | null | undefined)[]): number | null {
-  const present = values.filter((v): v is number => typeof v === 'number');
-  return present.length ? present.reduce((a, b) => a + b, 0) / present.length : null;
 }
 
 function hrvRange(d: DayRow | undefined): SleepView['ranges']['hrv'] {
