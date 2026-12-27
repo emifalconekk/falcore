@@ -80,3 +80,15 @@ it('a run with more than 40 laps asks for all of them', async () => {
   await syncRunDetail(ctx.db, trimming);
   expect(JSON.parse((await ctx.db.prepare("SELECT laps FROM activities WHERE id = '105'").first<string>('laps'))!)).toHaveLength(45);
 });
+
+it('a run Garmin cannot return does not hold back the others, and the failure still shows', async () => {
+  await seedActivities(ctx.db, [run('201', '2030-03-10'), run('200', '2030-03-09')]);
+  const broken = (async (name: string, args: { activityId: number }) => {
+    if (name === 'get_activity_splits' && args.activityId === 201) throw new Error('Garmin: HTTP 500');
+    return name === 'get_activity_splits' ? { lapDTOs: laps } : details;
+  }) as unknown as ToolCaller;
+  await expect(syncRunDetail(ctx.db, broken)).rejects.toThrow('Garmin: HTTP 500');
+  const lapsOf = (id: string) => ctx.db.prepare('SELECT laps FROM activities WHERE id = ?').bind(id).first<string | null>('laps');
+  expect(await lapsOf('200')).not.toBeNull();
+  expect(await lapsOf('201')).toBeNull();
+});
