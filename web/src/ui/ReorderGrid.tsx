@@ -2,6 +2,7 @@
 // hold a card to lift it, drag it where you want and the others slide out of the way.
 // Keyboards and screen readers move the focused card with the arrow keys.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { onTouch } from '../lib/touch';
 import { Icon } from './Icon';
 
 const LONG_PRESS_MS = 450; // outside editing: hold to start editing
@@ -133,16 +134,7 @@ export function ReorderGrid<K extends string>(props: Props<K>) {
       touchHandlers.current.moveTo(touch.clientX, touch.clientY);
     };
     const onEnd = (e: TouchEvent) => { if (ours(e.changedTouches)) touchHandlers.current.end(); };
-    el.addEventListener('touchstart', onStart, { passive: true });
-    el.addEventListener('touchmove', onMove, { passive: false });
-    el.addEventListener('touchend', onEnd);
-    el.addEventListener('touchcancel', onEnd);
-    return () => {
-      el.removeEventListener('touchstart', onStart);
-      el.removeEventListener('touchmove', onMove);
-      el.removeEventListener('touchend', onEnd);
-      el.removeEventListener('touchcancel', onEnd);
-    };
+    return onTouch(el, { start: onStart, move: onMove, end: onEnd });
   }, []);
 
   function lift(d: Drag<K>) {

@@ -13,3 +13,6 @@ export function Icon({ name, small = false, style }: { name: IconName; small?: b
     </svg>
   );
 }
+
+/** At the end of a card's title: it opens something. */
+export const Chevron = () => <Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} />;

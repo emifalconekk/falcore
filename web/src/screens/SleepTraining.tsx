@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Comparison, SleepTrainingView } from '@panel/core';
 import { num, shortDate, whole } from '../lib/format';
 import { AXIS_TEXT, AXIS_TITLE, ScrubMark, useScrub } from '../ui/charts';
-import { Icon, type IconName } from '../ui/Icon';
+import { Chevron, Icon, type IconName } from '../ui/Icon';
 import { Section } from '../ui/SheetParts';
 
 const VERDICT = {
@@ -77,14 +77,12 @@ type Open = (key: string) => void;
 function Card({ label, icon, verdict, open, sheet, children }: { label: string; icon: IconName; verdict: Comparison['verdict']; open: Open; sheet: string; children?: ReactNode }) {
   return (
     <button type="button" className="card tap" aria-haspopup="dialog" aria-label={label} onClick={() => open(sheet)} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-      <div className="kicker"><Icon name={icon} small />{label}<Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} /></div>
+      <div className="kicker"><Icon name={icon} small />{label}<Chevron /></div>
       {children}
       <div className="mut">{VERDICT[verdict]}</div>
     </button>
   );
 }
-
-export const TRAINING_SHEETS = ['sueno-hrv', 'sueno-entreno', 'sueno-corridas'] as const;
 
 export function TrainingCards({ t, open }: { t: SleepTrainingView; open: Open }) {
   const [good, poor] = t.hrv.byScore.groups;

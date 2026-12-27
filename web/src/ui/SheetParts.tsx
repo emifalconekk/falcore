@@ -41,7 +41,6 @@ export function signed(value: number, unit: string, decimals = 0): string {
 }
 
 export const present = (values: (number | null)[]) => values.filter((v): v is number => v !== null);
-export const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
 
 /** Old cached answers from before these fields existed come without them. */
 export const historyOf = (d: TodayView): DayTrend[] => d.history ?? [];

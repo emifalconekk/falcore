@@ -1,8 +1,8 @@
 // The Sleep tab's sheets: one night in detail, and how the last weeks went.
 import type { NightView, SleepView } from '@panel/core';
 import { dayAndDate, hoursMinutes, shortDate, weekdayShort, whole } from '../lib/format';
-import { Hypnogram, Ring, SleepWindows, StageBar, TrendLine } from '../ui/charts';
-import { SCORE_COLOR } from '../ui/colors';
+import { Hypnogram, SleepWindows, StageBar, TrendLine } from '../ui/charts';
+import { NightHead } from '../ui/NightHead';
 import { PeriodChart } from '../ui/PeriodChart';
 import { Kv, Section } from '../ui/SheetParts';
 
@@ -18,13 +18,7 @@ function againstRange(value: number | null, range: Range, unit: string): string 
 export function NightSheet({ n, ranges }: { n: NightView; ranges: SleepView['ranges'] }) {
   return (
     <>
-      <div className="row" style={{ gap: 16 }}>
-        {n.score !== null && <Ring value={n.score} max={100} color={SCORE_COLOR(n.score)} size={84} label={whole(n.score)} />}
-        <div>
-          {n.hours !== null && <div className="big num" style={{ fontSize: 30 }}>{hoursMinutes(n.hours)}</div>}
-          {n.start && n.end && <div className="mut num">{n.start} → {n.end}</div>}
-        </div>
-      </div>
+      <NightHead n={n} />
       {n.levels?.length ? (
         <Section title="Fases hora por hora">
           <Hypnogram label="Fases hora por hora" levels={n.levels} />

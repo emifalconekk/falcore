@@ -2,17 +2,15 @@ import type { SleepGoalView, SleepView } from '@panel/core';
 import { useNavigate } from 'react-router';
 import { useApi } from '../lib/api';
 import { dayAndDate, hoursMinutes, shortDate, weekdayShort, whole } from '../lib/format';
-import { Ring, SleepWindows, StageBar } from '../ui/charts';
-import { SCORE_COLOR } from '../ui/colors';
-import { Icon } from '../ui/Icon';
+import { SleepWindows, StageBar } from '../ui/charts';
+import { Chevron, Icon } from '../ui/Icon';
+import { NightHead } from '../ui/NightHead';
 import { Pending, Screen } from '../ui/Screen';
 import { SLEEP_GOALS } from '../lib/sleepGoals';
 import { Sheet, useSheetParam } from '../ui/Sheet';
 import { WeekDots } from '../ui/WeekDots';
 import { NightSheet, TrendSheet } from './SleepSheets';
 import { TrainingCards, trainingSheet } from './SleepTraining';
-
-const chev = <Icon name="chev" small style={{ marginLeft: 'auto', opacity: 0.5 }} />;
 
 function Goals({ goals }: { goals: SleepGoalView[] }) {
   return (
@@ -46,14 +44,8 @@ export function Sleep() {
     <Screen title="Sueño">
       {n ? (
         <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Anoche" onClick={() => openDetail('noche')} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-          <div className="kicker"><Icon name="moon" small />Anoche{chev}</div>
-          <div className="row" style={{ gap: 16 }}>
-            {n.score !== null && <Ring value={n.score} max={100} color={SCORE_COLOR(n.score)} size={84} label={whole(n.score)} />}
-            <div>
-              {n.hours !== null && <div className="big num" style={{ fontSize: 30 }}>{hoursMinutes(n.hours)}</div>}
-              {n.start && n.end && <div className="mut">{n.start} → {n.end}</div>}
-            </div>
-          </div>
+          <div className="kicker"><Icon name="moon" small />Anoche<Chevron /></div>
+          <NightHead n={n} />
           {n.stages && <StageBar {...n.stages} />}
           <div className="divider" />
           <div className="kv"><span>HRV</span><b className="num">{n.hrv === null ? '—' : whole(n.hrv)} ms</b></div>
@@ -64,7 +56,7 @@ export function Sleep() {
       {data.goals.length > 0 && <Goals goals={data.goals} />}
 
       <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Últimos 7 días" onClick={() => openDetail('tendencia')} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-        <div className="kicker"><Icon name="chart" small />Últimos 7 días{chev}</div>
+        <div className="kicker"><Icon name="chart" small />Últimos 7 días<Chevron /></div>
         {data.week.length === 0 ? <div className="mut">Todavía no hay noches esta semana.</div> : (
           <>
             <SleepWindows label="Horarios de los últimos 7 días" labels={data.week.map((w) => weekdayShort(w.date))} tips={data.week.map((w) => dayAndDate(w.date))} nights={data.week.map((w) => ({ bed: w.start, wake: w.end }))} />
