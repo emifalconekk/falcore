@@ -70,7 +70,7 @@ function PacesDetail({ r }: { r: Running }) {
   return (
     <>
       <PacesTable r={r} />
-      <p className="mut" style={{ fontSize: 13 }}>Salen de tu VDOT{r.vdot === null ? '' : ` ${num(r.vdot, 1)}`}.. Cuando el VDOT sube, los ritmos se actualizan solos.</p>
+      <p className="mut" style={{ fontSize: 13 }}>Salen de tu VDOT{r.vdot === null ? '' : ` ${num(r.vdot, 1)}`}. Cuando el VDOT sube, los ritmos se actualizan solos.</p>
     </>
   );
 }

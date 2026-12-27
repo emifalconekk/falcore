@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { WIDGETS, type GoalView, type MemoryItem, type SleepGoal } from '@panel/core';
 import { useApi } from '../lib/api';
-import { num, shortDate } from '../lib/format';
+import { num, shortDate, todayDate } from '../lib/format';
 import { SLEEP_GOALS } from '../lib/sleepGoals';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
@@ -56,7 +56,7 @@ export function Settings() {
       <Sheet open={detail === 'ia'} title="Gasto de IA" onClose={closeDetail}>
         {detail === 'ia' && <AiSpendSheet />}
       </Sheet>
-      <div className="mut3" style={{ textAlign: 'center', margin: '8px 0 24px' }}>Falcore · {shortDate(new Date().toISOString().slice(0, 10))}</div>
+      <div className="mut3" style={{ textAlign: 'center', margin: '8px 0 24px' }}>Falcore · {shortDate(todayDate())}</div>
     </Screen>
   );
 }

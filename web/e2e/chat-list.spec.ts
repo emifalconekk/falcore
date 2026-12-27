@@ -78,3 +78,15 @@ test('the search field opens where the magnifier is, with Cancelar on its right 
   await expect(field).toBeHidden();
   await expect(page.locator('a.act')).not.toHaveCount(1);
 });
+
+test.describe('late at night in Uruguay', () => {
+  test.use({ timezoneId: 'America/Montevideo' });
+
+  test('a chat from tonight shows today\'s date, not tomorrow\'s', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2030-03-07T01:30:00Z'));
+    await mockApi(page, { 'GET /threads': () => [{ id: 'n', title: 'Antes de dormir', kind: 'free', updatedAt: '2030-03-07T01:00:00Z', pinned: false, unread: false, preview: null }] });
+    await page.goto('/chat');
+    await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Hoy']);
+    await expect(page.getByRole('link', { name: /Antes de dormir/ })).toContainText('6 mar');
+  });
+});
