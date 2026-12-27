@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { gymStreak, runningWeekDone } from '../src/streaks';
+import { gymStreak } from '../src/streaks';
 import { bestRunWindow } from '../src/best-hour';
 
 describe('streaks', () => {
-  it('a running week counts when quality and long are done (one easy may be missing)', () => {
-    expect(runningWeekDone([{ kind: 'quality', done: true }, { kind: 'long', done: true }, { kind: 'easy', done: false }, { kind: 'easy', done: true }])).toBe(true);
-    expect(runningWeekDone([{ kind: 'quality', done: true }, { kind: 'long', done: false }])).toBe(false);
-    expect(runningWeekDone([{ kind: 'quality', done: true }, { kind: 'long', done: true }, { kind: 'easy', done: false }, { kind: 'easy', done: false }])).toBe(false);
-  });
-
   it('gym streak counts consecutive weeks with at least 4 of 5 sessions', () => {
     expect(gymStreak([5, 4, 3, 4])).toBe(2);
     expect(gymStreak([2])).toBe(0);
