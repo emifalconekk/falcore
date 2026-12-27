@@ -41,16 +41,19 @@ export function prefetch(path: string): void {
 }
 
 /** `dataPath` says which request `data` answers: while a new path loads, it can still be the previous one's. */
-type State<T> = { data: T | null; dataPath: string | null; error: string | null; loading: boolean; stale: boolean };
+type State<T> = { data: T | null; dataPath: string | null; error: string | null; loading: boolean; stale: boolean; settledTick: number };
 
-/** GET with the last good answer kept in localStorage, so the app opens offline. */
-export function useApi<T>(path: string | null): State<T> & { reload: () => void } {
+/**
+ * GET with the last good answer kept in localStorage, so the app opens offline.
+ * `settled` is false from the moment you call `reload` until its answer, or its failure, is here.
+ */
+export function useApi<T>(path: string | null): State<T> & { settled: boolean; reload: () => void } {
   const cached = () => {
     if (!path) return null;
     const raw = localStorage.getItem(CACHE_PREFIX + path);
     return raw ? (JSON.parse(raw) as T) : null;
   };
-  const [state, setState] = useState<State<T>>(() => ({ data: cached(), dataPath: path, error: null, loading: true, stale: true }));
+  const [state, setState] = useState<State<T>>(() => ({ data: cached(), dataPath: path, error: null, loading: true, stale: true, settledTick: -1 }));
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -63,11 +66,11 @@ export function useApi<T>(path: string | null): State<T> & { reload: () => void 
     });
     api<T>(path)
       .then((data) => {
-        if (alive) setState({ data, dataPath: path, error: null, loading: false, stale: false });
+        if (alive) setState({ data, dataPath: path, error: null, loading: false, stale: false, settledTick: tick });
         saveAnswer(path, data);
       })
       .catch((e: unknown) => {
-        if (alive) setState((s) => ({ ...s, loading: false, stale: true, error: e instanceof Error ? e.message : 'Error' }));
+        if (alive) setState((s) => ({ ...s, loading: false, stale: true, settledTick: tick, error: e instanceof Error ? e.message : 'Error' }));
       });
     return () => {
       alive = false;
@@ -75,5 +78,5 @@ export function useApi<T>(path: string | null): State<T> & { reload: () => void 
   }, [path, tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
-  return { ...state, reload };
+  return { ...state, settled: state.settledTick === tick, reload };
 }

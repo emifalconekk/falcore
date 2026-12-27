@@ -210,6 +210,8 @@ const ACTION_TEXT = {
 function Action({ action, path }: { action: ChatAction; path: string }) {
   const [state, setState] = useState<ActionState>(action.state);
   const [busy, setBusy] = useState(false);
+  const [decided, setDecided] = useState(false); // in this visit: only then the result comes in moving
+  const settles = decided ? ' settles' : '';
   const text = ACTION_TEXT[action.type];
   async function decide(decision: 'apply' | 'dismiss') {
     setBusy(true);
@@ -218,6 +220,7 @@ function Action({ action, path }: { action: ChatAction; path: string }) {
     } catch {
       setState('failed');
     } finally {
+      setDecided(true);
       setBusy(false);
     }
   }
@@ -237,11 +240,11 @@ function Action({ action, path }: { action: ChatAction; path: string }) {
           <button type="button" className="btn" disabled={busy} onClick={() => void decide('dismiss')}>No</button>
         </div>
       )}
-      {state === 'done' && <div className="change-done">{text.done(action)}</div>}
-      {state === 'dismissed' && <div className="change-off">{action.type === 'gymnote' ? 'Descartado · openGym sigue igual' : 'Descartado · el plan sigue igual'}</div>}
+      {state === 'done' && <div className={`change-done${settles}`}>{text.done(action)}</div>}
+      {state === 'dismissed' && <div className={`change-off${settles}`}>{action.type === 'gymnote' ? 'Descartado · openGym sigue igual' : 'Descartado · el plan sigue igual'}</div>}
       {state === 'failed' && (
         <>
-          <div className="change-fail">{text.failed}</div>
+          <div className={`change-fail${settles}`}>{text.failed}</div>
           <div className="btns"><button type="button" className="btn pri" disabled={busy} onClick={() => void decide('apply')}>Reintentar</button></div>
         </>
       )}

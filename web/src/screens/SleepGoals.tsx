@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { SLEEP_GOAL_KINDS, type SleepGoal, type SleepGoalKind } from '@panel/core';
 import { api, useApi } from '../lib/api';
+import { shake } from '../lib/shake';
 import { parseTarget, SLEEP_GOALS } from '../lib/sleepGoals';
 import { Icon } from '../ui/Icon';
 import { Screen } from '../ui/Screen';
@@ -10,20 +11,25 @@ function GoalForm({ kind, initial, onDone }: { kind: SleepGoalKind; initial: str
   const meta = SLEEP_GOALS[kind];
   const [typed, setTyped] = useState(initial);
   const [error, setError] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  function reject(why: string) {
+    setError(why);
+    shake(field.current);
+  }
   async function save() {
     const target = parseTarget(kind, typed);
-    if (target === null) return setError(`Poné algo como ${meta.example}.`);
+    if (target === null) return reject(`Poné algo como ${meta.example}.`);
     try {
       await api(`/sleep-goals/${kind}`, { method: 'PUT', body: JSON.stringify({ target }) });
       onDone(true);
     } catch {
-      setError('Revisá el valor.');
+      reject('Revisá el valor.');
     }
   }
   return (
     <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div className="row" style={{ gap: 8, marginTop: 8 }}>
-        <input className="input" type={meta.time ? 'time' : 'text'} inputMode={meta.time ? undefined : 'decimal'} autoFocus aria-label={meta.field}
+        <input ref={field} aria-invalid={error !== null} className="input" type={meta.time ? 'time' : 'text'} inputMode={meta.time ? undefined : 'decimal'} autoFocus aria-label={meta.field}
           placeholder={meta.example} value={typed} onChange={(e) => { setTyped(e.target.value); setError(null); }} />
         <button type="submit" className="btn icon" aria-label="Guardar"><Icon name="check" /></button>
         <button type="button" className="chip icon" aria-label="Cancelar" onClick={() => onDone(false)}><Icon name="close" small /></button>

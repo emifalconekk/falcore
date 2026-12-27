@@ -47,3 +47,27 @@
 /* Copied: a check over the widget that comes and goes by itself. */
 .widget-copied{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#30d158;color:#000;opacity:0;scale:.6;transition:opacity var(--duration-quick) ease-out,scale var(--duration-quick) var(--ease-smooth-out)}
 .widget-copied.on{opacity:1;scale:1;transition-duration:var(--duration-fast)}
+
+/* List rows: one that goes fades first and then its place folds; one that arrives opens it. */
+.row-slot{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--duration-fast) var(--ease-smooth-out)}
+/* As wide as the card, so the red Delete behind a chat still reaches its edges. */
+.row-clip{min-width:0;min-height:0;margin:0 -16px;padding:0 16px;overflow:hidden;transition:opacity var(--duration-fast) ease-out}
+.row-slot.entering{animation:row-open var(--duration-fast) var(--ease-smooth-out)}
+.row-slot.entering>.row-clip{animation:fade-in var(--duration-medium) ease-out}
+.row-slot.leaving{grid-template-rows:0fr;transition-delay:var(--duration-quick)}
+.row-slot.leaving>.row-clip{opacity:0;transition-duration:var(--duration-quick)}
+@keyframes row-open{from{grid-template-rows:0fr}}
+/* Each row is the first child of its slot, so the line between rows is drawn from the slot. */
+.row-slot:not(:first-child)>.row-clip>:is(.act,.swipe,.goal){border-top:1px solid var(--line)}
+.row-slot:not(:first-child)>.row-clip>.goal{padding-top:10px}
+
+/* Chat: what just arrived rises into place. */
+.arrives{animation:rise var(--duration-medium) var(--ease-smooth-out)}
+.settles{animation:settle var(--duration-fast) var(--ease-smooth-out)}
+@keyframes settle{from{opacity:0;transform:translateY(var(--distance-micro))}}
+.chat-searchbar{animation:fade-in var(--duration-fast) ease-out}
+
+.input{transition:border-color var(--duration-quick) ease-out}
+.input[aria-invalid=true]{border-color:#ff6961}
+/* Inside a clip the margins between chat groups no longer merge into one. */
+.row-clip>section>.chat-group{margin-top:0}
