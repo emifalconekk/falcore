@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import type { SessionView, Surface, TodayView, WeatherAlert } from '@panel/core';
 import { api, ApiError } from '../lib/api';
 import { useRunChat } from '../lib/runChat';
+import { DrawnCheck } from './DrawnCheck';
 import { Icon } from './Icon';
 import { Segmented } from './Segmented';
 import { useToast } from './Toast';
@@ -35,17 +36,24 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: 
   const [surface, setSurface] = useState<Surface>(session.watch?.surface ?? 'street');
   const [onWatch, setOnWatch] = useState(session.watch ?? null);
   const [sending, setSending] = useState(false);
+  const [justSent, setJustSent] = useState(false);
   const toast = useToast();
   const openRunChat = useRunChat();
   const navigate = useNavigate();
   const steps = surface === 'street' ? session.street : session.treadmill;
   const minutes = totalMinutes(steps);
 
+  function choose(next: Surface) {
+    setSurface(next);
+    setJustSent(false);
+  }
+
   async function sendToWatch() {
     setSending(true);
     try {
       await api(`/plan/sessions/${session.id}/watch`, { method: 'POST', body: JSON.stringify({ surface }) });
       setOnWatch({ surface, current: true });
+      setJustSent(true);
       toast('Listo: está en el reloj.');
     } catch (e) {
       toast(e instanceof ApiError && e.status === 503 ? 'Falta conectar Garmin.' : 'No se pudo mandar al reloj.');
@@ -57,7 +65,7 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: 
   return (
     <div className="card">
       {alerts.length > 0 && session.status !== 'done' && (
-        <AlertStrip alerts={alerts} onTreadmill={() => setSurface('treadmill')} onMove={onMove} onChat={() => navigate(`/chat/nueva?sesion=${session.id}`)} />
+        <AlertStrip alerts={alerts} onTreadmill={() => choose('treadmill')} onMove={onMove} onChat={() => navigate(`/chat/nueva?sesion=${session.id}`)} />
       )}
       <div className="kicker">
         <Icon name="run" small />
@@ -68,7 +76,7 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: 
       </div>
       <div className="h2">{session.title}</div>
       {minutes !== null && <div className="mut" style={{ marginTop: 3 }}>{Math.round(minutes)} min en total</div>}
-      <Segmented label="Dónde" value={surface} onChange={setSurface} style={{ marginTop: 12 }} options={[
+      <Segmented label="Dónde" value={surface} onChange={choose} style={{ marginTop: 12 }} options={[
         { value: 'treadmill', label: <><Icon name="tread" small />Cinta</> },
         { value: 'street', label: <><Icon name="road" small />Calle</> },
       ]} />
@@ -93,7 +101,7 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: 
       {session.status !== 'done' && (
         <div className="btns">
           {onWatch?.current && onWatch.surface === surface ? (
-            <span className="tag t-green" role="status"><Icon name="check" small />En el reloj · {SURFACE_LABEL[surface]}</span>
+            <span className="tag t-green" role="status">{justSent ? <DrawnCheck /> : <Icon name="check" small />}En el reloj · {SURFACE_LABEL[surface]}</span>
           ) : (
             <button type="button" className="btn pri" onClick={sendToWatch} disabled={sending}>
               <Icon name="watch" />{sending ? 'Mandando…' : onWatch ? 'Volver a mandar' : 'Mandar al reloj'}

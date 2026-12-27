@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { FAST_MS, reducedMotion } from '../lib/durations';
 import { Icon } from './Icon';
 
 /** `pinned` keeps the back button and title on a translucent bar while the content scrolls, as in iOS chats. */
@@ -39,10 +40,28 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="card mut">{children}</div>;
 }
 
+/** Fades in what takes the skeleton's place. Only opacity: moving or blurring the glass cards is heavy on the phone. */
+function useRevealAfter() {
+  const skeleton = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const slot = skeleton.current!.parentElement!;
+    // On the way out the new content is not in the page yet: what is there now was there before.
+    return () => {
+      const before = new Set(slot.children);
+      queueMicrotask(() => {
+        if (reducedMotion()) return;
+        for (const el of slot.children) if (!before.has(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FAST_MS, easing: 'ease-out' });
+      });
+    };
+  }, []);
+  return skeleton;
+}
+
 /** Placeholder cards while a screen loads for the first time. */
 export function Loading() {
+  const skeleton = useRevealAfter();
   return (
-    <div role="status" aria-label="Cargando">
+    <div ref={skeleton} role="status" aria-label="Cargando">
       <div className="card skel" style={{ height: 150 }} />
       <div className="card skel" style={{ height: 110 }} />
       <div className="grid2"><div className="card skel" style={{ height: 96 }} /><div className="card skel" style={{ height: 96 }} /></div>
