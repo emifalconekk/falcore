@@ -16,8 +16,16 @@ export async function activitiesBetween(db: D1Database, from: string, to: string
   return results;
 }
 
-export async function recentActivities(db: D1Database, limit: number): Promise<ActivityRow[]> {
-  const { results } = await db.prepare('SELECT * FROM activities ORDER BY start_local DESC LIMIT ?').bind(limit).all<ActivityRow>();
+/** The latest activities, each with its chat and its plan session, so the list does not ask for them one by one. */
+export async function recentActivities(db: D1Database, limit: number): Promise<(ActivityRow & { thread_id: string | null })[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT a.*, (SELECT t.id FROM threads t WHERE t.kind = 'workout' AND t.ref = a.id) AS thread_id,
+         (SELECT p.detail FROM plan_sessions p WHERE p.activity_id = a.id LIMIT 1) AS plan_detail
+       FROM activities a ORDER BY a.start_local DESC LIMIT ?`,
+    )
+    .bind(limit)
+    .all<ActivityRow & { thread_id: string | null }>();
   return results;
 }
 

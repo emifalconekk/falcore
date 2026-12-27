@@ -24,6 +24,7 @@ const MAX_CALENDAR_DAYS = 62;
 export const screens = new Hono<AppEnv>()
   .get('/today', async (c) => {
     const date = c.req.query('date');
+    if (date && !isDate(date)) return c.json({ error: 'invalid_date' }, 400);
     return c.json(await buildToday(c.env.DB, date ?? localDate(c.env.TIMEZONE), date ? undefined : localTime(c.env.TIMEZONE)));
   })
   .get('/sleep', async (c) => c.json(await buildSleep(c.env.DB, localDate(c.env.TIMEZONE))))
@@ -49,7 +50,7 @@ export const screens = new Hono<AppEnv>()
   .get('/gym', async (c) => c.json(await buildGym(c.env.DB, localDate(c.env.TIMEZONE))))
   .get('/activities', async (c) => {
     const rows = await recentActivities(c.env.DB, 100);
-    const views = await Promise.all(rows.map(async (r) => activityView(r, await threadIdFor(c.env.DB, 'workout', r.id), await runPace(c.env.DB, r))));
+    const views = await Promise.all(rows.map(async (r) => activityView(r, r.thread_id, await runPace(c.env.DB, r))));
     return c.json(views);
   })
   // Opening an activity only reads: its chat is created by Analizar or Charlar sobre esto (#50).

@@ -140,3 +140,28 @@ describe('Today cards', () => {
   });
 });
 
+describe('the screens ask for what they need', () => {
+  it('refuses a Today that is not a date', async () => {
+    expect((await call('/today?date=ayer')).status).toBe(400);
+    expect((await call('/today?date=2030-03-06')).status).toBe(200);
+  });
+
+  it('the activity list costs the same queries with one run or with many', async () => {
+    const queries = async () => {
+      let n = 0;
+      const db = { prepare: (sql: string) => { n += 1; return ctx.db.prepare(sql); }, batch: ctx.db.batch.bind(ctx.db) };
+      const response = await app.request('/api/activities', { headers: { Cookie: cookie } }, { ...env, DB: db });
+      return { n, list: (await response.json()) as { id: string; threadId: string | null; paceSecPerKm: number | null }[] };
+    };
+    await seedActivities(ctx.db, [run('l1', '2030-06-01', { surface: 'treadmill' })]);
+    const one = await queries();
+    await seedActivities(ctx.db, ['l2', 'l3', 'l4'].map((id) => run(id, '2030-06-02', { surface: 'treadmill' })));
+    await seedPlan(ctx.db, [{ id: 'lp', date: '2030-06-02', kind: 'quality', title: 'Umbral', main: [{ kind: 'run', minutes: 8, pace: ['4:45', '4:55'] }] }]);
+    await ctx.db.prepare("UPDATE plan_sessions SET activity_id = 'l2' WHERE id = 'lp'").run();
+    await ctx.db.prepare("INSERT INTO threads (id, kind, title, ref, unread, created_at, updated_at) VALUES ('lt', 'workout', 'Corrida', 'l2', 0, 'x', 'x')").run();
+    const many = await queries();
+    expect(many.list.find((a) => a.id === 'l2')).toMatchObject({ threadId: 'lt', paceSecPerKm: 290 });
+    expect(many.list.find((a) => a.id === 'l3')).toMatchObject({ threadId: null, paceSecPerKm: null });
+    expect(many.n).toBe(one.n);
+  });
+});

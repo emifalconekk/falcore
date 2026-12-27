@@ -54,6 +54,8 @@ export type ActivityRow = {
   treadmill_kmh?: number | null;
   /** Kind of the plan session this run completed, when it is linked to one. */
   plan_kind?: string | null;
+  /** That session's steps as JSON, only when the query brought them. */
+  plan_detail?: string | null;
 };
 
 export type GymRow = { id: string; date: string; name: string; sets: number; exercises: string; entries: string; routine_id: string | null; duration_s: number | null; prs: string };
