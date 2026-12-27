@@ -74,15 +74,15 @@ export function SwipeRow({ pinned, label, onPin, onDelete, children }: Props) {
 
   return (
     <div className="swipe">
-      <div className="swipe-pin" aria-hidden="true" style={{ width: Math.max(0, x), transition: dragging ? 'none' : 'width .22s cubic-bezier(.2,.8,.2,1)' }}>
+      <div className="swipe-pin" aria-hidden="true" style={{ width: Math.max(0, x), transition: dragging ? 'none' : 'width var(--duration-fast) var(--ease-smooth-out)' }}>
         <Icon name="pin" />{pinned ? 'Desfijar' : 'Fijar'}
       </div>
       <button type="button" className="swipe-del" aria-label={`Borrar: ${label}`} tabIndex={x < 0 ? 0 : -1} onClick={onDelete}
-        style={{ width: Math.max(0, -x), transition: dragging ? 'none' : 'width .22s cubic-bezier(.2,.8,.2,1)' }}>
+        style={{ width: Math.max(0, -x), transition: dragging ? 'none' : 'width var(--duration-fast) var(--ease-smooth-out)' }}>
         <Icon name="trash" />Borrar
       </button>
       <div ref={front} className="swipe-front" onClickCapture={onClickCapture}
-        style={{ transform: `translateX(${x}px)`, transition: dragging ? 'none' : 'transform .22s cubic-bezier(.2,.8,.2,1)' }}>
+        style={{ transform: `translateX(${x}px)`, transition: dragging ? 'none' : 'transform var(--duration-fast) var(--ease-smooth-out)' }}>
         {children}
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { FAST_MS } from '../lib/durations';
 import { Icon } from './Icon';
 
 // Two resting heights, like iOS sheets: half the screen, and almost all of it.
@@ -10,7 +11,6 @@ const CLOSE_DISTANCE = 90;
 const FLICK = 0.5; // px per ms: a quick flick decides even when the drag is short
 const TAP = 6;
 const RUBBER = 0.2; // past the top it resists instead of stopping dead
-const EXIT_MS = 180;
 
 type Props = { open: boolean; title: string; onClose: () => void; children: ReactNode };
 type Detent = 'medium' | 'large';
@@ -59,7 +59,7 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
   function requestClose() {
     if (leaving) return;
     setLeaving(true);
-    window.setTimeout(onClose, EXIT_MS);
+    window.setTimeout(onClose, FAST_MS);
   }
 
   useFocusTrap(panel, closeButton, requestClose);
