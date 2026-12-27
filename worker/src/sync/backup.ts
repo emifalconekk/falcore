@@ -1,5 +1,5 @@
-// Daily copy of every table into KV, kept 30 days. D1 Time Travel covers the finer-grained restores.
-const TABLES = ['days', 'activities', 'gym_sessions', 'weights', 'plan_sessions', 'goals', 'memory', 'threads', 'messages', 'ai_costs', 'settings', 'push_subscriptions'];
+// Daily copy into KV of every table but keys, sessions and logs, kept 30 days. D1 Time Travel covers the finer-grained restores.
+const TABLES = ['days', 'activities', 'gym_sessions', 'weights', 'plan_sessions', 'goals', 'sleep_goals', 'memory', 'threads', 'messages', 'ai_costs', 'settings', 'push_subscriptions'];
 const KEEP_SECONDS = 30 * 86_400;
 
 export async function dailyBackup(db: D1Database, kv: KVNamespace, today: string): Promise<boolean> {

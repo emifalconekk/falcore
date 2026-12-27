@@ -63,6 +63,19 @@ describe('weather notice', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('a phone that cannot be reached does not leave the others without the notice', async () => {
+    await saveSubscription(ctx.db, { endpoint: 'https://push.example/def', keys: { p256dh: 'p', auth: 'a' } });
+    await writeSetting(ctx.db, 'forecast', [...hours(TODAY, []), ...hours(TOMORROW, [14])]);
+    const asked: string[] = [];
+    const firstDown = (async (url: string) => {
+      asked.push(url);
+      if (asked.length === 1) throw new TypeError('network');
+      return new Response(null, { status: 201 });
+    }) as unknown as typeof fetch;
+    expect(await sendWeatherNotice(ctx.db, keys, TODAY, firstDown)).toBe(1);
+    expect(asked).toHaveLength(2);
+  });
+
   it('forgets a phone the push service says is gone', async () => {
     await writeSetting(ctx.db, 'forecast', [...hours(TODAY, []), ...hours(TOMORROW, [14])]);
     const gone = (async () => new Response(null, { status: 410 })) as unknown as typeof fetch;

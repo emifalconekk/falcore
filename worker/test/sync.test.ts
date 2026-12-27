@@ -127,4 +127,14 @@ describe('dailyBackup', () => {
     const saved = JSON.parse(store.get('backup:2030-03-07')!) as { tables: Record<string, unknown[]> };
     expect(saved.tables.activities!.length).toBeGreaterThan(0);
   });
+
+  it('leaves out only keys, sessions and logs, so a new table cannot be forgotten', async () => {
+    const { dailyBackup } = await import('../src/sync/backup');
+    let saved = '';
+    const kv = { get: async () => null, put: async (_k: string, v: string) => { saved = v; } } as unknown as KVNamespace;
+    await dailyBackup(ctx.db, kv, '2030-03-08');
+    const { results } = await ctx.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all<{ name: string }>();
+    const notCopied = results.map((t) => t.name).filter((t) => !/^(_|sqlite_)/.test(t) && !(t in JSON.parse(saved).tables));
+    expect(notCopied.sort()).toEqual(['credentials', 'native_keys', 'notices_sent', 'passkey_challenges', 'sessions', 'sync_log']);
+  });
 });

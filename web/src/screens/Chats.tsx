@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { api, useApi } from '../lib/api';
-import { CHAT_GROUPS, chatGroup } from '../lib/chatGroups';
+import { CHAT_GROUPS, chatGroup, localDay } from '../lib/chatGroups';
 import { shortDate } from '../lib/format';
 import { Icon } from '../ui/Icon';
 import { Empty, Pending, Screen } from '../ui/Screen';
@@ -113,7 +113,7 @@ export function Chats() {
                 <SwipeRow pinned={t.pinned} label={t.title} onPin={() => void pin(t)} onDelete={() => remove(t)}>
                   <Link to={`/chat/${t.id}`} className="act linkcard">
                     <div className="aico"><Icon name={t.pinned ? 'pin' : ICON[t.kind]} /></div>
-                    <div className="ab"><div className="an">{t.title}</div><div className="am">{shortDate(t.updatedAt.slice(0, 10))}{t.preview && ` · ${t.preview}`}</div></div>
+                    <div className="ab"><div className="an">{t.title}</div><div className="am">{shortDate(localDay(new Date(t.updatedAt)))}{t.preview && ` · ${t.preview}`}</div></div>
                     <Icon name="chev" small />
                   </Link>
                 </SwipeRow>

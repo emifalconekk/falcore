@@ -8,7 +8,9 @@ export async function deliver(db: D1Database, keys: VapidKeys, notice: Notice, f
   await keepNotice(db, notice);
   let sent = 0;
   for (const endpoint of await subscriptionEndpoints(db)) {
-    const status = await pushTo(endpoint, keys, fetcher);
+    // One phone out of reach must not leave the others without the notice.
+    const status = await pushTo(endpoint, keys, fetcher).catch(() => null);
+    if (status === null) continue;
     if (GONE.has(status)) await forgetSubscription(db, endpoint);
     else if (status < 300) sent += 1;
   }
