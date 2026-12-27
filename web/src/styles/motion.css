@@ -1,0 +1,29 @@
+/* Motion scale and recipes adapted from transitions.dev (Jakub Antalik), free to use in products:
+   https://transitions.dev. Only what the app uses lives here. Pick a value by what the motion does, not by its size.
+   lib/durations.ts repeats the ones the code waits for. */
+:root{
+  --duration-stagger:40ms; /* between one item and the next */
+  --duration-micro:80ms; /* press */
+  --duration-quick:150ms; /* small things leaving, release */
+  --duration-fast:250ms; /* screens, tabs, icon swaps, surfaces leaving */
+  --duration-medium:350ms; /* notices and cards arriving */
+  --duration-slow:400ms; /* sheets, content after its skeleton */
+  --duration-very-slow:500ms; /* success check */
+  --ease-smooth-out:cubic-bezier(.22,1,.36,1);
+  --ease-bounce:cubic-bezier(.34,1.36,.64,1); /* entrances only */
+  --distance-micro:4px;
+  --distance-base:8px;
+  --distance-medium:12px;
+}
+
+/* Press: it sinks at once and comes back a little slower. `scale` and not `transform`, which some of these already use. */
+.btn,.chip,.back,.link-btn,.widget-card,.tap{transition:scale var(--duration-quick) var(--ease-smooth-out),opacity var(--duration-quick) ease-out,color var(--duration-fast) ease-out}
+.act,.rowbtn,.opt,.mi{transition:opacity var(--duration-quick) ease-out}
+:is(.btn,.chip,.back,.link-btn,.widget-card):active:not(:disabled){scale:.97;transition-duration:var(--duration-micro)}
+:is(.btn.icon,.chip.icon):active:not(:disabled){scale:.95}
+.tap:active{scale:.98;transition-duration:var(--duration-micro)}
+:is(.act,.rowbtn,.opt,.mi):active{opacity:.6;transition-duration:var(--duration-micro)}
+@media (prefers-reduced-motion:reduce){
+  /* Still answers to the touch, without moving. */
+  :is(.btn,.chip,.btn.icon,.chip.icon,.back,.link-btn,.widget-card,.tap):active:not(:disabled){scale:none;opacity:.6}
+}
