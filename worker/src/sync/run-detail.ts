@@ -16,7 +16,7 @@ export async function syncRunDetail(db: D1Database, call: ToolCaller): Promise<n
   for (const { id } of pending.results) {
     const activityId = Number(id);
     const [splits, details] = await Promise.all([
-      call<{ lapDTOs?: GarminLap[] }>('get_activity_splits', { activityId }),
+      call<{ lapDTOs?: GarminLap[] }>('get_activity_splits', { activityId, detailed: true }),
       call<unknown>('get_activity_details', { activityId }).catch(() => null),
     ]);
     const laps = (splits.lapDTOs ?? []).map(keptLap);

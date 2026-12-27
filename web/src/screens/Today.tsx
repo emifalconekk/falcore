@@ -21,9 +21,10 @@ function SyncChip({ lastAt, onSynced }: { lastAt: string | null; onSynced: () =>
   async function sync() {
     setBusy(true);
     try {
-      await api('/sync', { method: 'POST' });
+      const report = await api<{ garmin?: unknown }>('/sync', { method: 'POST' });
       onSynced();
-      toast('Datos de Garmin al día.');
+      // The sync answers 200 even when a source failed; that source then carries its error as text.
+      toast(typeof report.garmin === 'string' ? 'Garmin no se pudo sincronizar. Probá de nuevo en un rato.' : 'Datos de Garmin al día.');
     } catch {
       toast('No se pudo sincronizar. Probá de nuevo en un rato.');
     } finally {
