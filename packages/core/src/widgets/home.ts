@@ -286,7 +286,7 @@ const recovering: Widget[] = [
       p.rings(LEFT + 63, p.h / 2, 63, list);
       list.forEach((ring, i) => p.row(ring.name, ring.text, 164, 41 + i * 30, right(p) - 164, { size: 15, dot: ring.color }));
     } },
-  { id: 'body-battery', name: 'Body Battery', theme: 'Recuperación', size: 'small', description: 'La energía con la que arrancaste el día.',
+  { id: 'body-battery', name: 'Body Battery', theme: 'Recuperación', size: 'small', description: 'La energía que te queda.',
     draw(p, view) {
       const value = view.widgets.bodyBattery;
       p.header('bolt', 'BODY BATTERY');
@@ -295,7 +295,7 @@ const recovering: Widget[] = [
   { id: 'body-battery-semana', name: 'Body Battery, 7 días', theme: 'Recuperación', size: 'medium', description: 'Hasta dónde cargó y bajó cada día.',
     draw(p, view) {
       const week = lastDays(view, 7);
-      p.header('bolt', 'BODY BATTERY', `Hoy ${whole(view.widgets.bodyBattery)}`);
+      p.header('bolt', 'BODY BATTERY', `Ahora ${whole(view.widgets.bodyBattery)}`);
       if (!week.length) return p.empty(LEFT, 44, inner(p), 80);
       const slot = inner(p) / week.length;
       const [top, height] = [44, 78];

@@ -49,6 +49,7 @@ export type GarminSummary = {
   restingHeartRate?: number;
   bodyBatteryHighestValue?: number;
   bodyBatteryLowestValue?: number;
+  bodyBatteryMostRecentValue?: number;
   bodyBatteryChargedValue?: number;
 };
 
@@ -130,6 +131,7 @@ export function dayRow(date: string, sleep: GarminSleep | null, hrv: GarminHrv |
     resting_hr: summary?.restingHeartRate ?? sleep?.restingHeartRate ?? null,
     body_battery_high: summary?.bodyBatteryHighestValue ?? null,
     body_battery_low: summary?.bodyBatteryLowestValue ?? null,
+    body_battery_now: summary?.bodyBatteryMostRecentValue ?? null,
     body_battery_charged: summary?.bodyBatteryChargedValue ?? null,
     calories_total: summary?.totalKilocalories ?? null,
     calories_active: summary?.activeKilocalories ?? null,

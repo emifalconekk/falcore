@@ -24,7 +24,7 @@ function widgets(day: DayRow | undefined, lastWeek: DayRow[], vdot: number | nul
   return {
     sleepScore: day?.sleep_score ?? null,
     sleepHours: day?.sleep_seconds ? day.sleep_seconds / 3600 : null,
-    bodyBattery: day?.body_battery_high ?? null,
+    bodyBattery: day?.body_battery_now ?? day?.body_battery_high ?? null,
     restingHr: day?.resting_hr ?? null,
     restingHrBaseline: mean(lastWeek.map((d) => d.resting_hr)),
     hrv: day?.hrv_last_night ?? null,
