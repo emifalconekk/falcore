@@ -12,13 +12,12 @@
   --ease-smooth-out:cubic-bezier(.22,1,.36,1);
   --ease-bounce:cubic-bezier(.34,1.36,.64,1); /* entrances only */
   --distance-micro:4px;
-  --distance-base:8px;
   --distance-medium:12px;
 }
 
 /* Press: it sinks at once and comes back a little slower. `scale` and not `transform`, which some of these already use. */
 .btn,.chip,.back,.link-btn,.widget-card,.tap{transition:scale var(--duration-quick) var(--ease-smooth-out),opacity var(--duration-quick) ease-out,color var(--duration-fast) ease-out}
-.act,.rowbtn,.opt,.mi{transition:opacity var(--duration-quick) ease-out}
+.act,.rowbtn,.mi{transition:opacity var(--duration-quick) ease-out}
 :is(.btn,.chip,.back,.link-btn,.widget-card):active:not(:disabled){scale:.97;transition-duration:var(--duration-micro)}
 :is(.btn.icon,.chip.icon):active:not(:disabled){scale:.95}
 .tap:active{scale:.98;transition-duration:var(--duration-micro)}
