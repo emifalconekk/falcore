@@ -1,8 +1,8 @@
 import { addDays } from '@panel/core';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { dayRow } from '../src/sync/garmin-map';
 import { buildSleep } from '../src/views/sleep';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { day, seedDays, seedProfile } from './helpers/seed';
 
 // 23:00 local is 02:00 GMT in Montevideo (UTC-3).
@@ -31,9 +31,8 @@ describe('a night from Garmin', () => {
 });
 
 describe('the Sleep tab', () => {
-  let ctx: Awaited<ReturnType<typeof freshDb>>;
+  const ctx = useDb();
   beforeAll(async () => {
-    ctx = await freshDb();
     await seedProfile(ctx.db);
     const starts = ['23:30', '00:30', '00:00', '23:50', '00:10', '00:00', '00:20', '23:40'];
     await seedDays(ctx.db, starts.map((s, i) => day(addDays('2030-02-27', i), {
@@ -41,7 +40,6 @@ describe('the Sleep tab', () => {
       hrv_balanced_low: 55, hrv_balanced_high: 70, body_battery_charged: 60 + i, awake_count: 1, sleep_levels: JSON.stringify([{ start: s, end: '07:00', stage: 'light' }]),
     })));
   });
-  afterAll(async () => { await ctx.dispose(); });
 
   it('the night has its stages, wake-ups and Body Battery, with HRV and resting HR against your normal range', async () => {
     const sleep = await buildSleep(ctx.db, '2030-03-06');

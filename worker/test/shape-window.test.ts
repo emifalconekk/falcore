@@ -1,15 +1,14 @@
 import { addDays } from '@panel/core';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import { buildProgress } from '../src/views/progress';
 import { buildSeries } from '../src/views/series';
 import { buildToday } from '../src/views/today';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { run, seedActivities, seedPlan, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-06-20';
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 beforeAll(async () => {
-  ctx = await freshDb();
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [
     run('old', addDays(TODAY, -80), { effective_vdot: 50, training_load: 200 }),
@@ -18,7 +17,6 @@ beforeAll(async () => {
   await seedPlan(ctx.db, [{ id: 'q', date: addDays(TODAY, -80), kind: 'quality', title: 'Series', main: [] }]);
   await ctx.db.prepare("UPDATE plan_sessions SET status = 'done', activity_id = 'old' WHERE id = 'q'").run();
 });
-afterAll(async () => { await ctx.dispose(); });
 
 it('Today and Progress show the same VDOT and the same load ratio', async () => {
   const [today, progress] = await Promise.all([buildToday(ctx.db, TODAY), buildProgress(ctx.db, TODAY)]);

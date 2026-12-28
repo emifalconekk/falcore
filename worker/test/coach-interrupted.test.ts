@@ -1,26 +1,20 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { weeklySummary } from '../src/coach/automatic';
 import { MAIN_MODEL } from '../src/coach/models';
-import { coachReply, type CoachClient } from '../src/coach/reply';
+import { coachReply } from '../src/coach/reply';
 import { addMessage, createThread, readMessages } from '../src/coach/thread';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
+import { scripted } from './helpers/coach';
 import { seedProfile } from './helpers/seed';
 
-type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 type Message = Anthropic.Beta.Messages.BetaMessage;
 const answer = (content: unknown[], stop_reason = 'end_turn') =>
   ({ id: 'm', type: 'message', role: 'assistant', model: MAIN_MODEL, content, stop_reason, usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } }) as unknown as Message;
 const text = (t: string) => answer([{ type: 'text', text: t }]);
 const lookUp = answer([{ type: 'tool_use', id: 't1', name: 'get_days', input: { from: '2030-03-01', to: '2030-03-03' } }], 'tool_use');
-function scripted(...replies: (Message | Error)[]): CoachClient & { calls: Params[] } {
-  const calls: Params[] = [];
-  return { calls, create: async (p) => { calls.push(structuredClone(p)); const r = replies.shift()!; if (r instanceof Error) throw r; return r; } };
-}
-
-let ctx: Awaited<ReturnType<typeof freshDb>>;
-beforeAll(async () => { ctx = await freshDb(); await seedProfile(ctx.db); });
-afterAll(async () => { await ctx.dispose(); });
+const ctx = useDb();
+beforeAll(async () => { await seedProfile(ctx.db); });
 
 /** D1 with one table out of reach, as when a read fails mid-reply. */
 const without = (db: D1Database, table: string) =>

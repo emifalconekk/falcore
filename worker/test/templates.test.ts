@@ -1,26 +1,21 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { ChatPart } from '@panel/core';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { analyzeRun, weeklySummary } from '../src/coach/automatic';
 import { MAIN_MODEL } from '../src/coach/models';
-import { coachReply, type CoachClient } from '../src/coach/reply';
+import { coachReply } from '../src/coach/reply';
 import { addMessage, createThread, readMessages } from '../src/coach/thread';
 import { writeSetting } from '../src/db/profile';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
+import { scripted } from './helpers/coach';
 import { run, seedActivities, seedPlan, seedProfile } from './helpers/seed';
 
-type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 const answer = (content: unknown[], stop_reason = 'end_turn') =>
   ({ id: 'm', type: 'message', role: 'assistant', model: MAIN_MODEL, content, stop_reason, usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } }) as unknown as Anthropic.Beta.Messages.BetaMessage;
-function scripted(...replies: Anthropic.Beta.Messages.BetaMessage[]): CoachClient & { calls: Params[] } {
-  const calls: Params[] = [];
-  return { calls, create: async (p) => { calls.push(structuredClone(p)); return replies.shift()!; } };
-}
 const TODAY = '2030-03-10';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 beforeAll(async () => {
-  ctx = await freshDb();
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [
     run('long0', '2030-02-09', { distance_m: 17500, duration_s: 5900 }),
@@ -34,7 +29,6 @@ beforeAll(async () => {
   ]);
   await ctx.db.prepare("UPDATE plan_sessions SET status = 'done', activity_id = CASE id WHEN 'p1' THEN 'long2' ELSE 'easy1' END").run();
 });
-afterAll(async () => { await ctx.dispose(); });
 
 const lastView = async (threadId: string) => (await readMessages(ctx.db, threadId)).at(-1)!.stored.view as ChatPart[];
 const blocks = (parts: ChatPart[]) => parts.filter((p) => p.kind === 'block').map((p) => (p as Extract<ChatPart, { kind: 'block' }>).block.type);

@@ -1,8 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
 import { addMessage, createThread } from '../src/coach/thread';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { run, seedActivities, seedProfile } from './helpers/seed';
 
 const laps = [
@@ -10,20 +10,18 @@ const laps = [
   { intensityType: 'ACTIVE', wktStepIndex: 1, duration: 300, distance: 1000, averageHR: 171, maxHR: 176 },
 ];
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let env: Record<string, unknown>;
 let cookie = '';
 const call = (path: string) => app.request(`/api${path}`, { headers: { Cookie: cookie } }, env);
 const threadCount = () => ctx.db.prepare('SELECT COUNT(*) AS n FROM threads').first<number>('n');
 
 beforeAll(async () => {
-  ctx = await freshDb();
   env = { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' };
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [run('r1', '2030-03-05', { name: 'Umbral', distance_m: 8000, duration_s: 2400, avg_hr: 160, temp_c: 21, laps: JSON.stringify(laps) })]);
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('how a run went', () => {
   it('opening an activity gives how it went, with its reps, and creates no chat', async () => {

@@ -1,11 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
 import { softwareAuthenticator } from './helpers/authenticator';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 
 const ORIGIN = 'https://panel.example';
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let cookie = '';
 const call = (path: string, { method = 'POST', body, session = false }: { method?: string; body?: unknown; session?: boolean } = {}) =>
   app.request(`${ORIGIN}/api/auth/passkey${path}`, { method, headers: { 'Content-Type': 'application/json', ...(session && { Cookie: cookie }) }, ...(body !== undefined && { body: JSON.stringify(body) }) }, { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' });
@@ -20,11 +20,9 @@ async function registered() {
 }
 
 beforeAll(async () => {
-  ctx = await freshDb();
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
 beforeEach(async () => { await ctx.db.batch([ctx.db.prepare('DELETE FROM credentials'), ctx.db.prepare('DELETE FROM passkey_challenges')]); });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('passkey', () => {
   it('only a signed-in device can add, see or remove passkeys', async () => {

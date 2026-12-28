@@ -1,13 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildSeries } from '../src/views/series';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { day, run, seedActivities, seedDays, seedProfile } from './helpers/seed';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 const TODAY = '2030-03-06'; // a Wednesday
 
 beforeAll(async () => {
-  ctx = await freshDb();
   const db = ctx.db;
   await seedProfile(db);
   await seedDays(db, [
@@ -22,7 +21,6 @@ beforeAll(async () => {
   ]);
   await db.prepare('INSERT INTO weights (date, kg) VALUES (?, ?), (?, ?)').bind('2030-03-01', 80, TODAY, 79).run();
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('buildSeries', () => {
   it('reads a daily metric day by day, with its band', async () => {

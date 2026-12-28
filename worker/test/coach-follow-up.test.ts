@@ -1,17 +1,16 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import { MAIN_MODEL } from '../src/coach/models';
 import { coachReply, type CoachClient } from '../src/coach/reply';
 import { addMessage, createThread } from '../src/coach/thread';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { seedProfile } from './helpers/seed';
 
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 type Message = Anthropic.Beta.Messages.BetaMessage;
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
-beforeAll(async () => { ctx = await freshDb(); await seedProfile(ctx.db); });
-afterAll(async () => { await ctx.dispose(); });
+const ctx = useDb();
+beforeAll(async () => { await seedProfile(ctx.db); });
 
 /** Like the API: a thinking block only comes back with the system it was written under, unless the request lets it be dropped. */
 function apiThatBindsThinking(): CoachClient {

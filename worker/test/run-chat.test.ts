@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
 import { analyzeRun } from '../src/coach/automatic';
@@ -7,13 +7,13 @@ import { MAIN_MODEL } from '../src/coach/models';
 import type { CoachClient } from '../src/coach/reply';
 import { syncAll } from '../src/sync/run';
 import { buildToday } from '../src/views/today';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { run, seedActivities, seedProfile } from './helpers/seed';
 
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 const TODAY = '2030-03-06';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let env: Record<string, unknown>;
 let cookie = '';
 const call = (path: string, init: RequestInit = {}) =>
@@ -31,13 +31,11 @@ function scripted(text: string): CoachClient & { calls: Params[] } {
 }
 
 beforeAll(async () => {
-  ctx = await freshDb();
   env = { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' };
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [run('x1', TODAY, { name: 'Cinta suave 30 min', surface: 'treadmill' })]);
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('every run has one chat', () => {
   it('"Charlar sobre esto" opens the run chat, the same one every time, without the coach', async () => {

@@ -1,17 +1,17 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { ChatPart } from '@panel/core';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
 import { MAIN_MODEL } from '../src/coach/models';
-import { coachReply, type CoachClient } from '../src/coach/reply';
+import { coachReply } from '../src/coach/reply';
 import { addMessage, createThread, readMessages } from '../src/coach/thread';
 import { runTool } from '../src/coach/tools';
 import { writeSetting } from '../src/db/profile';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
+import { scripted } from './helpers/coach';
 import { run, seedActivities, seedProfile } from './helpers/seed';
 
-type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 type Message = Anthropic.Beta.Messages.BetaMessage;
 type ToolResult = Anthropic.Beta.Messages.BetaToolResultBlockParam;
 
@@ -21,26 +21,19 @@ const laps = [
   { intensityType: 'ACTIVE', wktStepIndex: 1, duration: 300, distance: 1000, averageHR: 171, maxHR: 176 },
 ];
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let env: Record<string, unknown>;
 let cookie = '';
 const call = (path: string) => app.request(`/api${path}`, { headers: { Cookie: cookie } }, env);
 
 const usage = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 const answer = (content: unknown[], stop_reason: string): Message => ({ id: 'm', type: 'message', role: 'assistant', model: MAIN_MODEL, content, stop_reason, usage }) as unknown as Message;
-function scripted(...replies: Message[]): CoachClient & { calls: Params[] } {
-  const calls: Params[] = [];
-  return { calls, create: async (params) => { calls.push(structuredClone(params)); return replies.shift()!; } };
-}
-
 beforeAll(async () => {
-  ctx = await freshDb();
   env = { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' };
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [run('r-late', '2030-03-05', { name: 'Umbral' }), run('r-full', '2030-03-05', { name: 'Series', laps: JSON.stringify(laps) })]);
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('cards the coach shows', () => {
   it('the coach gets the data of the card it asks for before writing, and the card shows even if the text forgets its marker', async () => {

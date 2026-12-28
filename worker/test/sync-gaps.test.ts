@@ -1,12 +1,11 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { syncGarmin } from '../src/sync/garmin';
 import type { ToolCaller } from '../src/sync/mcp-client';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { seedProfile } from './helpers/seed';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
-beforeAll(async () => { ctx = await freshDb(); await seedProfile(ctx.db); });
-afterAll(async () => { await ctx.dispose(); });
+const ctx = useDb();
+beforeAll(async () => { await seedProfile(ctx.db); });
 
 const garmin = (answers: Record<string, unknown>): ToolCaller => async <T,>(name: string) => {
   if (name === 'get_activities_by_date') return [] as T;

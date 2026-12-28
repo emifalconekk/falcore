@@ -1,12 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
 import { localDate } from '../src/dates';
 import { addDays, type CalendarDay } from '@panel/core';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { seedPlan, seedProfile } from './helpers/seed';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let env: Record<string, unknown>;
 let cookie = '';
 const call = (path: string) => app.request(`/api${path}`, { headers: { Cookie: cookie } }, env);
@@ -15,13 +15,11 @@ const TODAY = localDate('America/Montevideo');
 const RUN_DAY = addDays(TODAY, 1);
 
 beforeAll(async () => {
-  ctx = await freshDb();
   env = { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' };
   await seedProfile(ctx.db);
   await seedPlan(ctx.db, [{ id: 'e', date: RUN_DAY, kind: 'easy', title: 'Suave', main: [] }]);
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('the month and the day', () => {
   it('the month brings only what the grid shows: no move options', async () => {

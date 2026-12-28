@@ -1,13 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildToday } from '../src/views/today';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { day, run, seedActivities, seedDays, seedPlan, seedProfile } from './helpers/seed';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 const THURSDAY = '2030-03-07'; // week of Monday 2030-03-04
 
 beforeAll(async () => {
-  ctx = await freshDb();
   const db = ctx.db;
   await seedProfile(db);
   await seedDays(db, [day(THURSDAY, {
@@ -29,7 +28,6 @@ beforeAll(async () => {
     db.prepare("INSERT INTO weights (date, kg) VALUES ('2030-03-05', 77.5)"),
   ]);
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('buildToday, data for the optional cards', () => {
   it('lays out this week from Monday to Sunday with plan status and km run', async () => {

@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildParts } from '../src/coach/blocks';
 import { runDetailFacts } from '../src/db/run-detail';
 import { syncRunDetail } from '../src/sync/run-detail';
 import type { ToolCaller } from '../src/sync/mcp-client';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { run, seedActivities, seedProfile } from './helpers/seed';
 
 const laps = [
@@ -16,7 +16,7 @@ const laps = [
 // One row a second for 1620 s: 140 bpm warming up, then 175.
 const details = { metrics: ['sumElapsedDuration', 'directHeartRate', 'directSpeed'], rows: Array.from({ length: 1620 }, (_, t) => [t, t < 600 ? 140 : 175, 3.3]) };
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 const asked: string[] = [];
 const call = (async (name: string, args: { activityId: number }) => {
   asked.push(`${name}:${args.activityId}`);
@@ -25,7 +25,6 @@ const call = (async (name: string, args: { activityId: number }) => {
 }) as unknown as ToolCaller;
 
 beforeAll(async () => {
-  ctx = await freshDb();
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [
     run('101', '2030-03-05', { name: 'Umbral 3x10' }),
@@ -33,7 +32,6 @@ beforeAll(async () => {
     { ...run('103', '2030-03-06'), sport: 'strength' },
   ]);
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('run detail', () => {
   it('the sync fetches laps and heart rate once per run, only for runs', async () => {

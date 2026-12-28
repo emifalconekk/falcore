@@ -1,12 +1,11 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildProgress } from '../src/views/progress';
 import { buildToday } from '../src/views/today';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { run, seedActivities, seedPlan, seedProfile } from './helpers/seed';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 beforeAll(async () => {
-  ctx = await freshDb();
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [
     run('q1', '2030-03-02', { effective_vdot: 45 }),
@@ -24,7 +23,6 @@ beforeAll(async () => {
     ctx.db.prepare("UPDATE plan_sessions SET activity_id = 'q0' WHERE id = 'p0'"),
   ]);
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('current VDOT from quality sessions', () => {
   it('an easy run after a threshold session does not move it', async () => {

@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { cardForCoach } from '../src/coach/blocks';
 import { runTool } from '../src/coach/tools';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { run, seedActivities, seedPlan, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-03-06';
@@ -11,9 +11,8 @@ const laps = JSON.stringify([
 ]);
 const samples = JSON.stringify(Array.from({ length: 160 }, (_, i) => ({ t: i * 5, hr: 140 + (i % 20), speed: 3 })));
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 beforeAll(async () => {
-  ctx = await freshDb();
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [
     run('t1', TODAY, { surface: 'treadmill', name: 'Cinta umbral', laps, hr_samples: samples }),
@@ -23,7 +22,6 @@ beforeAll(async () => {
   await seedPlan(ctx.db, [{ id: 'q', date: TODAY, kind: 'quality', title: 'Umbral', main: [{ kind: 'repeat', times: 3, steps: [{ kind: 'run', minutes: 8, pace: ['4:45', '4:55'] }, { kind: 'recover', minutes: 2 }] }] }]);
   await ctx.db.prepare("UPDATE plan_sessions SET status = 'done', activity_id = 't1' WHERE id = 'q'").run();
 });
-afterAll(async () => { await ctx.dispose(); });
 
 const block = async (card: string) => (await cardForCoach(ctx.db, card, TODAY)).part;
 

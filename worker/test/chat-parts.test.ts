@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { ChatPart } from '@panel/core';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
 import { buildParts } from '../src/coach/blocks';
@@ -8,13 +8,13 @@ import { MAIN_MODEL } from '../src/coach/models';
 import { coachReply, type CoachClient } from '../src/coach/reply';
 import { addMessage, createThread } from '../src/coach/thread';
 import { writeSetting } from '../src/db/profile';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { day, run, seedActivities, seedDays, seedPlan, seedProfile } from './helpers/seed';
 
 type Message = Anthropic.Beta.Messages.BetaMessage;
 const TODAY = '2030-03-06'; // Wednesday
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let env: Record<string, unknown>;
 let cookie = '';
 const call = (path: string, init: RequestInit = {}) =>
@@ -25,7 +25,6 @@ const answer = (content: unknown[], stop_reason: string): Message =>
 const scripted = (...replies: Message[]): CoachClient => ({ create: async () => replies.shift()! });
 
 beforeAll(async () => {
-  ctx = await freshDb();
   env = { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' };
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [
@@ -45,7 +44,6 @@ beforeAll(async () => {
   ]);
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
-afterAll(async () => { await ctx.dispose(); });
 
 const kinds = (parts: ChatPart[]) => parts.map((p) => (p.kind === 'block' ? `block:${p.block.type}` : p.kind === 'action' ? `action:${p.action.type}` : p.kind));
 

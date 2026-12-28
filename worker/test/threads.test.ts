@@ -1,28 +1,26 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
 import { coachReply, type CoachClient } from '../src/coach/reply';
 import { MAIN_MODEL } from '../src/coach/models';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { seedProfile } from './helpers/seed';
 
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let env: Record<string, unknown>;
 let cookie = '';
 const call = (path: string, init: RequestInit = {}) =>
   app.request(`/api${path}`, { ...init, headers: { 'Content-Type': 'application/json', Cookie: cookie } }, env);
 
 beforeAll(async () => {
-  ctx = await freshDb();
   // A key that would fail if anything called the API while opening the chat.
   env = { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo', ANTHROPIC_API_KEY: 'not-a-real-key' };
   await seedProfile(ctx.db);
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('"Charlar sobre esto"', () => {
   it('opens an empty chat titled with the topic, without asking the coach', async () => {

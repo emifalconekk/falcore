@@ -1,12 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { createSession } from '../src/auth';
 import app from '../src/index';
 import { logCost } from '../src/coach/models';
 import { createThread } from '../src/coach/thread';
 import { buildAiSpend } from '../src/views/ai-spend';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 const cost = (at: string, purpose: string, usd: number, threadId: string | null) =>
   ctx.db.prepare('INSERT INTO ai_costs (at, model, purpose, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, usd, thread_id) VALUES (?, ?, ?, 0, 0, 0, 0, ?, ?)')
     .bind(at, 'm', purpose, usd, threadId).run();
@@ -14,7 +14,6 @@ const cost = (at: string, purpose: string, usd: number, threadId: string | null)
 let longChat = '';
 let shortChat = '';
 beforeAll(async () => {
-  ctx = await freshDb();
   longChat = await createThread(ctx.db, 'own', 'Cómo encarar la larga');
   shortChat = await createThread(ctx.db, 'own', 'Dolor de gemelo');
   await cost('2030-03-01T10:00:00Z', 'chat', 0.5, longChat);
@@ -23,7 +22,6 @@ beforeAll(async () => {
   await cost('2030-03-05T20:00:00Z', 'chat', 0.19, shortChat);
   await cost('2030-02-27T20:00:00Z', 'chat', 9, shortChat); // last month
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('AI spend detail', () => {
   it('the month against the 5 USD cap, and a straight-line projection to the end of the month', async () => {
