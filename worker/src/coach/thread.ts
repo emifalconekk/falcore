@@ -50,6 +50,8 @@ export async function nameThread(db: D1Database, client: CoachClient, threadId: 
   const response = await client.create({
     model: CHEAP_MODEL,
     max_tokens: 30,
+    // Haiku thinks by default, and its thinking would use up these tokens before the title.
+    thinking: { type: 'disabled' },
     messages: [{ role: 'user', content: `Escribí un título de 3 a 6 palabras, en español, que diga de qué trata esta charla. Solo el título.\n\n${talk}` }],
   });
   await logCost(db, response.model ?? CHEAP_MODEL, 'title', response.usage, threadId);
