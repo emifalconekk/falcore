@@ -6,6 +6,7 @@ import { logCost, MAIN_MODEL, modelFor, spentThisMonth } from './models';
 import { COACH_PROMPT, contextBlock } from './prompt';
 import { addMessage, addMessages, readMessages, textOf, type Stored } from './thread';
 import { runTool, TOOLS } from './tools';
+import { proposeWorkout } from './workouts';
 
 type Message = Anthropic.Beta.Messages.BetaMessage;
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
@@ -61,6 +62,7 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
   ];
   const messages = asTurns(await readMessages(db, threadId));
   const remembered: ChatPart[] = [];
+  const workouts = new Map<string, ChatPart>(); // one card per day: a new version takes the place of the last
   const always = [...fixed];
 
   const answerCall = async (call: Anthropic.Beta.Messages.BetaToolUseBlock): Promise<ToolResult> => {
@@ -70,6 +72,11 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
       if (card.part.kind === 'block') always.push(card.marker);
       const content = card.part.kind === 'block' ? JSON.stringify(card.part.block) : String((card.part as { text: string }).text);
       return { type: 'tool_result' as const, tool_use_id: call.id, content, is_error: card.part.kind !== 'block' };
+    }
+    if (call.name === 'propose_workout') {
+      const { content, isError, action } = await proposeWorkout(db, call.input as Record<string, unknown>, today);
+      if (action) workouts.set(action.workout.date, { kind: 'action', action });
+      return { type: 'tool_result' as const, tool_use_id: call.id, content, is_error: isError };
     }
     const result = await runTool(db, call.name, call.input as Record<string, unknown>, time && `${today}T${time}`);
     // A weather answer always shows the forecast of the day it looked up.
@@ -92,7 +99,7 @@ export async function coachReply(db: D1Database, client: CoachClient, threadId: 
     }
     const final = response.stop_reason !== 'tool_use';
     if (final) {
-      const view = [...(await withFixed(db, textOf(blocks), always, today)), ...remembered];
+      const view = [...(await withFixed(db, textOf(blocks), always, today)), ...workouts.values(), ...remembered];
       await addMessage(db, threadId, 'assistant', { blocks, hidden: false, view });
       return textOf(blocks);
     }

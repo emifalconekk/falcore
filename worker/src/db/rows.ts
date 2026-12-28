@@ -73,6 +73,8 @@ export type PlanRow = {
   watch_workout_id?: number | null;
   /** JSON of the surface, date and detail sent, to tell whether the watch still has this version. */
   watch_sent?: string | null;
+  /** 1 when it was added from the chat, outside the plan. */
+  extra?: number;
 };
 
 export type GoalRow = {

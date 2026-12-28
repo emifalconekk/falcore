@@ -69,7 +69,7 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: 
       )}
       <div className="kicker">
         <Icon name="run" small />
-        {kicker}
+        {session.extra ? `${kicker} · Extra` : kicker}
         <span className={`tag ${session.status === 'done' ? 't-green' : 't-blue'}`} style={{ marginLeft: 'auto' }}>
           {session.status === 'done' ? 'Hecha' : KIND_LABEL[session.kind]}
         </span>

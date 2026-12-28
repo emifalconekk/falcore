@@ -31,4 +31,5 @@ export * from './format';
 export * from './clock-time';
 export * from './stats';
 export * from './steps';
+export { EXTRA_KINDS, parseWorkout, type ParsedWorkout, type Workout } from './workout';
 export * from './widgets';

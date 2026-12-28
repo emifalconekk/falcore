@@ -1,6 +1,6 @@
 // What the coach can look up or keep. Numbers come from code; the coach only explains them.
 import type Anthropic from '@anthropic-ai/sdk';
-import { forecastByDay, type HourForecast } from '@panel/core';
+import { EXTRA_KINDS, forecastByDay, type HourForecast } from '@panel/core';
 import { isDate } from '../dates';
 import { readSetting } from '../db/profile';
 import { exerciseName, gymForCoach, gymNames } from '../db/gym';
@@ -39,6 +39,23 @@ export const TOOLS: Tool[] = [
       type: 'object',
       properties: { exercise: { type: 'string', description: 'exercise id from get_gym' }, text: { type: 'string', maxLength: 140 } },
       required: ['exercise', 'text'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'propose_workout',
+    description:
+      'Shows a card with a run you put together for a day without a planned run. Tapping it adds it to the calendar as an extra and sends it to the watch. Leave the warm-up out: the panel adds a trot before quality on the street and walks on the treadmill. Steps: {"kind":"run","minutes":15,"hr":[155,165],"note":"firme"}; km instead of minutes and "pace":["4:25","4:35"] also work; {"kind":"recover","minutes":2}; {"kind":"repeat","times":5,"steps":[...]}. Use hr for anything over 5 minutes, pace for shorter reps.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        date: { type: 'string', description: 'YYYY-MM-DD' },
+        kind: { type: 'string', enum: [...EXTRA_KINDS] },
+        title: { type: 'string', description: "without place or day, e.g. Progresivo 35'" },
+        surface: { type: 'string', enum: ['street', 'treadmill'] },
+        steps: { type: 'array', items: { type: 'object' } },
+      },
+      required: ['date', 'kind', 'title', 'surface', 'steps'],
       additionalProperties: false,
     },
   },

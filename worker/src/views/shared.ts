@@ -34,9 +34,13 @@ export function easyPaceOf(vdot: number | null): EasyPace | undefined {
 /** How far back every screen looks for the VDOT and the load, so they all show the same number. */
 export const SHAPE_DAYS = 180;
 
-export async function easyPaceNow(db: D1Database, profile: Profile, today: string): Promise<EasyPace | undefined> {
+export async function vdotOn(db: D1Database, profile: Profile, today: string): Promise<number | null> {
   const [runs, goals] = await Promise.all([activitiesBetween(db, addDays(today, -SHAPE_DAYS), today), allGoals(db)]);
-  return easyPaceOf(currentVdot(runs, today, profile, raceDates(goals)));
+  return currentVdot(runs, today, profile, raceDates(goals));
+}
+
+export async function easyPaceNow(db: D1Database, profile: Profile, today: string): Promise<EasyPace | undefined> {
+  return easyPaceOf(await vdotOn(db, profile, today));
 }
 
 export function sessionView(row: PlanRow, profile: Profile, easyPace?: EasyPace): SessionView {
@@ -51,6 +55,7 @@ export function sessionView(row: PlanRow, profile: Profile, easyPace?: EasyPace)
     street: stepsFor(session, 'street', profile.warmup),
     treadmill: stepsFor(session, 'treadmill', profile.warmup, easyPace),
     watch: watchOf(row),
+    ...(row.extra && { extra: true }),
   };
 }
 

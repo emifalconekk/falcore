@@ -1,15 +1,17 @@
 import { addDays, checkMove, mondayOf, type MoveCheck, type WeatherAlert } from '@panel/core';
-import { gymOn, readProfile } from './profile';
+import { gymOn, readProfile, type Profile } from './profile';
 import { planBetween } from './queries';
 import type { PlanRow } from './rows';
 
 const LEG_DAY = /pierna|leg/i;
 
+export const legDaysIn = (profile: Profile, days: string[]): string[] => days.filter((d) => LEG_DAY.test(gymOn(profile, d) ?? ''));
+
 async function weekOf(db: D1Database, run: PlanRow) {
   const monday = mondayOf(run.date);
   const [week, profile] = await Promise.all([planBetween(db, monday, addDays(monday, 6)), readProfile(db)]);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  return { days, week, legDays: days.filter((d) => LEG_DAY.test(gymOn(profile, d) ?? '')) };
+  return { days, week, legDays: legDaysIn(profile, days) };
 }
 
 /** Whether the plan's rules allow moving this run to `target` (no two hard days in a row, no leg day before quality). */
