@@ -1,0 +1,67 @@
+import { expect, test, type Page } from '@playwright/test';
+import { mockApi } from './fixtures';
+
+// Desktop browsers have no on-screen keyboard, so the test moves the visible area the way iOS does.
+type FakeView = EventTarget & { height: number; offsetTop: number };
+
+const chat = (count: number) => ({
+  id: 't7', title: 'Umbral', coach: { state: 'ok', resetsOn: null },
+  messages: Array.from({ length: count }, (_, i) => ({ id: i + 1, role: i % 2 ? 'assistant' : 'user', text: `Mensaje ${i + 1} para leer.`, parts: [{ kind: 'text', text: `Mensaje ${i + 1} para leer.` }], at: '' })),
+});
+
+const KEYBOARD = 360;
+
+async function openChat(page: Page, count: number) {
+  await page.addInitScript(() => {
+    const view = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0 });
+    Object.defineProperty(window, 'visualViewport', { value: view });
+  });
+  await mockApi(page, { 'GET /threads/t7': () => chat(count) });
+  await page.goto('/chat/t7');
+  await expect(page.getByText(`Mensaje ${count} para leer.`)).toBeVisible();
+}
+
+const keyboard = (page: Page, covered: number, pushed = 0) => page.evaluate(([covered, pushed]) => {
+  const view = window.visualViewport as unknown as FakeView;
+  view.height = document.documentElement.clientHeight - covered!;
+  view.offsetTop = pushed!;
+  view.dispatchEvent(new Event('resize'));
+}, [covered, pushed]);
+
+for (const [name, count, pushed] of [['a short chat', 2, 0], ['a long chat', 24, 0], ['a page iOS pushed up', 24, 120]] as const) {
+  test(`with the keyboard open, ${name} keeps its title on top and the box right above the keys`, async ({ page }) => {
+    await openChat(page, count);
+    const visible = page.viewportSize()!.height - KEYBOARD;
+    await keyboard(page, KEYBOARD, pushed);
+    await expect(page.getByRole('navigation', { name: 'Secciones' })).toBeHidden();
+    const title = (await page.getByRole('heading', { name: 'Umbral' }).boundingBox())!;
+    expect(title.y).toBeGreaterThanOrEqual(pushed);
+    expect(title.y).toBeLessThan(pushed + 120);
+    const composer = (await page.locator('.composer').boundingBox())!;
+    const gap = pushed + visible - (composer.y + composer.height);
+    expect(gap).toBeGreaterThanOrEqual(4);
+    expect(gap).toBeLessThanOrEqual(16);
+    const last = (await page.getByText(`Mensaje ${count} para leer.`).boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(composer.y);
+    await page.screenshot({ path: `test-results/keyboard-${count}-${pushed}.png` });
+  });
+}
+
+test('closing the keyboard brings the tab bar back and leaves the chat at its end', async ({ page }) => {
+  await openChat(page, 24);
+  const composer = page.locator('.composer');
+  const before = (await composer.boundingBox())!;
+  await keyboard(page, KEYBOARD);
+  await expect(page.getByRole('navigation', { name: 'Secciones' })).toBeHidden();
+  await keyboard(page, 0);
+  await expect(page.getByRole('navigation', { name: 'Secciones' })).toBeVisible();
+  await expect(page.getByText('Mensaje 24 para leer.')).toBeInViewport();
+  expect((await composer.boundingBox())!.y).toBeCloseTo(before.y, 0);
+});
+
+test('leaving the chat with the keyboard open does not take the tab bar away', async ({ page }) => {
+  await openChat(page, 2);
+  await keyboard(page, KEYBOARD);
+  await page.getByRole('button', { name: 'Atrás' }).click();
+  await expect(page.getByRole('navigation', { name: 'Secciones' })).toBeVisible();
+});

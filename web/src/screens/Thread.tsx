@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChatPart, CoachStatus } from '@panel/core';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiError, useApi } from '../lib/api';
+import { useKeyboard } from '../lib/keyboard';
 import { ChatNotes, ChatParts } from '../ui/ChatParts';
 import { Icon } from '../ui/Icon';
 import { Empty, Pending, Screen } from '../ui/Screen';
@@ -81,6 +82,7 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   const [unsent, setUnsent] = useState<{ text: string; why: string } | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const keyboard = useKeyboard();
   const count = data?.messages.length ?? 0;
   const empty = data !== null && count === 0;
   // The bubble and the spinner stay until the answer is here to take their place, or could not be loaded.
@@ -100,8 +102,11 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
 
   // Braces matter: newer browsers return a promise from scrollIntoView, and React would call it as cleanup.
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' });
-  }, [data, pending]);
+    // With the keyboard open the chat scrolls inside its own screen: moving the page would push it off the top.
+    const screen = end.current?.closest('.pinned-screen');
+    if (keyboard && screen) screen.scrollTop = screen.scrollHeight;
+    else end.current?.scrollIntoView({ block: 'end' });
+  }, [data, pending, keyboard]);
 
   /** A message that did not arrive stays in its place, ready to resend. */
   async function send(text: string) {
