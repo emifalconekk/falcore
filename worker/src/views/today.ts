@@ -44,7 +44,7 @@ const hours = (seconds: number | null) => (seconds === null ? null : seconds / 3
 function weekOf(monday: string, plan: PlanRow[], runs: ActivityRow[]): TodayView['week'] {
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(monday, i);
-    const planned = plan.find((p) => p.date === date);
+    const planned = plan.find((p) => p.date === date && !p.extra);
     const meters = runs.filter((r) => r.date === date && r.sport === 'run').reduce((sum, r) => sum + (r.distance_m ?? 0), 0);
     return { date, kind: planned?.kind ?? null, status: planned?.status ?? null, km: Math.round(meters / 100) / 10 };
   });

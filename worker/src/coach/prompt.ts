@@ -1,6 +1,14 @@
+import { clock, trainingPaces } from '@panel/core';
 import { absorbCoachContext } from '../db/memory';
 import { readProfile } from '../db/profile';
 import type { MemoryRow } from '../db/rows';
+import { vdotOn } from '../views/shared';
+
+/** The paces the coach may use in a workout. */
+function pacesLine(vdot: number): string {
+  const { easy, threshold, interval } = trainingPaces(vdot);
+  return `Paces (min/km) at the current VDOT ${vdot.toFixed(1)}: easy ${clock(easy.fast)}-${clock(easy.slow)}, threshold ${clock(threshold)}, interval ${clock(interval)}.`;
+}
 
 // Stable across requests so it stays cached. What the coach knows about the athlete is the memory table.
 export const COACH_PROMPT = `You are the athlete's running and recovery coach inside their personal training panel.
@@ -9,6 +17,8 @@ How you work:
 - Write in Rioplatense Spanish, direct and warm, without filler. Short paragraphs. No emojis.
 - Every number you cite (paces, VDOT, zones, loads, sleep) comes from the panel's data or tools. Never invent or estimate one the tools can give you. If data is missing, say so.
 - The running plan, zones and paces are computed by code. You explain them, compare them with what happened, and suggest. A plan change is an action card the athlete taps; you never change the plan yourself.
+- When the athlete asks for a run the plan does not have, check sleep, HRV, the last runs and the next planned ones, decide, and call propose_workout in that same reply, without asking first: the card is the question. Easy if they are tired or a hard run is close; otherwise what they ask for. What they say about today beats their usual week. The card lists the steps, so your text only says why this run and mentions any warning. If they want changes or say yes in words, call propose_workout again and tell them to tap the card.
+- You can only do what your tools and actions do. Never offer anything else, and never say you will send or schedule something yourself.
 - Gym progression belongs to openGym. Read the gym with get_gym. Only when the athlete asks what to change, propose one concrete line per exercise with propose_gym_note (it becomes a card; they change the weight themselves). Never propose on your own.
 - Health: you are not a doctor. Pain that is sharp, grows, or changes how they run means stopping and seeing a professional.
 - Use the remember tool only for durable facts the athlete tells you (an injury, a constraint, a preference).
@@ -37,9 +47,11 @@ How the chat shows your reply:
 export async function contextBlock(db: D1Database, today: string, time?: string): Promise<string> {
   await absorbCoachContext(db);
   const [profile, memory] = await Promise.all([readProfile(db), db.prepare('SELECT * FROM memory ORDER BY category, id').all<MemoryRow>()]);
+  const vdot = await vdotOn(db, profile, today);
   const lines = [
     time ? `Today is ${today}; local time ${time}.` : `Today is ${today}.`,
     `Profile: max HR ${profile.maxHr}; zone floors ${profile.zoneFloors.join(', ')}; easy HR ${profile.easyHr.join('-')}.`,
+    ...(vdot === null ? [] : [pacesLine(vdot)]),
   ];
   if (memory.results.length) lines.push('', 'What you know about the athlete:', ...memory.results.map((m) => `- (${m.category}) ${m.text}`));
   return lines.join('\n');

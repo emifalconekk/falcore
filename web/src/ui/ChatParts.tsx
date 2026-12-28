@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import type { ActionState, ChatAction, ChatPart, PanelBlock, SeriesMetric } from '@panel/core';
+import { stepLines, totalMinutes, type ActionState, type ChatAction, type ChatPart, type PanelBlock, type SeriesMetric } from '@panel/core';
 import { api } from '../lib/api';
 import { clock, dayAndDate, hoursMinutes, num, pace, shortDate, weekdayShort } from '../lib/format';
 import { ChatText } from './ChatText';
@@ -201,10 +201,22 @@ function Block({ block }: { block: PanelBlock }) {
 }
 
 const ACTION_TEXT = {
+  workout: { group: 'Corrida a medida', apply: () => 'Mandar al reloj', done: () => '✓ En el calendario y en el reloj', failed: 'No se pudo agendar' },
   move: { group: 'Mover', apply: () => 'Mover', done: (a: ChatAction) => `✓ Movida al ${a.type === 'move' ? dayAndDate(a.to) : ''}`, failed: 'No se pudo mover' },
   watch: { group: 'Mandar al reloj', apply: (a: ChatAction) => `Mandar versión ${a.type === 'watch' && a.surface === 'treadmill' ? 'cinta' : 'calle'}`, done: () => '✓ En el reloj', failed: 'No se pudo mandar al reloj' },
   gymnote: { group: 'Nota en openGym', apply: () => 'Dejar la nota', done: () => '✓ Nota en openGym', failed: 'No se pudo escribir en openGym' },
 } as const;
+
+function WorkoutSteps({ workout, steps }: Extract<ChatAction, { type: 'workout' }>) {
+  const minutes = totalMinutes(steps);
+  const about = [dayAndDate(workout.date), workout.surface === 'street' ? 'Calle' : 'Cinta', minutes !== null && `${Math.round(minutes)} min en total`];
+  return (
+    <>
+      <div className="mut">{about.filter(Boolean).join(' · ')}</div>
+      <ol className="steps">{stepLines(steps, workout.surface).map((line, i) => <li key={i}>{line}</li>)}</ol>
+    </>
+  );
+}
 
 /** A change the coach proposes. Nothing happens until it is tapped; the result stays on the card. */
 function Action({ action, path }: { action: ChatAction; path: string }) {
@@ -227,6 +239,7 @@ function Action({ action, path }: { action: ChatAction; path: string }) {
   return (
     <div className="change" role="group" aria-label={`${text.group} ${action.title}`}>
       <div className="change-lab">{action.title}</div>
+      {action.type === 'workout' && <WorkoutSteps {...action} />}
       {action.type === 'move' && <div className="kv"><span>{text.group}</span><b className="num">{dayAndDate(action.from)} → {dayAndDate(action.to)}</b></div>}
       {action.type === 'gymnote' && (
         <>

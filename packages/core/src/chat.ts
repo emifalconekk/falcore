@@ -1,7 +1,9 @@
 // What a coach message shows: formatted text, panel blocks built from stored data, and action cards.
 import type { HourForecast } from './best-hour';
 import type { ExerciseSession } from './gym';
+import type { RunStep } from './plan';
 import type { SeriesMetric, SeriesPoint } from './series';
+import type { Workout } from './workout';
 
 /** A line like `[[block trend vdot]]`: the coach asks for a block; the panel builds it. */
 export type Marker = { what: 'block' | 'action'; name: string; args: string[] };
@@ -49,6 +51,8 @@ export type SeriesRep = { n: number; seconds: number; meters: number; paceSecKm:
 
 export type ActionState = 'pending' | 'done' | 'dismissed' | 'failed';
 export type ChatAction =
+  /** `steps` is what the card shows and the watch gets: the session with its surface's warm-up. */
+  | { type: 'workout'; title: string; workout: Workout; steps: RunStep[]; state: ActionState }
   | { type: 'watch'; sessionId: string; surface: 'street' | 'treadmill'; title: string; state: ActionState }
   | { type: 'move'; sessionId: string; from: string; to: string; title: string; state: ActionState }
   | { type: 'gymnote'; exerciseId: string; title: string; text: string; state: ActionState };

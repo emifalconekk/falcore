@@ -18,6 +18,8 @@ export type SessionView = {
   treadmill: RunStep[];
   /** The version on the watch; `current` until the session changes after it was sent. */
   watch?: { surface: Surface; current: boolean } | null;
+  /** Added from the chat: it does not count towards the plan. */
+  extra?: boolean;
 };
 
 export type GoalView = {

@@ -127,6 +127,7 @@ const BLOCKS: Record<string, Builder> = {
     const [plan, gym, days, runs, profile, goals] = await Promise.all([
       planBetween(db, monday, sunday), gymBetween(db, monday, sunday), daysBetween(db, monday, sunday), activitiesBetween(db, '0000-01-01', sunday), readProfile(db), allGoals(db),
     ]);
+    const fromPlan = plan.filter((p) => !p.extra);
     const week: WeekDay[] = Array.from({ length: 7 }, (_, i) => {
       const date = addDays(monday, i);
       const session = plan.find((p) => p.date === date);
@@ -140,7 +141,7 @@ const BLOCKS: Record<string, Builder> = {
       type: 'week',
       title: `Semana del ${shortDate(monday)} al ${shortDate(sunday)}`,
       days: week,
-      runs: { done: plan.filter((p) => p.status === 'done').length, planned: plan.length },
+      runs: { done: fromPlan.filter((p) => p.status === 'done').length, planned: fromPlan.length },
       gym: gym.length,
       vdot: before !== null && after !== null ? { from: before, to: after } : null,
       sleepHours: slept.length ? slept.reduce((a, b) => a + b, 0) / slept.length / 3600 : null,
