@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChatPart, CoachStatus } from '@panel/core';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiError, useApi } from '../lib/api';
@@ -90,6 +90,9 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   const coach = data?.coach ?? { state: 'ok', resetsOn: null };
   const silent = coach.state === 'capped' || coach.state === 'offline';
 
+  // On every change of the text, so sending it takes the box back to one line.
+  useLayoutEffect(() => grow(box.current!), [draft]);
+
   // An empty chat is waiting for the question.
   useEffect(() => {
     if (empty) box.current?.focus();
@@ -178,7 +181,7 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
         <div ref={end} />
       </div>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <textarea ref={box} rows={1} value={draft} disabled={Boolean(pending) || silent} onChange={(e) => { setDraft(e.target.value); grow(e.currentTarget); }} placeholder={placeholder} aria-label="Mensaje" />
+        <textarea ref={box} rows={1} value={draft} disabled={Boolean(pending) || silent} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} aria-label="Mensaje" />
         <button type="submit" className="btn icon pri" aria-label="Enviar" disabled={!draft.trim() || Boolean(pending) || silent}><Icon name="send" /></button>
       </form>
     </Screen>
