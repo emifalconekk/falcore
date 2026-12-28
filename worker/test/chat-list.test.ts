@@ -77,4 +77,12 @@ describe('nameThread', () => {
     await nameThread(ctx.db, fake, id);
     expect(fake.calls).toHaveLength(1);
   });
+
+  it('asks for the title without thinking, which would spend its few tokens before writing it', async () => {
+    const id = await createThread(ctx.db, 'own', NEW_CHAT_TITLE);
+    await addMessage(ctx.db, id, 'user', { blocks: [{ type: 'text', text: '¿Cómo dormí?' }] });
+    const fake = client('Cómo dormí anoche');
+    await nameThread(ctx.db, fake, id);
+    expect(fake.calls[0]!.thinking).toEqual({ type: 'disabled' });
+  });
 });
