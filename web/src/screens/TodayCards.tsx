@@ -180,7 +180,7 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
       return (
         <DetailCard card="battery" onOpen={open}>
           <div className="val num">{w.bodyBattery === null ? '—' : <ChangingNumber value={w.bodyBattery} format={whole} />}</div>
-          <div className="st mut">máximo de hoy</div>
+          <div className="st mut">ahora</div>
         </DetailCard>
       );
     case 'hrv':

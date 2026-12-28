@@ -64,7 +64,7 @@ export const LOCK_WIDGETS: readonly Widget[] = [
 
   { id: 'bloqueo-sueno', name: 'Sueño', theme, size: 'round', description: 'El puntaje de anoche.',
     draw(p, { widgets: w }) { dial(p, whole(w.sleepScore), { share: share(w.sleepScore, 100), icon: 'moon' }); } },
-  { id: 'bloqueo-bateria', name: 'Body Battery', theme, size: 'round', description: 'Tu energía de la mañana.',
+  { id: 'bloqueo-bateria', name: 'Body Battery', theme, size: 'round', description: 'La energía que te queda.',
     draw(p, { widgets: w }) { dial(p, whole(w.bodyBattery), { share: share(w.bodyBattery, 100), icon: 'bolt' }); } },
   { id: 'bloqueo-carrera', name: 'Cuenta regresiva', theme, size: 'round', description: 'Días para la carrera.',
     draw(p, view) { const { days } = goalFacts(view); dial(p, days === 0 ? 'Hoy' : show(days, num), { icon: 'flag', caption: days === 0 ? 'carrera' : days === 1 ? 'día' : 'días' }); } },

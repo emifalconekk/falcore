@@ -17,6 +17,7 @@ export type DayRow = {
   resting_hr: number | null;
   body_battery_high: number | null;
   body_battery_low: number | null;
+  body_battery_now: number | null;
   body_battery_charged: number | null;
   calories_total: number | null;
   calories_active: number | null;
