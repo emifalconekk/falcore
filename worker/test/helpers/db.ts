@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { afterAll, beforeAll } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 
 const WORKER_DIR = join(import.meta.dirname, '../..');
@@ -18,4 +19,12 @@ export async function freshDb(): Promise<{ db: D1Database; dispose: () => Promis
     await db.batch(statements.map((s) => db.prepare(s)));
   }
   return { db, dispose: proxy.dispose };
+}
+
+/** One fresh database for the tests around the call. Ready in every hook and test that comes after it. */
+export function useDb(): { db: D1Database } {
+  const ctx = {} as Awaited<ReturnType<typeof freshDb>>;
+  beforeAll(async () => { Object.assign(ctx, await freshDb()); });
+  afterAll(async () => { await ctx.dispose(); });
+  return ctx;
 }

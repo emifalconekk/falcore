@@ -1,8 +1,8 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { writeSetting } from '../src/db/profile';
 import { latestNotice, saveSubscription } from '../src/db/push';
 import { weatherNotice, sendWeatherNotice, type VapidKeys } from '../src/sync/notify';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { seedPlan, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-03-06';
@@ -19,10 +19,9 @@ async function testKeys(): Promise<VapidKeys> {
   return { publicKey: b64url(raw), privateKey: jwk.d!, subject: 'mailto:test@example.com' };
 }
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let keys: VapidKeys;
 beforeAll(async () => {
-  ctx = await freshDb();
   keys = await testKeys();
   await seedProfile(ctx.db);
   await seedPlan(ctx.db, [{ id: 'q', date: TOMORROW, kind: 'quality', title: 'Series', main: [] }]);
@@ -32,7 +31,6 @@ beforeEach(async () => {
   await ctx.db.prepare('DELETE FROM notices_sent').run();
   await saveSubscription(ctx.db, { endpoint: 'https://push.example/abc', keys: { p256dh: 'p', auth: 'a' } });
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('weather notice', () => {
   it('says the cause and its hours for tomorrow, and how to act on it', async () => {

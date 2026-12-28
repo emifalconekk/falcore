@@ -1,22 +1,20 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { readProfile } from '../src/db/profile';
 import type { PlanRow } from '../src/db/rows';
 import type { ToolCaller } from '../src/sync/mcp-client';
 import { replaceOnWatch } from '../src/sync/watch';
 import { buildToday } from '../src/views/today';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { run, seedActivities, seedPlan, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-03-06';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 beforeAll(async () => {
-  ctx = await freshDb();
   await seedProfile(ctx.db);
   await seedPlan(ctx.db, [{ id: 'e', date: TODAY, kind: 'easy', title: 'Suave', main: [{ kind: 'run', minutes: 35, hr: [125, 145] }] }]);
   await seedActivities(ctx.db, [run('r1', '2030-03-01'), run('r2', '2030-03-03')]);
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('easy runs on the treadmill', () => {
   it('Today shows the easy speed in km/h on the treadmill step', async () => {

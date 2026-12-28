@@ -1,15 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { writeSetting } from '../src/db/profile';
 import { buildToday } from '../src/views/today';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { day, run, seedActivities, seedDays, seedGoal, seedPlan, seedProfile } from './helpers/seed';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 // 2030-03-07 is a Thursday; 2030-03-10 a Sunday.
 const THURSDAY = '2030-03-07';
 
 beforeAll(async () => {
-  ctx = await freshDb();
   const db = ctx.db;
   await seedProfile(db);
   const history = Array.from({ length: 28 }, (_, i) => {
@@ -29,7 +28,6 @@ beforeAll(async () => {
     { time: `${THURSDAY}T13:00`, tempC: 10, precipProb: 0 },
   ]);
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('buildToday', () => {
   it('fills the widgets from today and the last week', async () => {

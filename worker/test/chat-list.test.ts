@@ -1,16 +1,16 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
 import { CHEAP_MODEL } from '../src/coach/models';
 import type { CoachClient } from '../src/coach/reply';
 import { addMessage, createThread, NEW_CHAT_TITLE, nameThread } from '../src/coach/thread';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { seedProfile } from './helpers/seed';
 
 type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let env: Record<string, unknown>;
 let cookie = '';
 const call = (path: string, init: RequestInit = {}) =>
@@ -18,12 +18,10 @@ const call = (path: string, init: RequestInit = {}) =>
 type Summary = { id: string; title: string; pinned: boolean };
 
 beforeAll(async () => {
-  ctx = await freshDb();
   env = { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' };
   await seedProfile(ctx.db);
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('the chat list', () => {
   it('keeps pinned chats on top, and a chat can be unpinned', async () => {

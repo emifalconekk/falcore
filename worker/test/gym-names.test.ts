@@ -1,16 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { readSetting, writeSetting } from '../src/db/profile';
 import { exerciseName } from '../src/db/gym';
 import { syncOpenGym } from '../src/sync/opengym';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 
 const TODAY = new Date().toISOString().slice(0, 10);
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 beforeAll(async () => {
-  ctx = await freshDb();
   await writeSetting(ctx.db, 'gym_names', { '1299': 'press de pecho inclinado (máquina)' });
 });
-afterAll(async () => { await ctx.dispose(); });
 
 const state = {
   routines: [{ id: 'r1', name: 'Pull', ex: [{ id: '0001' }] }],

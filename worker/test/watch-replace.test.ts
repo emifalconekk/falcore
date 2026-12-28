@@ -1,21 +1,19 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { readProfile } from '../src/db/profile';
 import type { PlanRow } from '../src/db/rows';
 import type { ToolCaller } from '../src/sync/mcp-client';
 import { replaceOnWatch } from '../src/sync/watch';
 import { buildToday } from '../src/views/today';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { seedPlan, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-03-06';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 beforeAll(async () => {
-  ctx = await freshDb();
   await seedProfile(ctx.db);
   await seedPlan(ctx.db, [{ id: 'q', date: TODAY, kind: 'quality', title: 'Umbral', main: [{ kind: 'run', minutes: 8, hr: [165, 175] }] }]);
 });
-afterAll(async () => { await ctx.dispose(); });
 
 function garmin(calls: string[], ids: number[], failDelete = false): ToolCaller {
   return async <T,>(name: string, args?: Record<string, unknown>) => {

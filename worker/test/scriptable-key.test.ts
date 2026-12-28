@@ -1,21 +1,19 @@
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { seedProfile } from './helpers/seed';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let cookie = '';
 const call = (path: string, method: string, headers: Record<string, string> = {}) =>
   app.request(`/api${path}`, { method, headers }, { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' });
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 beforeAll(async () => {
-  ctx = await freshDb();
   await seedProfile(ctx.db);
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
-afterAll(async () => { await ctx.dispose(); });
 
 it('only a signed-in device gets a key for the widgets', async () => {
   expect((await call('/native/token', 'POST')).status).toBe(401);

@@ -1,18 +1,17 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { readSetting, writeSetting } from '../src/db/profile';
 import { syncWeather } from '../src/sync/weather';
 import { buildCalendar } from '../src/views/calendar';
 import { buildToday } from '../src/views/today';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { seedPlan, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-03-06'; // Wednesday; Monday is leg day.
 const mild = (date: string) => ['07:00', '12:00', '20:00'].map((t) => ({ time: `${date}T${t}`, tempC: 20, precipProb: 0, dewC: 12, feelsC: 20, windKmh: 10, gustKmh: 20, precipMm: 0, storm: false }));
 const stormy = (date: string) => mild(date).map((h, i) => (i === 1 ? { ...h, storm: true } : h));
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 beforeAll(async () => {
-  ctx = await freshDb();
   await seedProfile(ctx.db);
   await seedPlan(ctx.db, [
     { id: 'q', date: TODAY, kind: 'quality', title: 'Series', main: [] },
@@ -20,7 +19,6 @@ beforeAll(async () => {
     { id: 'l', date: '2030-03-10', kind: 'long', title: 'Larga', main: [] },
   ]);
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('weather alerts', () => {
   it('the sync also asks for rain in mm and gusts', async () => {

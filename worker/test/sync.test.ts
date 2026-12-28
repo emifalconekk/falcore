@@ -1,15 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { syncGarmin } from '../src/sync/garmin';
 import { activityRow, type GarminActivity } from '../src/sync/garmin-map';
 import { mcpCaller, type ToolCaller } from '../src/sync/mcp-client';
 import { syncOpenGym } from '../src/sync/opengym';
 import { reconcilePlan } from '../src/sync/plan-status';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { seedPlan, seedProfile } from './helpers/seed';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
-beforeAll(async () => { ctx = await freshDb(); await seedProfile(ctx.db); });
-afterAll(async () => { await ctx.dispose(); });
+const ctx = useDb();
+beforeAll(async () => { await seedProfile(ctx.db); });
 
 // Invented Garmin answers with the Garmin Worker's shapes.
 const RESPONSES: Record<string, unknown> = {

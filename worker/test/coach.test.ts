@@ -1,27 +1,20 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { analyzeRun } from '../src/coach/automatic';
 import { CHEAP_MODEL, costUsd, MAIN_MODEL, modelFor } from '../src/coach/models';
-import { CoachUnavailable, coachReply, type CoachClient } from '../src/coach/reply';
+import { CoachUnavailable, coachReply } from '../src/coach/reply';
 import { addMessage, createThread, readMessages } from '../src/coach/thread';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
+import { scripted } from './helpers/coach';
 import { run, seedActivities, seedProfile } from './helpers/seed';
 
-type Params = Anthropic.Beta.Messages.MessageCreateParamsNonStreaming;
 type Message = Anthropic.Beta.Messages.BetaMessage;
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
-beforeAll(async () => { ctx = await freshDb(); await seedProfile(ctx.db); });
-afterAll(async () => { await ctx.dispose(); });
+const ctx = useDb();
+beforeAll(async () => { await seedProfile(ctx.db); });
 
 const usage = { input_tokens: 1000, output_tokens: 200, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 const answer = (content: unknown[], stop_reason: string): Message => ({ id: 'm', type: 'message', role: 'assistant', model: MAIN_MODEL, content, stop_reason, usage }) as unknown as Message;
-
-/** Replies in order, recording every request. */
-function scripted(...replies: Message[]): CoachClient & { calls: Params[] } {
-  const calls: Params[] = [];
-  return { calls, create: async (params) => { calls.push(structuredClone(params)); return replies.shift()!; } };
-}
 
 describe('model choice and cost', () => {
   it('uses Sonnet, then Haiku from 4 USD, and nothing from 5 USD', () => {

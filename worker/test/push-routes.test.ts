@@ -1,20 +1,18 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
 import { keepNotice, subscriptionEndpoints } from '../src/db/push';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let cookie = '';
 const base = () => ({ DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' });
 const call = (path: string, init: RequestInit = {}, env: Record<string, unknown> = base()) =>
   app.request(`/api${path}`, { ...init, headers: { 'Content-Type': 'application/json', Cookie: cookie } }, env);
 
 beforeAll(async () => {
-  ctx = await freshDb();
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('push routes', () => {
   it('gives the public key, or null when the server has none', async () => {

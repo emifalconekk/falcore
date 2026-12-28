@@ -46,8 +46,8 @@ export class Pen {
   dated = false;
   constructor(readonly w: number, readonly h: number, readonly c: Palette, readonly staleDate: string | null = null) {}
 
-  /** Writes inside `w`: shrinks first, then cuts with an ellipsis. Returns where the text ends, down or to the right. */
-  text(text: string, x: number, y: number, { size = 13, bold = false, color = this.c.text, align = 'left', w, lines = 1 }: TextOptions = {}): { right: number; bottom: number } {
+  /** Writes inside `w`: shrinks first, then cuts with an ellipsis. Returns where the text ends. */
+  text(text: string, x: number, y: number, { size = 13, bold = false, color = this.c.text, align = 'left', w, lines = 1 }: TextOptions = {}): { right: number } {
     const width = w ?? (align === 'left' ? this.w - PAD - x : align === 'right' ? x - PAD : this.w - 2 * PAD);
     let fitted = size;
     const fits = () => { const l = wrap(text, width, fitted, bold); return l.length <= lines && l.every((line) => textWidth(line, fitted, bold) <= width); };
@@ -55,7 +55,7 @@ export class Pen {
     const wrapped = wrap(text, width, fitted, bold);
     const shown = lines === 1 ? [cut(text, width, fitted, bold)] : [...wrapped.slice(0, lines - 1), ...(wrapped.length >= lines ? [cut(wrapped.slice(lines - 1).join(' '), width, fitted, bold)] : [])];
     shown.forEach((line, i) => this.shapes.push({ kind: 'text', x, y: y + i * fitted * 1.18, w: width, size: fitted, bold, color, align, text: line }));
-    return { right: x + Math.max(...shown.map((line) => textWidth(line, fitted, bold))), bottom: y + shown.length * fitted * 1.18 };
+    return { right: x + Math.max(...shown.map((line) => textWidth(line, fitted, bold))) };
   }
 
   rect(x: number, y: number, w: number, h: number, r: number, fill: string) {

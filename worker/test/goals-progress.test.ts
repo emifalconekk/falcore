@@ -1,13 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildProgress } from '../src/views/progress';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { day, run, seedActivities, seedDays, seedGoal, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-03-06';
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 
 beforeAll(async () => {
-  ctx = await freshDb();
   await seedProfile(ctx.db);
   await seedGoal(ctx.db, { kind: 'race', distance_m: 5000, target_s: 1320, date: '2030-05-01', surface: 'street' });
   await seedGoal(ctx.db, { kind: 'race', distance_m: 10000, target_s: 2700, date: '2030-06-01', surface: 'street' });
@@ -23,7 +22,6 @@ beforeAll(async () => {
     day('2030-03-06', { sleep_seconds: 7.5 * 3600 }),
   ]);
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('goals in Progress', () => {
   it('a race goal: predicted time today, days left, its attempts, and when it was reached', async () => {

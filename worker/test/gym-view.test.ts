@@ -1,8 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { writeSetting } from '../src/db/profile';
 import { syncOpenGym } from '../src/sync/opengym';
 import { buildGym } from '../src/views/gym';
-import { freshDb } from './helpers/db';
+import { freshDb, useDb } from './helpers/db';
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const daysAgo = (n: number) => new Date(Date.parse(`${TODAY}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
@@ -23,13 +23,11 @@ const state = {
   ],
 };
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 beforeAll(async () => {
-  ctx = await freshDb();
   await writeSetting(ctx.db, 'gym_names', { sq: 'sentadilla' });
   await syncOpenGym(ctx.db, 'https://gym.test', 't', async () => Response.json({ state }));
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('the gym in Progress', () => {
   it('each session: exercises with sets, records, duration and volume; warm-ups left out', async () => {

@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/index';
 import { createSession } from '../src/auth';
 import { buildSleep } from '../src/views/sleep';
-import { freshDb } from './helpers/db';
+import { freshDb, useDb } from './helpers/db';
 import { day, seedDays, seedGoal, seedProfile } from './helpers/seed';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let env: Record<string, unknown>;
 let cookie = '';
 
@@ -16,12 +16,10 @@ const call = (path: string, init: RequestInit = {}) =>
 const put = (body: unknown) => ({ method: 'PUT', body: JSON.stringify(body) });
 
 beforeAll(async () => {
-  ctx = await freshDb();
   env = { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' };
   await seedProfile(ctx.db);
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
-afterAll(async () => { await ctx.dispose(); });
 
 describe('sleep goals', () => {
   it('sets, changes and deletes one goal per kind', async () => {

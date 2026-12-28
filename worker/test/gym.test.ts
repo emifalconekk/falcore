@@ -1,14 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { buildParts } from '../src/coach/blocks';
 import { runTool } from '../src/coach/tools';
 import { readSetting } from '../src/db/profile';
 import { syncOpenGym, writeGymNote } from '../src/sync/opengym';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 
 const TODAY = new Date().toISOString().slice(0, 10);
-let ctx: Awaited<ReturnType<typeof freshDb>>;
-beforeAll(async () => { ctx = await freshDb(); });
-afterAll(async () => { await ctx.dispose(); });
+const ctx = useDb();
 
 const state = {
   _ts: 5,

@@ -1,12 +1,10 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { runTool, TOOLS } from '../src/coach/tools';
 import { readSetting } from '../src/db/profile';
 import { syncWeather } from '../src/sync/weather';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 
-let ctx: Awaited<ReturnType<typeof freshDb>>;
-beforeAll(async () => { ctx = await freshDb(); });
-afterAll(async () => { await ctx.dispose(); });
+const ctx = useDb();
 
 const hourly = {
   time: ['2030-03-07T07:00', '2030-03-08T07:00', '2030-03-08T21:00'],

@@ -1,15 +1,15 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays } from '@panel/core';
 import { writeSetting } from '../src/db/profile';
 import { latestNotice, saveSubscription } from '../src/db/push';
 import { sendDueNotice } from '../src/sync/notices';
 import { analysisNotice, waitForAnalysis } from '../src/sync/analysis-notice';
-import { freshDb } from './helpers/db';
+import { useDb } from './helpers/db';
 import { pushKeys } from './helpers/push';
 import { day, seedDays, seedPlan, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-03-06';
-let ctx: Awaited<ReturnType<typeof freshDb>>;
+const ctx = useDb();
 let keys: Awaited<ReturnType<typeof pushKeys>>;
 let pushes = 0;
 const fetcher = (async () => { pushes += 1; return new Response(null, { status: 201 }); }) as unknown as typeof fetch;
@@ -17,7 +17,6 @@ const at = (time: string, date = TODAY) => sendDueNotice(ctx.db, keys, { date, t
 const lowHrv = (date: string) => day(date, { hrv_last_night: 45, hrv_weekly: 48, hrv_balanced_low: 50, hrv_balanced_high: 70, sleep_score: 80 });
 
 beforeAll(async () => {
-  ctx = await freshDb();
   keys = await pushKeys();
   await seedProfile(ctx.db);
 });
@@ -27,7 +26,6 @@ beforeEach(async () => {
   await ctx.db.prepare("DELETE FROM settings WHERE key IN ('latest_notice', 'forecast')").run();
   await saveSubscription(ctx.db, { endpoint: 'https://push.example/abc', keys: { p256dh: 'p', auth: 'a' } });
 });
-afterAll(async () => { await ctx.dispose(); });
 
 const bedtimeGoal = (target: string) => ctx.db.prepare("INSERT INTO sleep_goals (kind, target) VALUES ('bedtime', json_quote(?))").bind(target).run();
 
