@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { EVERY_CARD } from './full-fixtures';
 import { mockApi, today } from './fixtures';
 
 const withCards = (cards: string[]) => ({ 'GET /settings': () => ({ aiUsdThisMonth: 0, aiConfigured: true, todayCards: cards }) });
@@ -48,4 +49,18 @@ test('Semana counts a run outside the plan apart', async ({ page }) => {
   await mockApi(page, { ...withCards(['week']), 'GET /today': () => ({ ...today, week }) });
   await page.goto('/');
   await expect(cell(page, 'week')).toContainText('0 de 4 del plan · 1 extra');
+});
+
+test('Hoy opens at the top even when the saved cards arrive after the data', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockApi(page, {
+    'GET /settings': async () => {
+      await new Promise((done) => setTimeout(done, 300));
+      return { aiUsdThisMonth: 0, aiConfigured: true, todayCards: EVERY_CARD };
+    },
+  });
+  await page.goto('/');
+  await expect(page.locator('[data-card="weight"]')).toBeAttached();
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
