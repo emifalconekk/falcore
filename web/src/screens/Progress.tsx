@@ -11,7 +11,7 @@ import { Segmented } from '../ui/Segmented';
 import { Sheet, useSheetParam } from '../ui/Sheet';
 import { goalSheet, GoalsTab } from './GoalsProgress';
 import { GymTab, gymSheet, useGymChat } from './GymProgress';
-import { PROGRESS_DETAILS } from './ProgressDetails';
+import { EfficiencyLine, PROGRESS_DETAILS } from './ProgressDetails';
 
 const PANELS = [
   { value: 'running', label: 'Running' },
@@ -39,6 +39,16 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
         </Opens>
         <PeriodChart metric="vdot" label="VDOT" color="#64d2ff" format={(v) => num(v, 1)} />
       </div>
+      {r.efficiency?.length > 0 && (
+        <div className="card">
+          <Opens sheet="efficiency" label="Eficiencia en zona 2 · EF" open={open}>
+            <div className="kicker"><Icon name="heart" small />Eficiencia en zona 2 · EF<Chevron /></div>
+            <div className="big num">{num(r.efficiency.at(-1)!.ef, 2)}</div>
+            <div className="mut">Si sube, vas más rápido con el mismo pulso.</div>
+          </Opens>
+          <EfficiencyLine r={r} />
+        </div>
+      )}
       {r.paceAt145.length > 0 && (
         <div className="card">
           <Opens sheet="paceAtHr" label="Ritmo a FC fija · por mes" open={open}>

@@ -1,5 +1,6 @@
 import {
   addDays,
+  efficiencyFactor,
   formatDuration,
   gymStreak,
   kmhFromPace,
@@ -18,6 +19,7 @@ import { currentVdot, currentVdotDetail, goalView, loadNow, raceDates, SHAPE_DAY
 import { raceGoalView, sleepGoalDetails } from './goals';
 
 const WEEKS_SHOWN = 12;
+const EFFICIENCY_DAYS = 365;
 
 export function weekStarts(today: string, count: number): string[] {
   const last = mondayOf(today);
@@ -50,6 +52,17 @@ function monthlyPaceAtHr(runs: ActivityRow[], profile: Profile) {
     .sort((a, b) => a.month.localeCompare(b.month));
 }
 
+/** Street only: on a treadmill the watch's distance is wrong. */
+function efficiencySeries(activities: ActivityRow[], profile: Profile): ProgressView['running']['efficiency'] {
+  return activities
+    .filter((r) => r.sport === 'run' && r.surface === 'street')
+    .map((r) => ({
+      date: r.date,
+      ef: efficiencyFactor({ distanceM: r.distance_m, durationSec: r.duration_s, avgHr: r.avg_hr, maxHr: r.max_hr }, profile.easyHr, profile.zoneFloors[2]),
+    }))
+    .filter((p): p is { date: string; ef: number } => p.ef !== null);
+}
+
 function vdotSeries(runs: ActivityRow[], profile: Profile, today: string, races: string[]) {
   return weekStarts(today, WEEKS_SHOWN)
     .map((week) => ({ date: week, vdot: currentVdot(runs, addDays(week, 6), profile, races) }))
@@ -71,8 +84,8 @@ function gymSection(gym: GymRow[], today: string): ProgressView['gym'] {
 export async function buildProgress(db: D1Database, today: string): Promise<ProgressView> {
   const profile = await readProfile(db);
   const from = addDays(today, -SHAPE_DAYS);
-  const [all, gym, goals] = await Promise.all([activitiesBetween(db, from, today), gymBetween(db, from, today), allGoals(db)]);
-  const runs = all.filter((a) => a.sport === 'run');
+  const [year, gym, goals] = await Promise.all([activitiesBetween(db, addDays(today, -EFFICIENCY_DAYS), today), gymBetween(db, from, today), allGoals(db)]);
+  const runs = year.filter((a) => a.sport === 'run' && a.date >= from);
   const races = raceDates(goals);
   const now = currentVdotDetail(runs, today, profile, races);
   const vdot = now?.vdot ?? null;
@@ -93,6 +106,7 @@ export async function buildProgress(db: D1Database, today: string): Promise<Prog
         times: Object.entries(PREDICTION_DISTANCES_M).map(([label, meters]) => ({ label, seconds: raceTimeForVdot(meters, p.vdot) })),
       })),
       paces: vdot ? paceRows(vdot, profile) : [],
+      efficiency: efficiencySeries(year, profile),
       paceAt145: monthlyPaceAtHr(runs, profile),
       kmPerWeek: weekStarts(today, WEEKS_SHOWN).map((w) => ({
         weekStart: w,

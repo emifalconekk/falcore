@@ -9,6 +9,26 @@ import { LoadDetail, VdotDetail } from './TrainingDetails';
 type Running = ProgressView['running'];
 type Detail = { title: string; render: (p: ProgressView) => ReactNode };
 
+export function EfficiencyLine({ r }: { r: Running }) {
+  return <Line values={r.efficiency.map((p) => p.ef)} labels={r.efficiency.map((p) => shortDate(p.date))} color="#30d158" format={(v) => num(v, 2)} />;
+}
+
+function EfficiencyDetail({ r }: { r: Running }) {
+  const last = r.efficiency?.at(-1);
+  if (!last) return <p className="mut">Hace falta una corrida suave en la calle de 20 minutos o más.</p>;
+  return (
+    <>
+      <div className="big num">{num(last.ef, 2)}</div>
+      <div className="mut">Metros por minuto divididos por tu FC media. Si sube, vas más rápido con el mismo pulso: la base aeróbica crece.</div>
+      <EfficiencyLine r={r} />
+      <Section title="Corrida por corrida">
+        {r.efficiency.slice(-10).reverse().map((p, i) => <Kv key={`${p.date}-${i}`} label={shortDate(p.date)}>{num(p.ef, 2)}</Kv>)}
+      </Section>
+      <p className="mut" style={{ fontSize: 13 }}>Cuentan las suaves en la calle, sin series ni rectas. Mirá la tendencia: el calor, las subidas y caminar una parte bajan el valor de un día.</p>
+    </>
+  );
+}
+
 function PaceAtHrDetail({ r }: { r: Running }) {
   const last = r.paceAt145.at(-1);
   const first = r.paceAt145[0];
@@ -94,6 +114,7 @@ const noVdot = <p className="mut">Hace falta alguna corrida para calcular tu VDO
 /** The Progress running cards open the same sheets as Today; keys double as the chat topic. */
 export const PROGRESS_DETAILS: Record<string, Detail> = {
   vdot: { title: 'Tu VDOT hoy', render: (p) => (p.running.vdot === null ? noVdot : <VdotDetail vdot={p.running.vdot} goals={p.goals} />) },
+  efficiency: { title: 'Eficiencia en zona 2', render: (p) => <EfficiencyDetail r={p.running} /> },
   paceAtHr: { title: 'Ritmo a FC fija', render: (p) => <PaceAtHrDetail r={p.running} /> },
   predictions: { title: 'Predicciones', render: (p) => <PredictionsDetail r={p.running} /> },
   paces: { title: 'Ritmos de entrenamiento', render: (p) => <PacesDetail r={p.running} /> },

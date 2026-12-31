@@ -29,7 +29,7 @@ describe('openingFor the optional cards', () => {
 });
 
 describe('openingFor the Progress sheets', () => {
-  it.each(['paceAtHr', 'predictions', 'paces', 'km'])('opens a chat about %s', (topic) => {
+  it.each(['efficiency', 'paceAtHr', 'predictions', 'paces', 'km'])('opens a chat about %s', (topic) => {
     expect(openingFor(topic)?.text).toMatch(/\?$/);
   });
 });

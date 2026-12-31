@@ -175,6 +175,8 @@ export type ProgressView = {
     /** Week by week, what each classic distance's VDOT predicts. */
     predictionSeries: { date: string; times: { label: string; seconds: number }[] }[];
     paces: { label: string; street: string; treadmill: string; hr: string }[];
+    /** Efficiency factor of each easy street run of the last year, oldest first. */
+    efficiency: { date: string; ef: number }[];
     paceAt145: { month: string; secPerKm: number }[];
     kmPerWeek: { weekStart: string; km: number }[];
     longRunCapKm: number | null;
