@@ -21,7 +21,7 @@ function Goals({ goals }: { goals: SleepGoalView[] }) {
         const name = SLEEP_GOALS[g.kind].text(g.target);
         return (
           <div role="group" aria-label={name} key={g.kind} style={{ marginTop: 10 }}>
-            <div className="kv"><span>{name}</span><b className="num">{g.progress.met} de {g.progress.nights} noches</b></div>
+            <div className="kv"><span>{name}</span><b>{g.progress.met} de {g.progress.nights} noches</b></div>
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <WeekDots week={g.progress.week} />
               <span className="mut3">Racha {g.progress.streak}</span>
@@ -49,8 +49,8 @@ export function Sleep() {
           <NightHead n={n} />
           {n.stages && <StageBar {...n.stages} />}
           <div style={{ height: 8 }} />
-          <div className="kv"><span>HRV</span><b className="num">{n.hrv === null ? '—' : whole(n.hrv)} ms</b></div>
-          <div className="kv"><span>FC en reposo</span><b className="num">{n.restingHr === null ? '—' : whole(n.restingHr)} lpm</b></div>
+          <div className="kv"><span>HRV</span><b>{n.hrv === null ? '—' : whole(n.hrv)} ms</b></div>
+          <div className="kv"><span>FC en reposo</span><b>{n.restingHr === null ? '—' : whole(n.restingHr)} lpm</b></div>
         </button>
       ) : <div className="card mut">Todavía no llegó la noche de hoy.</div>}
 

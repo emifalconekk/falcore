@@ -20,7 +20,7 @@ function ActivitySheetBody({ id }: { id: string }) {
   return (
     <>
       <div className="mut">{longDate(a.date)}</div>
-      {a.distanceKm !== null && <div className="big num">{num(a.distanceKm, a.distanceKm % 1 ? 2 : 0)}<small>km</small></div>}
+      {a.distanceKm !== null && <div className="big">{num(a.distanceKm, a.distanceKm % 1 ? 2 : 0)}<small>km</small></div>}
       <Stats items={[
         ['Tiempo', a.durationMin === null ? '—' : clock(a.durationMin * 60)],
         ['Ritmo', a.paceSecPerKm === null ? '—' : pace(a.paceSecPerKm)],

@@ -49,7 +49,7 @@ export function Settings() {
       {data && (
         <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Gasto de IA del mes" onClick={() => openDetail('ia')}>
           <div className="card-title">IA<Chevron /></div>
-          <div className="kv"><span>Gasto del mes</span><b className="num">US$ {num(data.aiUsdThisMonth, 2)}</b></div>
+          <div className="kv"><span>Gasto del mes</span><b>US$ {num(data.aiUsdThisMonth, 2)}</b></div>
           <div className="mut3">{data.aiConfigured ? 'Pasa al modelo más barato desde US$ 4 en el mes.' : 'Falta la clave de la IA: las charlas quedan apagadas.'}</div>
         </button>
       )}

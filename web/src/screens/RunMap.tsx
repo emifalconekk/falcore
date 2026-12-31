@@ -59,7 +59,7 @@ export function RunMapCard({ covered, onOpen }: { covered: boolean; onOpen: () =
 function Ramp({ measure, scale }: { measure: MapMeasure; scale: MeasureScale | null }) {
   if (!scale) return <p className="mut" style={{ marginTop: 12 }}>Estas corridas no tienen pulso guardado.</p>;
   const [low, high] = measure === 'km' ? ['Menos km', 'Más km'] : measure === 'pace' ? [pace(scale.low), pace(scale.high)] : [lpm(scale.low), lpm(scale.high)];
-  return <div className="map-ramp num"><span>{low}</span><i style={{ background: `linear-gradient(90deg,${HEAT_RAMP.join(',')})` }} /><span>{high}</span></div>;
+  return <div className="map-ramp"><span>{low}</span><i style={{ background: `linear-gradient(90deg,${HEAT_RAMP.join(',')})` }} /><span>{high}</span></div>;
 }
 
 /** What is not on the map, so its km do not look lost. */
@@ -76,7 +76,7 @@ function Place({ place, measure, chosen, onChoose }: { place: RunPlace; measure:
     <>
       <button type="button" className="act place" aria-expanded={chosen} onClick={onChoose}>
         <span className="ab"><span className="an" style={{ display: 'block' }}>{nameOf(place)}</span><span className="am" style={{ display: 'block' }}>{runsText(place.runs)} · última {shortDate(place.last)}</span></span>
-        <b className="num">{placeValue(place, measure)}</b>
+        <b>{placeValue(place, measure)}</b>
       </button>
       {chosen && <div className="place-stats"><Stats items={[['Ritmo medio', placeValue(place, 'pace')], ['Más larga', km(place.longestKm)], ['Desnivel', `${whole(place.gain)} m`]]} /></div>}
     </>

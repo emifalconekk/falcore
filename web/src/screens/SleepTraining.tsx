@@ -23,8 +23,8 @@ function GroupsTable({ c, unit, cases }: { c: Comparison; unit: string; cases: s
           {c.groups.map((g) => (
             <tr key={g.label}>
               <td>{g.label}</td>
-              <td className="num">{whole(g.n)} {cases}</td>
-              <td className="num">{g.mean === null ? 'pocos casos' : `${num(g.mean, g.mean % 1 ? 1 : 0)}${unit}`}</td>
+              <td>{whole(g.n)} {cases}</td>
+              <td>{g.mean === null ? 'pocos casos' : `${num(g.mean, g.mean % 1 ? 1 : 0)}${unit}`}</td>
             </tr>
           ))}
         </tbody>
@@ -88,7 +88,7 @@ export function TrainingCards({ t, open }: { t: SleepTrainingView; open: Open })
     <>
       <div className="grphead"><span>Sueño y entrenamiento</span></div>
       <Card label="Sueño y HRV" verdict={t.hrv.byScore.verdict} open={open} sheet="sueno-hrv">
-        {good?.mean != null && poor?.mean != null && <div className="kv"><span>HRV con 80 o más / menos de 80</span><b className="num">{whole(good.mean)} / {whole(poor.mean)} ms</b></div>}
+        {good?.mean != null && poor?.mean != null && <div className="kv"><span>HRV con 80 o más / menos de 80</span><b>{whole(good.mean)} / {whole(poor.mean)} ms</b></div>}
       </Card>
       <Card label="Sueño después de entrenar" verdict={t.afterTraining.byDay.verdict} open={open} sheet="sueno-entreno" />
       <Card label="El sueño en tus corridas" verdict={t.inRuns.easyHr.verdict} open={open} sheet="sueno-corridas" />

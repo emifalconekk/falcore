@@ -62,7 +62,7 @@ export function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] })
         <Section title="Tus ritmos de entrenamiento">
           <table>
             <thead><tr><th>Tipo</th><th>Calle</th><th>Cinta</th><th>Pulso</th></tr></thead>
-            <tbody>{running.paces.map((p) => <tr key={p.label}><td>{p.label}</td><td className="num">{p.street}</td><td className="num">{p.treadmill}</td><td className="num">{p.hr}</td></tr>)}</tbody>
+            <tbody>{running.paces.map((p) => <tr key={p.label}><td>{p.label}</td><td>{p.street}</td><td>{p.treadmill}</td><td>{p.hr}</td></tr>)}</tbody>
           </table>
         </Section>
       )}
@@ -78,12 +78,12 @@ export function LoadDetail({ ratio }: { ratio: number | null }) {
   const load = (running?.load ?? []).slice(-56);
   return (
     <>
-      <div className="big num" style={{ color }}>{num(ratio, 2)}</div>
+      <div className="big" style={{ color }}>{num(ratio, 2)}</div>
       <div className="load-scale" aria-hidden="true">
         <span className="band" style={{ left: at(0.8), width: `calc(${at(1.3)} - ${at(0.8)})` }} />
         <i style={{ left: at(ratio) }} />
       </div>
-      <div className="load-ticks mut3 num" aria-hidden="true">
+      <div className="load-ticks mut3" aria-hidden="true">
         {[0.4, 0.8, 1.3, 1.8].map((v) => <span key={v} style={{ left: at(v) }}>{num(v, 1)}</span>)}
       </div>
       <Reading title={title}>{text}</Reading>
@@ -125,7 +125,7 @@ function LastRunDetail({ run }: { run: NonNullable<TodayView['lastRun']> }) {
   return (
     <>
       <div className="mut">{longDate(run.date)}</div>
-      <div className="big num">{num(run.km, 2)}<small>km</small></div>
+      <div className="big">{num(run.km, 2)}<small>km</small></div>
       <Stats items={[['Tiempo', clock(run.durationSec)], ['Ritmo', run.paceSecPerKm ? pace(run.paceSecPerKm) : '—'], ['FC media', run.avgHr ? `${whole(run.avgHr)} lpm` : '—']]} />
       <Section title="Esfuerzo">
         <Kv label="Carga de entrenamiento">{run.load === null ? '—' : whole(run.load)}</Kv>
@@ -142,7 +142,7 @@ function RaceDetail({ race, vdot, today }: { race: GoalView; vdot: number | null
   const gap = race.vdotNeeded !== null && vdot !== null ? race.vdotNeeded - vdot : null;
   return (
     <>
-      <div className="big num">{days === 0 ? 'Hoy' : `${days} días`}</div>
+      <div className="big">{days === 0 ? 'Hoy' : `${days} días`}</div>
       <div className="mut">{longDate(race.date!)}{days > 13 && ` · ${Math.floor(days / 7)} semanas`}</div>
       {race.vdotNeeded !== null && vdot !== null && (
         <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
@@ -163,7 +163,7 @@ function StepsDetail({ steps, history }: { steps: number | null; history: DayTre
   const average = mean(past);
   return (
     <>
-      <div className="big num">{steps === null ? '—' : num(steps)}<small>pasos</small></div>
+      <div className="big">{steps === null ? '—' : num(steps)}<small>pasos</small></div>
       <Stats items={[['Promedio 2 semanas', average === null ? '—' : num(Math.round(average))], ['Mejor día', past.length ? num(Math.max(...past)) : '—'], ['Días de 10.000', past.filter((s) => s >= 10000).length]]} />
       {history.some((d) => d.steps !== null) && (
         <Section title="Cómo viene">
@@ -180,13 +180,13 @@ function CaloriesDetail({ calories, activities, history }: { calories: TodayView
   const today = history.at(-1);
   return (
     <>
-      <div className="big num">{calories.burned === null ? '—' : whole(calories.burned)}<small>kcal</small></div>
+      <div className="big">{calories.burned === null ? '—' : whole(calories.burned)}<small>kcal</small></div>
       <div className="mut">Quemadas hoy hasta ahora</div>
       {today && <Stats items={[['En reposo', today.calories !== null && today.caloriesActive !== null ? whole(today.calories - today.caloriesActive) : '—'], ['Activas', today.caloriesActive === null ? '—' : whole(today.caloriesActive)]]} />}
       {activities.length > 0 && (
         <Section title="Actividades de hoy">
           <ul className="kcal-list" aria-label="Actividades de hoy">
-            {activities.map((a, i) => <li key={i}><span>{a.name}</span><b className="num">{whole(a.kcal)} kcal</b></li>)}
+            {activities.map((a, i) => <li key={i}><span>{a.name}</span><b>{whole(a.kcal)} kcal</b></li>)}
           </ul>
         </Section>
       )}
@@ -206,7 +206,7 @@ function WeightDetail({ weight }: { weight: TodayView['weight'] }) {
   const kgs = weight.map((w) => w.kg);
   return (
     <>
-      <div className="big num">{num(latest.kg, 1)}<small>kg</small></div>
+      <div className="big">{num(latest.kg, 1)}<small>kg</small></div>
       <div className="mut">Último pesaje: {longDate(latest.date)}</div>
       <Stats items={[['En 30 días', month === null ? '—' : signed(month, 'kg', 1)], ['Mínimo', `${num(Math.min(...kgs), 1)} kg`], ['Máximo', `${num(Math.max(...kgs), 1)} kg`]]} />
       <Section title="Cómo viene">

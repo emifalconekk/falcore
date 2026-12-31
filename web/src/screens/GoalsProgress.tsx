@@ -54,7 +54,7 @@ function SleepCard({ g, open }: { g: SleepGoalDetail; open: Open }) {
   return (
     <GoalCard label={sleepName(g)} open={open} sheet={`metasueno:${g.kind}`}>
       <div className="card-title">{sleepName(g)}<Chevron /></div>
-      <div className="kv"><span>Esta semana</span><b className="num">{whole(g.progress.met)} de {whole(g.progress.nights)} noches</b></div>
+      <div className="kv"><span>Esta semana</span><b>{whole(g.progress.met)} de {whole(g.progress.nights)} noches</b></div>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <WeekDots week={g.progress.week} />
         <span className="mut3">Racha {whole(g.progress.streak)}</span>

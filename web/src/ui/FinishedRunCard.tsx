@@ -14,7 +14,7 @@ export function FinishedRunCard({ session, run }: { session: SessionView & { act
         {run.analyzed ? session.title : 'Entrenamiento terminado'}
         <span className={run.analyzed ? 'tag t-green' : 'tag'}>{run.analyzed ? 'Hecha' : KIND_LABEL[session.kind]}</span>
       </div>
-      <div className="big num">{num(run.km, 1)}<small>km</small></div>
+      <div className="big">{num(run.km, 1)}<small>km</small></div>
       <Stats items={[
         ...(run.paceSecPerKm === null ? [] : [['Ritmo', pace(run.paceSecPerKm)] as [string, string]]),
         ['FC media', run.avgHr === null ? '—' : `${whole(run.avgHr)} lpm`],

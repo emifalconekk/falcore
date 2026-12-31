@@ -33,7 +33,7 @@ export function GymTab({ g, gym, error, retry, open }: { g: ProgressView['gym'];
     <>
       <div className="card">
         <div className="card-title">Racha · semanas con 4 de 5</div>
-        <div className="big num">{g.streak}<small>semanas</small></div>
+        <div className="big">{g.streak}<small>semanas</small></div>
         <Bars values={g.perWeek.map((w) => w.sessions)} labels={g.perWeek.map((w) => weekLabel(w.weekStart))} tips={g.perWeek.map((w) => `sem. ${shortDate(w.weekStart)}`)} format={(v) => `${v} sesiones`} />
       </div>
       {!gym ? <Pending error={error} onRetry={retry} /> : (
@@ -78,7 +78,7 @@ function ExerciseRows({ exercises, open }: { exercises: { id: string; name: stri
     <div className="list">
       {exercises.map((e) => (
         <Row key={e.id} label={e.name} open={open} sheet={`ejercicio:${e.id}`}>
-          <div className="ab"><div className="an">{e.name}</div>{e.detail && <div className="am num">{e.detail}</div>}</div>
+          <div className="ab"><div className="an">{e.name}</div>{e.detail && <div className="am">{e.detail}</div>}</div>
         </Row>
       ))}
     </div>
@@ -148,7 +148,7 @@ export function gymSheet(key: string, gym: GymView, open: Open): GymSheet | null
       topic: `gymExercise:${e.id}`,
       body: (
         <>
-          <div className="big num">{best ? num(best, best % 1 ? 1 : 0) : '—'}<small>kg 1RM est.</small></div>
+          <div className="big">{best ? num(best, best % 1 ? 1 : 0) : '—'}<small>kg 1RM est.</small></div>
           <Stats items={[['Grupo', e.group], ['Sesiones', e.history.length], ['Récords', e.prs.length]]} />
           {e.history.length > 1 && (
             <>
