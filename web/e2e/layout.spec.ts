@@ -54,6 +54,7 @@ function brokenRules({ text: minText, label: minLabel, gutter }: Rules): string[
     if (!boxes.length || !el.checkVisibility()) continue;
     const name = `"${text.slice(0, 32)}"`;
     const css = getComputedStyle(el);
+    if (/\d/.test(text) && !css.fontVariantNumeric.includes('tabular-nums')) found.add(`números de ancho desparejo: ${name}`);
     const svg = el.closest('svg');
     const bar = el.closest('.tabbar') !== null;
     const scale = svg?.viewBox.baseVal?.width ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 1;
@@ -91,6 +92,7 @@ function brokenRules({ text: minText, label: minLabel, gutter }: Rules): string[
     if (el.closest('.chat-note, .retry')) continue; // links inside a sentence
     if (box.width && (box.width < 43.5 || box.height < 43.5)) found.add(`toque: ${el.getAttribute('aria-label') ?? el.textContent!.trim().slice(0, 24)} ${Math.round(box.width)}×${Math.round(box.height)}`);
   }
+  for (const el of root.querySelectorAll('input, textarea, select')) if (!getComputedStyle(el).fontVariantNumeric.includes('tabular-nums')) found.add(`números de ancho desparejo en el campo ${el.getAttribute('aria-label') ?? el.id}`);
   for (const el of root.querySelectorAll('.card .card, .blk .card, .card .blk, .card .reading')) found.add(`recuadro adentro de otro: ${el.textContent!.trim().slice(0, 24)}`);
   if (document.documentElement.scrollWidth > width) found.add('la pantalla se desborda a lo ancho');
   return [...found];

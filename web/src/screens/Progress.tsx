@@ -39,7 +39,7 @@ function Running({ r, mapOpen, open }: { r: ProgressView['running']; mapOpen: bo
       <div className="card">
         <Opens sheet="vdot" label="VDOT" open={open}>
           <div className="card-title">VDOT<Chevron /></div>
-          <div className="big num">{r.vdot === null ? '—' : num(r.vdot, 1)}</div>
+          <div className="big">{r.vdot === null ? '—' : num(r.vdot, 1)}</div>
         </Opens>
         <PeriodChart metric="vdot" label="VDOT" format={(v) => num(v, 1)} />
       </div>
@@ -47,7 +47,7 @@ function Running({ r, mapOpen, open }: { r: ProgressView['running']; mapOpen: bo
         <div className="card">
           <Opens sheet="efficiency" label="Eficiencia en zona 2 · EF" open={open}>
             <div className="card-title">Eficiencia en zona 2 · EF<Chevron /></div>
-            <div className="big num">{num(r.efficiency.at(-1)!.ef, 2)}</div>
+            <div className="big">{num(r.efficiency.at(-1)!.ef, 2)}</div>
             <div className="mut">Si sube, vas más rápido con el mismo pulso.</div>
           </Opens>
           <EfficiencyLine r={r} />
@@ -75,7 +75,7 @@ function Running({ r, mapOpen, open }: { r: ProgressView['running']; mapOpen: bo
           <Opens sheet="paces" label="Ritmos de entrenamiento" open={open}><div className="card-title">Ritmos de entrenamiento<Chevron /></div></Opens>
           <table>
             <thead><tr><th>Tipo</th><th>Calle</th><th>Cinta</th><th>FC</th></tr></thead>
-            <tbody>{r.paces.map((p) => <tr key={p.label}><td><b>{p.label}</b></td><td className="num">{p.street}</td><td className="num">{p.treadmill}</td><td className="num">{p.hr}</td></tr>)}</tbody>
+            <tbody>{r.paces.map((p) => <tr key={p.label}><td><b>{p.label}</b></td><td>{p.street}</td><td>{p.treadmill}</td><td>{p.hr}</td></tr>)}</tbody>
           </table>
         </div>
       )}

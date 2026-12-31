@@ -54,7 +54,7 @@ function GymToDo({ name, gym }: { name: string; gym: GymView | null }) {
           <tbody>
             {routine.exercises.map((e) => {
               const top = gym!.exercises.find((x) => x.id === e.id)?.history.at(-1)?.topW;
-              return <tr key={e.id}><td>{e.name}</td><td className="num">{top === undefined ? '—' : `${whole(top)} kg`}</td></tr>;
+              return <tr key={e.id}><td>{e.name}</td><td>{top === undefined ? '—' : `${whole(top)} kg`}</td></tr>;
             })}
           </tbody>
         </table>

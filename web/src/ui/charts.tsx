@@ -74,7 +74,7 @@ export function ScrubMark({ x, y, text, bottom }: { x: number; y?: number; text:
       <line x1={x} x2={x} y1="19" y2={bottom} stroke="rgba(255,255,255,.55)" strokeWidth="1" />
       {y !== undefined && <circle cx={x} cy={y} r="4.5" fill="#fff" />}
       <rect x={left} y="-1" width={width} height="20" rx="10" fill="#3a3a3e" />
-      <text x={left + width / 2} y="13.5" textAnchor="middle" fontSize={SCRUB_TEXT} fontWeight="600" fill="#fff" className="num">{text}</text>
+      <text x={left + width / 2} y="13.5" textAnchor="middle" fontSize={SCRUB_TEXT} fontWeight="600" fill="#fff">{text}</text>
     </g>
   );
 }
@@ -106,7 +106,7 @@ export function Gauge({ value, min, max, marks = [], text }: { value: number; mi
         const [x2, y2] = point(m.value, 128);
         return <line key={m.value} x1={x1} y1={y1} x2={x2} y2={y2} stroke={m.color} strokeWidth="3.5" strokeLinecap="round" />;
       })}
-      <text x="150" y="128" textAnchor="middle" fontSize="50" fontWeight="600" fill="#fff" className="num">{text}</text>
+      <text x="150" y="128" textAnchor="middle" fontSize="50" fontWeight="600" fill="#fff">{text}</text>
       <text x="40" y="183" textAnchor="middle" fontSize="24" fill={AXIS}>{min}</text>
       <text x="260" y="183" textAnchor="middle" fontSize="24" fill={AXIS}>{max}</text>
     </svg>
@@ -188,7 +188,7 @@ export function Bars({ values, labels, tips = labels, color = ACCENT, unit = '',
           </g>
         );
       })}
-      {ticks.map((v) => <text key={v} className="axis-value num" x="300" y={112 - (v / max) * 88 + 4.5} textAnchor="end" fontSize={AXIS_TEXT} fill={AXIS}>{short(format(v))}</text>)}
+      {ticks.map((v) => <text key={v} className="axis-value" x="300" y={112 - (v / max) * 88 + 4.5} textAnchor="end" fontSize={AXIS_TEXT} fill={AXIS}>{short(format(v))}</text>)}
       {index !== null && <ScrubMark x={index * w + w / 2} text={`${tips[index]} · ${format(values[index]!)}`} bottom={112} />}
     </svg>
   );
@@ -261,7 +261,7 @@ export function TrendLine({ values, labels, color = ACCENT, label, format, band,
       {segments.filter((s) => s.length > 1).map((s, i) => <polyline key={i} className="draw" pathLength={100} points={line(s)} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" />)}
       {values.map((v, i) => v !== null && (dots || i === lastIndex) && <circle key={i} className="pop" style={{ animationDelay: `${i * 25}ms` }} cx={x(i)} cy={y(v)} r={i === lastIndex ? 5 : 2.5} fill={color} />)}
       {index === null
-        ? <text x={x(lastIndex)} y={y(values[lastIndex]!) - 10} textAnchor="end" fontSize={AXIS_TEXT} fontWeight="600" fill="#fff" className="num">{format(values[lastIndex]!)}</text>
+        ? <text x={x(lastIndex)} y={y(values[lastIndex]!) - 10} textAnchor="end" fontSize={AXIS_TEXT} fontWeight="600" fill="#fff">{format(values[lastIndex]!)}</text>
         : <ScrubMark x={x(index)} y={y(values[index]!)} text={`${labels[index]} · ${format(values[index]!)}`} bottom={FLOOR} />}
       <text x="12" y="125" fontSize={AXIS_TEXT} fill={AXIS}>{labels[0]}</text>
       <text x="288" y="125" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">{endLabel(labels)}</text>

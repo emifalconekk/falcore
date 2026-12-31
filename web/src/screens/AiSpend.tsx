@@ -31,7 +31,7 @@ export function AiSpendSheet() {
   if (!data) return <Pending error={error} onRetry={reload} />;
   return (
     <>
-      <div className="big num">{usd(data.spentUsd)}<small> de {data.capUsd}</small></div>
+      <div className="big">{usd(data.spentUsd)}<small> de {data.capUsd}</small></div>
       <CapBar spent={data.spentUsd} cap={data.capUsd} cheapFrom={data.cheapFromUsd} />
       <div className="mut3">La raya marca US$ {data.cheapFromUsd}: desde ahí usa el modelo más barato. En US$ {data.capUsd} se apaga hasta fin de mes.</div>
       <Section title="Proyección a fin de mes">
@@ -49,7 +49,7 @@ export function AiSpendSheet() {
       <Section title="Los chats que más gastaron">
         {data.topChats.length === 0 ? <p className="mut">Todavía ningún chat este mes.</p> : data.topChats.map((t) => (
           <Link key={t.threadId} to={`/chat/${t.threadId}`} className="kv rowbtn" style={{ minHeight: 44 }}>
-            <span>{t.title}</span><b className="num">{usd(t.usd)}</b>
+            <span>{t.title}</span><b>{usd(t.usd)}</b>
           </Link>
         ))}
       </Section>

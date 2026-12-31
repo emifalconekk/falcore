@@ -96,7 +96,7 @@ function HrvDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   const change = weekChange(history.map((d) => d.hrv));
   return (
     <>
-      <div className="big num">{whole(w.hrv)}<small>ms</small></div>
+      <div className="big">{whole(w.hrv)}<small>ms</small></div>
       {w.hrvRange && <RangeBar value={w.hrv} low={w.hrvRange[0]} high={w.hrvRange[1]} span={340} />}
       <Reading title={title}>{text}</Reading>
       <Stats items={[['Noches en tu rango', inRange.nights ? `${inRange.inRange} de ${inRange.nights}` : '—'], ['Contra la semana pasada', change === null ? '—' : signed(change, 'ms')], ['Promedio de 7 días', `${w.hrvWeekly === null ? '—' : whole(w.hrvWeekly)} ms`]]} />
@@ -120,7 +120,7 @@ function RestingHrDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   const high = w.restingHrBaseline === null ? null : present(values).filter((v) => restingHrStatus(v, w.restingHrBaseline!) === 'elevated').length;
   return (
     <>
-      <div className="big num">{whole(w.restingHr)}<small>lpm</small></div>
+      <div className="big">{whole(w.restingHr)}<small>lpm</small></div>
       <Reading title={title}>{text}</Reading>
       <Stats items={[['Promedio de 7 días', w.restingHrBaseline === null ? '—' : `${Math.round(w.restingHrBaseline)} lpm`], ['Contra la semana pasada', change === null ? '—' : signed(change, 'lpm')], ['Días altos en 2 semanas', high ?? '—']]} />
       <Section title="Cómo viene">
@@ -144,9 +144,9 @@ function BatteryDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
   const bySleep = averageSplit(history.map((d) => ({ key: d.sleepScore, value: d.batteryCharged })), GOOD_SLEEP);
   return (
     <>
-      <div className="big num">{whole(w.bodyBattery)}<small>de 100</small></div>
+      <div className="big">{whole(w.bodyBattery)}<small>de 100</small></div>
       <div className="meter" aria-hidden="true"><i style={{ left: `${w.bodyBattery}%` }} /></div>
-      <div className="meter-scale mut3 num" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+      <div className="meter-scale mut3" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
       <Reading title={title}>{text}</Reading>
       {today && <Stats items={[['Cargó a la noche', plus(today.batteryCharged)], ['Máximo', today.batteryHigh === null ? '—' : whole(today.batteryHigh)], ['Más bajo', today.batteryLow === null ? '—' : whole(today.batteryLow)]]} />}
       <Section title="De mínimo a máximo, cada día">

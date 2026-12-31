@@ -18,7 +18,7 @@ function EfficiencyDetail({ r }: { r: Running }) {
   if (!last) return <p className="mut">Hace falta una corrida suave en la calle de 20 minutos o más.</p>;
   return (
     <>
-      <div className="big num">{num(last.ef, 2)}</div>
+      <div className="big">{num(last.ef, 2)}</div>
       <div className="mut">Metros por minuto divididos por tu FC media. Si sube, vas más rápido con el mismo pulso: la base aeróbica crece.</div>
       <EfficiencyLine r={r} />
       <Section title="Corrida por corrida">
@@ -34,7 +34,7 @@ function PaceAtHrDetail({ r }: { r: Running }) {
   const first = r.paceAt145[0];
   return (
     <>
-      <div className="big num">{last ? pace(last.secPerKm) : '—'}</div>
+      <div className="big">{last ? pace(last.secPerKm) : '—'}</div>
       <div className="mut">Ritmo medio de las corridas a pulso parecido, por mes. Si baja con el mismo pulso, la base aeróbica crece.</div>
       <Line values={r.paceAt145.map((p) => p.secPerKm)} labels={r.paceAt145.map((p) => p.month.slice(5))} invert format={pace} />
       {first && last && first !== last && (
@@ -66,7 +66,7 @@ function PredictionsDetail({ r }: { r: Running }) {
           <section key={label} className="prediction" role="group" aria-label={label}>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
               <div className="h3">{label}</div>
-              <div><b className="num">{clock(times.at(-1)!)}</b>{series.length > 1 && <span className="mut num" style={{ marginLeft: 8, color: change < 0 ? 'var(--green)' : undefined }}>{clockChange(change)}</span>}</div>
+              <div><b>{clock(times.at(-1)!)}</b>{series.length > 1 && <span className="mut" style={{ marginLeft: 8, color: change < 0 ? 'var(--green)' : undefined }}>{clockChange(change)}</span>}</div>
             </div>
             <Line values={times} labels={series.map((p) => shortDate(p.date))} invert format={clock} />
           </section>
@@ -81,7 +81,7 @@ function PacesTable({ r }: { r: Running }) {
   return (
     <table>
       <thead><tr><th>Tipo</th><th>Calle</th><th>Cinta</th><th>Pulso</th></tr></thead>
-      <tbody>{r.paces.map((p) => <tr key={p.label}><td>{p.label}</td><td className="num">{p.street}</td><td className="num">{p.treadmill}</td><td className="num">{p.hr}</td></tr>)}</tbody>
+      <tbody>{r.paces.map((p) => <tr key={p.label}><td>{p.label}</td><td>{p.street}</td><td>{p.treadmill}</td><td>{p.hr}</td></tr>)}</tbody>
     </table>
   );
 }

@@ -150,9 +150,9 @@ function Series({ block }: { block: Extract<PanelBlock, { type: 'series' }> }) {
         <tbody>
           {block.reps.map((r) => (
             <tr key={r.n}>
-              <td>{r.n}</td><td className="num">{clock(r.seconds)}</td>
-              {!onTreadmill && <><td className="num">{num(r.meters / 1000, 1)} km</td><td className="num">{r.paceSecKm === null ? '—' : pace(r.paceSecKm)}</td></>}
-              <td className="num">{r.steadyHr ?? '—'}</td><td className="num">{r.maxHr ?? '—'}</td>
+              <td>{r.n}</td><td>{clock(r.seconds)}</td>
+              {!onTreadmill && <><td>{num(r.meters / 1000, 1)} km</td><td>{r.paceSecKm === null ? '—' : pace(r.paceSecKm)}</td></>}
+              <td>{r.steadyHr ?? '—'}</td><td>{r.maxHr ?? '—'}</td>
             </tr>
           ))}
         </tbody>
@@ -204,7 +204,7 @@ function Gym({ block }: { block: Extract<PanelBlock, { type: 'gym' }> }) {
     <table aria-label={block.title}>
       <thead><tr><th>Fecha</th><th>Series (kg × reps)</th></tr></thead>
       <tbody>
-        {block.sessions.map((s) => <tr key={s.date}><td>{shortDate(s.date)}</td><td className="num">{setsText(s.sets)}</td></tr>)}
+        {block.sessions.map((s) => <tr key={s.date}><td>{shortDate(s.date)}</td><td>{setsText(s.sets)}</td></tr>)}
       </tbody>
     </table>
   );
@@ -237,10 +237,10 @@ function Week({ block }: { block: Extract<PanelBlock, { type: 'week' }> }) {
         </g>
         {day && <ScrubMark x={cx(index!)} text={`${dayAndDate(day.date)} · ${what(day)}`} bottom={24} />}
       </svg>
-      <div className="kv"><span>Corridas</span><b className="num">{block.runs.done} de {block.runs.planned}</b></div>
-      <div className="kv"><span>Gimnasio</span><b className="num">{block.gym} sesiones</b></div>
-      {block.vdot && <div className="kv"><span>VDOT</span><b className="num">{num(block.vdot.from, 1)} → {num(block.vdot.to, 1)}</b></div>}
-      {block.sleepHours !== null && <div className="kv"><span>Sueño medio</span><b className="num">{hoursMinutes(block.sleepHours)}</b></div>}
+      <div className="kv"><span>Corridas</span><b>{block.runs.done} de {block.runs.planned}</b></div>
+      <div className="kv"><span>Gimnasio</span><b>{block.gym} sesiones</b></div>
+      {block.vdot && <div className="kv"><span>VDOT</span><b>{num(block.vdot.from, 1)} → {num(block.vdot.to, 1)}</b></div>}
+      {block.sleepHours !== null && <div className="kv"><span>Sueño medio</span><b>{hoursMinutes(block.sleepHours)}</b></div>}
     </>
   );
 }

@@ -22,7 +22,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 export function Kv({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return <div className="kv"><span>{label}</span><b className="num">{children}</b></div>;
+  return <div className="kv"><span>{label}</span><b>{children}</b></div>;
 }
 
 const VALUE_AND_UNIT = /^([+−-]?[\d.,:]+)\s?(de \d+|[^\d\s.,:]\D*)$/;
