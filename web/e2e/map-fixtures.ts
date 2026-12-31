@@ -13,22 +13,22 @@ const PLACES = {
 } as const;
 
 /** Runs through the corners at `speed`, with the few metres a watch is always off. */
-function garmin(place: keyof typeof PLACES, loop: string, seed: number, speed: number) {
+function garmin(place: keyof typeof PLACES, loop: string, seed: number, speed: number, hr: number) {
   const [lat, lon] = PLACES[place].at;
   const corners = LOOPS[loop]!;
   const off = (i: number) => 4 * Math.sin(i / 9 + seed) + 2 * Math.sin(i / 2.3 + seed * 3);
-  const points: { lat: number; lon: number; time: number }[] = [];
-  let time = 1_900_000_000_000;
+  const rows: number[][] = [];
+  let t = 0;
   corners.slice(1).forEach(([n2, e2], c) => {
     const [n1, e1] = corners[c]!;
     const steps = Math.ceil(Math.hypot(n2 - n1, e2 - e1) / 12);
     for (let s = 0; s < steps; s += 1) {
-      const i = points.length;
-      points.push({ lat: lat + (n1 + ((n2 - n1) * s) / steps + off(i)) / 111_320, lon: lon + (e1 + ((e2 - e1) * s) / steps + off(i + 50)) / (111_320 * Math.cos((lat * Math.PI) / 180)), time });
-      time += 12_000 / speed / (1 + 0.15 * Math.sin(i / 25 + seed));
+      const i = rows.length;
+      rows.push([t, lat + (n1 + ((n2 - n1) * s) / steps + off(i)) / 111_320, lon + (e1 + ((e2 - e1) * s) / steps + off(i + 50)) / (111_320 * Math.cos((lat * Math.PI) / 180)), hr + Math.round(20 * Math.sin(t / 300) ** 2)]);
+      t += 12 / speed / (1 + 0.15 * Math.sin(i / 25 + seed));
     }
   });
-  return { geoPolylineDTO: { polyline: points } };
+  return { rows };
 }
 
 const day = (back: number) => new Date(Date.parse(TODAY) - back * 86_400_000).toISOString().slice(0, 10);
@@ -41,7 +41,7 @@ const RUNS = [
 ];
 
 export const runTracks = Object.fromEntries(RUNS.map((r, i) =>
-  [r.id, readTrack(garmin(r.place, r.loop, i * 1.7, 2.6 + (i % 4) * 0.25), Array.from({ length: 700 }, (_, s) => ({ t: s * 5, hr: 128 + Math.round(20 * Math.sin(s / 60) ** 2) + (i % 6) * 3, speed: null })))!]));
+  [r.id, readTrack(garmin(r.place, r.loop, i * 1.7, 2.6 + (i % 4) * 0.25, 128 + (i % 6) * 3))!]));
 export const runMap: RunMapView = {
   today: TODAY, pending: 0,
   runs: [

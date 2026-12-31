@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evenOut, heatLevel, heatOf, kmBetween, mapSummary, measureScale, placeName, placesOf, readTrack, unpackTrack, type MapRun, type TrackPoint } from '../src/run-map';
+import { evenOut, heatLevel, heatOf, kmBetween, mapSummary, measureScale, placeName, placesOf, readTrack, TRACK_METRICS, unpackTrack, type MapRun, type TrackPoint } from '../src/run-map';
 
 // Invented: a straight avenue in the middle of the ocean, one point every 10 m.
 const LAT = -40;
@@ -60,13 +60,13 @@ describe('the heat of the map', () => {
 });
 
 describe('a track from Garmin', () => {
-  const garmin = (points: { lat: number; lon: number; s: number }[]) => ({
-    geoPolylineDTO: { polyline: points.map((p) => ({ lat: p.lat, lon: p.lon, time: 1_900_000_000_000 + p.s * 1000 })) },
+  const garmin = (points: { lat: number; lon: number; s: number }[], hr: (s: number) => number | null = () => null) => ({
+    activityId: 1, columns: [...TRACK_METRICS], rows: points.map((p) => [p.s, p.lat, p.lon, hr(p.s)]),
   });
   const walk = (metres: number[], every = 4) => metres.map((m, i) => ({ lat: LAT + m * M, lon: -30, s: i * every }));
 
   it('comes back as it went in, to about a metre, with its heart rate', () => {
-    const packed = readTrack(garmin(walk([0, 10, 20, 30, 40])), [{ t: 0, hr: 120, speed: 2 }, { t: 15, hr: 150, speed: 2 }])!;
+    const packed = readTrack(garmin(walk([0, 10, 20, 30, 40]), (s) => (s < 12 ? 120 : 150)))!;
     const track = unpackTrack(packed);
     expect(track[0]).toMatchObject({ t: 0, hr: 120 });
     expect(track.at(-1)).toMatchObject({ t: 16, hr: 150 });
@@ -76,23 +76,23 @@ describe('a track from Garmin', () => {
 
   it('a straight street keeps only its ends, and a corner stays', () => {
     const straight = walk(Array.from({ length: 50 }, (_, i) => i * 10));
-    expect(unpackTrack(readTrack(garmin(straight), [])!)).toHaveLength(2);
+    expect(unpackTrack(readTrack(garmin(straight))!)).toHaveLength(2);
     const turn = Array.from({ length: 20 }, (_, i) => ({ lat: LAT + 490 * M, lon: -30 + (i + 1) * 0.0002, s: 200 + i * 6 }));
-    expect(unpackTrack(readTrack(garmin([...straight, ...turn]), [])!)).toHaveLength(3);
+    expect(unpackTrack(readTrack(garmin([...straight, ...turn]))!)).toHaveLength(3);
   });
 
   it('standing still adds neither km nor time', () => {
     const jitter = Array.from({ length: 60 }, (_, i) => 100 + (i % 2));
     const stopped = walk([...Array.from({ length: 11 }, (_, i) => i * 10), ...jitter, ...Array.from({ length: 10 }, (_, i) => 110 + i * 10)]);
-    const track = unpackTrack(readTrack(garmin(stopped), [])!);
+    const track = unpackTrack(readTrack(garmin(stopped))!);
     expect(totalKm([track])).toBeCloseTo(0.2, 2);
     expect(track.at(-1)!.t).toBeLessThanOrEqual(84);
   });
 
   it('a run without GPS has no track', () => {
-    expect(readTrack({ geoPolylineDTO: null }, [])).toBeNull();
-    expect(readTrack({ geoPolylineDTO: { polyline: [] } }, [])).toBeNull();
-    expect(readTrack(null, [])).toBeNull();
+    expect(readTrack({ activityId: 1, columns: [...TRACK_METRICS], rows: [[0, null, null, 120], [1, null, null, 121]] })).toBeNull();
+    expect(readTrack({ activityId: 1, columns: [...TRACK_METRICS], rows: [] })).toBeNull();
+    expect(readTrack(null)).toBeNull();
   });
 });
 
