@@ -58,7 +58,7 @@ export function PushSetting() {
 
   return (
     <div className="card">
-      <div className="kicker"><Icon name="bell" small />Avisos en el celular</div>
+      <div className="card-title">Avisos en el celular</div>
       <div className="mut3">{note}</div>
       {data?.publicKey && (state === 'off' || state === 'on') && (
         <div className="btns">

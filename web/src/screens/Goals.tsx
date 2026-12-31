@@ -80,7 +80,7 @@ export function Goals() {
         {data?.length === 0 && <div className="act mut">Sin metas.</div>}
       </div>
       <form className="card" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-        <div className="kicker"><Icon name="flag" small />Nueva meta de carrera</div>
+        <div className="card-title">Nueva meta de carrera</div>
         <Segmented kind="radio" label="Distancia" value={distance} onChange={setDistance} options={DISTANCES.map((d) => ({ value: d.m, label: d.label }))} />
         <div className="row" style={{ gap: 8, marginTop: 10 }}>
           <input ref={timeField} aria-invalid={badTime} className="input" inputMode="numeric" placeholder="Tiempo (21:00)" aria-label="Tiempo objetivo" value={time} onChange={(e) => { setTime(e.target.value); setError(null); }} />

@@ -77,7 +77,7 @@ export function MemoryScreen() {
   }
   return (
     <Screen title="Lo que el coach sabe de vos" back="/ajustes">
-      <div className="mut3" style={{ margin: '0 4px 12px' }}>Es todo lo que el coach usa sobre vos: lo que cambies acá cambia la próxima charla.</div>
+      <div className="mut3" style={{ margin: '0 0 16px' }}>Es todo lo que el coach usa sobre vos: lo que cambies acá cambia la próxima charla.</div>
       <div className="card">
         {data && <Rows items={bySection(data)} id={([section]) => section}>{([section, items]) => (
           <section>
@@ -87,7 +87,7 @@ export function MemoryScreen() {
         )}</Rows>}
         {data?.length === 0 && <div className="mut">Todavía nada. Lo va llenando el coach cuando charlan.</div>}
         <form className="row" style={{ gap: 8, marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); void add(); }}>
-          <input className="input" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Agregar algo que tenga que saber" aria-label="Nuevo recuerdo" />
+          <input className="input" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Algo que deba saber" aria-label="Nuevo recuerdo" />
           <button type="submit" className="btn icon" aria-label="Agregar"><Icon name="check" /></button>
         </form>
       </div>

@@ -5,7 +5,7 @@ import { api, useApi } from '../lib/api';
 import { useOffline } from '../lib/connection';
 import { longDate, sinceText } from '../lib/format';
 import { CARDS, useTodayCards } from '../lib/todayCards';
-import { Icon } from '../ui/Icon';
+import { Chevron, Icon } from '../ui/Icon';
 import { ReorderGrid } from '../ui/ReorderGrid';
 import { Pending, Screen } from '../ui/Screen';
 import { MoveSheet } from '../ui/MoveSheet';
@@ -34,10 +34,8 @@ function SyncChip({ lastAt, onSynced }: { lastAt: string | null; onSynced: () =>
     }
   }
   return (
-    <button type="button" className="chip" onClick={sync} disabled={busy || offline} aria-busy={busy} aria-label={`Sincronizar Garmin, último hace ${sinceText(lastAt)}`}>
-      <span className="dot" style={fresh ? undefined : { background: 'var(--orange)', boxShadow: 'none' }} />
-      Garmin · {busy ? 'sincronizando' : sinceText(lastAt)}
-      <Icon name="sync" small style={busy ? { animation: 'spin 1s linear infinite' } : undefined} />
+    <button type="button" className={fresh ? 'chip' : 'chip stale'} onClick={sync} disabled={busy || offline} aria-busy={busy} aria-label={`Sincronizar Garmin, último hace ${sinceText(lastAt)}`}>
+      <Icon name="sync" small />{sinceText(lastAt)}
     </button>
   );
 }
@@ -62,7 +60,7 @@ export function Today() {
   const actions = editing ? (
     <button type="button" className="chip primary" onClick={leaveMode}>Listo</button>
   ) : (
-    <div className="row" style={{ gap: 4 }}>
+    <div className="row" style={{ gap: 8 }}>
       {data && <SyncChip lastAt={data.sync.lastAt} onSynced={reload} />}
       <Link to="/ajustes" className="chip icon" aria-label="Ajustes"><Icon name="gear" /></Link>
     </div>
@@ -82,12 +80,12 @@ export function Today() {
     closeDetail();
   }
   return (
-    <Screen title="Hoy" kicker={editing ? 'Arrastrá para ordenar' : longDate(data.date)} action={actions}>
+    <Screen title="Hoy" subtitle={editing ? 'Arrastrá para ordenar' : longDate(data.date)} action={actions}>
       {!editing && !data.sync.hasToday && <div className="card mut">Todavía no llegaron los datos de hoy de Garmin.</div>}
       {!editing && data.weeklySummary && (
         <button type="button" className="card focus tap"
           onClick={() => navigate(data.weeklySummary!.threadId ? `/chat/${data.weeklySummary!.threadId}` : `/chat/semana/${data.weeklySummary!.weekStart}`)}>
-          <div className="kicker"><Icon name="spark" small />Resumen de la semana<span className="end">Ver resumen<Icon name="chev" small /></span></div>
+          <div className="card-title">Resumen de la semana<Chevron /></div>
           <div className="mut">Cumplimiento, rachas, cómo venís y una cosa a cuidar. Podés charlarlo.</div>
         </button>
       )}

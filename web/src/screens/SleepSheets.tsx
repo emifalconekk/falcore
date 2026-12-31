@@ -43,11 +43,11 @@ export function TrendSheet({ data }: { data: SleepView }) {
   return (
     <>
       <Section title="Puntaje">
-        <PeriodChart metric="sleepScore" kind="bars" label="Puntaje de sueño" color="#b26bff" format={(v) => String(Math.round(v))} />
+        <PeriodChart metric="sleepScore" kind="bars" label="Puntaje de sueño" format={(v) => String(Math.round(v))} />
       </Section>
       {month.some((n) => n.hours !== null) && (
         <Section title="Horas">
-          <TrendLine label="Horas por noche" values={month.map((n) => n.hours)} labels={month.map((n) => shortDate(n.date))} baseline={7} color="#5e5ce6" format={hoursMinutes} />
+          <TrendLine label="Horas por noche" values={month.map((n) => n.hours)} labels={month.map((n) => shortDate(n.date))} baseline={7} format={hoursMinutes} />
         </Section>
       )}
       {month.some((n) => n.start && n.end) && (

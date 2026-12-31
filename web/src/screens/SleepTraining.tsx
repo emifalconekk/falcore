@@ -2,8 +2,8 @@
 import type { ReactNode } from 'react';
 import type { Comparison, SleepTrainingView } from '@panel/core';
 import { num, shortDate, whole } from '../lib/format';
-import { AXIS_TEXT, AXIS_TITLE, ScrubMark, useScrub } from '../ui/charts';
-import { Chevron, Icon, type IconName } from '../ui/Icon';
+import { ACCENT, AXIS, AXIS_TEXT, CONTEXT, ScrubMark, useScrub } from '../ui/charts';
+import { Chevron } from '../ui/Icon';
 import { Section } from '../ui/SheetParts';
 
 const VERDICT = {
@@ -17,7 +17,7 @@ const RULE = 'Un grupo se compara con 5 casos o más. Es "diferencia clara" solo
 function GroupsTable({ c, unit, cases }: { c: Comparison; unit: string; cases: string }) {
   return (
     <>
-      <table className="paces">
+      <table>
         <thead><tr><th>Grupo</th><th>Casos</th><th>Promedio</th></tr></thead>
         <tbody>
           {c.groups.map((g) => (
@@ -29,12 +29,10 @@ function GroupsTable({ c, unit, cases }: { c: Comparison; unit: string; cases: s
           ))}
         </tbody>
       </table>
-      <div className="mut" style={{ marginTop: 8 }}><b>{VERDICT[c.verdict]}</b></div>
+      <div className="mut" style={{ marginTop: 8 }}>{VERDICT[c.verdict]}</div>
     </>
   );
 }
-
-const AXIS = 'rgba(235,235,245,.45)';
 
 /** Each night: its score across, its HRV up. The finger picks the night closest in score. */
 function Scatter({ points }: { points: SleepTrainingView['hrv']['points'] }) {
@@ -47,16 +45,16 @@ function Scatter({ points }: { points: SleepTrainingView['hrv']['points'] }) {
   if (points.length < 2) return null;
   const picked = index === null ? null : sorted[index]!;
   return (
-    <svg ref={ref} className="scrub" viewBox="0 0 300 140" style={{ width: '100%', marginTop: 8 }} role="img"
+    <svg ref={ref} className="scrub" viewBox="0 0 300 146" style={{ width: '100%', marginTop: 8 }} role="img"
       aria-label={`Puntaje de cada noche contra la HRV de la mañana. ${points.length} noches, HRV de ${whole(lo)} a ${whole(hi)} ms.`}>
-      <line x1={x(80)} x2={x(80)} y1="20" y2="104" stroke="rgba(255,255,255,.25)" strokeDasharray="3 3" />
+      <line x1={x(80)} x2={x(80)} y1="20" y2="104" stroke={CONTEXT} strokeDasharray="3 3" />
       <text x={x(80) + 4} y="28" fontSize={AXIS_TEXT} fill={AXIS}>80</text>
-      {sorted.map((p, i) => <circle key={p.date} cx={x(p.score)} cy={y(p.hrv)} r={i === index ? 5 : 3} fill="#64d2ff" opacity={index === null || i === index ? 0.9 : 0.4} />)}
-      {[40, 60, 80, 100].map((s) => <text key={s} className="axis-value" x={x(s)} y="116" fontSize={AXIS_TEXT} fill={AXIS} textAnchor={s === 100 ? 'end' : 'middle'}>{s}</text>)}
-      <text x="162" y="134" fontSize={AXIS_TITLE} fill={AXIS} textAnchor="middle">Puntaje de la noche</text>
+      {sorted.map((p, i) => <circle key={p.date} cx={x(p.score)} cy={y(p.hrv)} r={i === index ? 5 : 3} fill={index === null || i === index ? ACCENT : CONTEXT} />)}
+      {[40, 60, 80, 100].map((s) => <text key={s} className="axis-value" x={x(s)} y="119" fontSize={AXIS_TEXT} fill={AXIS} textAnchor={s === 100 ? 'end' : 'middle'}>{s}</text>)}
+      <text x="162" y="140" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="middle">Puntaje de la noche</text>
       <text className="axis-value" x="30" y={y(hi) + 3} fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">{whole(hi)}</text>
       <text className="axis-value" x="30" y={y(lo) + 3} fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">{whole(lo)}</text>
-      <text x="0" y="62" fontSize={AXIS_TITLE} fill={AXIS} transform="rotate(-90 8 62)" textAnchor="middle">HRV (ms)</text>
+      {!picked && <text x="0" y="11" fontSize={AXIS_TEXT} fill={AXIS}>HRV (ms)</text>}
       {picked && <ScrubMark x={x(picked.score)} y={y(picked.hrv)} text={`${shortDate(picked.date)} · puntaje ${picked.score} · ${whole(picked.hrv)} ms`} bottom={104} />}
     </svg>
   );
@@ -74,10 +72,10 @@ function hrvConclusion(c: Comparison): string {
 
 type Open = (key: string) => void;
 
-function Card({ label, icon, verdict, open, sheet, children }: { label: string; icon: IconName; verdict: Comparison['verdict']; open: Open; sheet: string; children?: ReactNode }) {
+function Card({ label, verdict, open, sheet, children }: { label: string; verdict: Comparison['verdict']; open: Open; sheet: string; children?: ReactNode }) {
   return (
-    <button type="button" className="card tap" aria-haspopup="dialog" aria-label={label} onClick={() => open(sheet)} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-      <div className="kicker"><Icon name={icon} small />{label}<Chevron /></div>
+    <button type="button" className="card tap" aria-haspopup="dialog" aria-label={label} onClick={() => open(sheet)}>
+      <div className="card-title">{label}<Chevron /></div>
       {children}
       <div className="mut">{VERDICT[verdict]}</div>
     </button>
@@ -89,11 +87,11 @@ export function TrainingCards({ t, open }: { t: SleepTrainingView; open: Open })
   return (
     <>
       <div className="grphead"><span>Sueño y entrenamiento</span></div>
-      <Card label="Sueño y HRV" icon="pulse" verdict={t.hrv.byScore.verdict} open={open} sheet="sueno-hrv">
+      <Card label="Sueño y HRV" verdict={t.hrv.byScore.verdict} open={open} sheet="sueno-hrv">
         {good?.mean != null && poor?.mean != null && <div className="kv"><span>HRV con 80 o más / menos de 80</span><b className="num">{whole(good.mean)} / {whole(poor.mean)} ms</b></div>}
       </Card>
-      <Card label="Sueño después de entrenar" icon="run" verdict={t.afterTraining.byDay.verdict} open={open} sheet="sueno-entreno" />
-      <Card label="El sueño en tus corridas" icon="heart" verdict={t.inRuns.easyHr.verdict} open={open} sheet="sueno-corridas" />
+      <Card label="Sueño después de entrenar" verdict={t.afterTraining.byDay.verdict} open={open} sheet="sueno-entreno" />
+      <Card label="El sueño en tus corridas" verdict={t.inRuns.easyHr.verdict} open={open} sheet="sueno-corridas" />
     </>
   );
 }

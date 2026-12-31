@@ -27,7 +27,7 @@ export function PasskeySetting() {
 
   return (
     <div className="card">
-      <div className="kicker">Entrar con Face ID</div>
+      <div className="card-title">Entrar con Face ID</div>
       <div className="mut3">
         {!data ? '…' : data.registered ? 'Activado. Si se cierra la sesión, entrás con Face ID. El código sigue sirviendo.' : 'Para volver a entrar sin escribir el código.'}
       </div>

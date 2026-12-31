@@ -25,11 +25,25 @@ export function Kv({ label, children }: { label: ReactNode; children: ReactNode 
   return <div className="kv"><span>{label}</span><b className="num">{children}</b></div>;
 }
 
-/** Three numbers side by side with their names underneath. */
-export function Stats({ items }: { items: [string, ReactNode][] }) {
+const VALUE_AND_UNIT = /^([+−-]?[\d.,:]+)\s?(de \d+|[^\d\s.,:]\D*)$/;
+
+/** "30 min" reads as a big 30 with a small min, "2 de 3" as a big 2; a value with no number at the front reads as text. */
+function statValue(value: ReactNode): { shown: ReactNode; words: boolean } {
+  if (typeof value !== 'string') return { shown: value, words: false };
+  const [, number] = VALUE_AND_UNIT.exec(value) ?? [];
+  // The space goes only where the text had one: "6:00/km" stays together.
+  if (number) return { shown: <>{number}<small>{value.slice(number.length)}</small></>, words: false };
+  return { shown: value, words: value.length > 5 && !/^[+−-]?\d/.test(value) };
+}
+
+/** Three numbers side by side, each under its name. */
+export function Stats({ items }: { items: [ReactNode, ReactNode][] }) {
   return (
-    <div className="stat3" style={{ marginTop: 6 }}>
-      {items.map(([label, value]) => <div key={label}><div className="sv num">{value}</div><div className="sl">{label}</div></div>)}
+    <div className="stat3">
+      {items.map(([label, value], i) => {
+        const { shown, words } = statValue(value);
+        return <div key={i}><div className={words ? 'sv words' : 'sv'}>{shown}</div><div className="sl">{label}</div></div>;
+      })}
     </div>
   );
 }

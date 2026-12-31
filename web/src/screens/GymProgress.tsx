@@ -8,7 +8,6 @@ import { Chevron, Icon } from '../ui/Icon';
 import { Pending } from '../ui/Screen';
 import { Kv, Section, Stats } from '../ui/SheetParts';
 
-const GYM_COLOR = '#bf5af2';
 const kg = (v: number) => `${num(v, v % 1 ? 1 : 0)} kg`;
 const setsText = (sets: { w: number; r: number }[]) => sets.map((s) => `${num(s.w, s.w % 1 ? 1 : 0)} × ${s.r}`).join(' · ');
 // The arrow and sign of a routine's volume change; flat within 2 %.
@@ -33,15 +32,15 @@ export function GymTab({ g, gym, error, retry, open }: { g: ProgressView['gym'];
   return (
     <>
       <div className="card">
-        <div className="kicker"><Icon name="gym" small />Racha · semanas con 4 de 5</div>
+        <div className="card-title">Racha · semanas con 4 de 5</div>
         <div className="big num">{g.streak}<small>semanas</small></div>
-        <Bars values={g.perWeek.map((w) => w.sessions)} labels={g.perWeek.map((w) => weekLabel(w.weekStart))} tips={g.perWeek.map((w) => `sem. ${shortDate(w.weekStart)}`)} format={(v) => `${v} sesiones`} color={GYM_COLOR} />
+        <Bars values={g.perWeek.map((w) => w.sessions)} labels={g.perWeek.map((w) => weekLabel(w.weekStart))} tips={g.perWeek.map((w) => `sem. ${shortDate(w.weekStart)}`)} format={(v) => `${v} sesiones`} />
       </div>
       {!gym ? <Pending error={error} onRetry={retry} /> : (
         <>
           <div className="card">
             <button type="button" className="card-open" aria-haspopup="dialog" aria-label="Series por grupo muscular" onClick={() => open(GROUPS_SHEET)}>
-              <div className="kicker"><Icon name="chart" small />Series por grupo · esta semana<Chevron /></div>
+              <div className="card-title">Series por grupo · esta semana<Chevron /></div>
             </button>
             {thisWeek.length === 0 ? <div className="mut">Todavía no hay series esta semana.</div> : thisWeek.map((m) => <Kv key={m.group} label={m.group}>{m.sets.at(-1)} series</Kv>)}
           </div>
@@ -99,7 +98,7 @@ export function gymSheet(key: string, gym: GymView, open: Open): GymSheet | null
       topic: null,
       body: gym.muscles.groups.length === 0 ? <p className="mut">Todavía no hay series.</p> : gym.muscles.groups.map((m) => (
         <Section key={m.group} title={m.group}>
-          <Bars label={`Series de ${m.group} por semana`} values={m.sets} labels={gym.muscles.weeks.map(weekLabel)} tips={gym.muscles.weeks.map((w) => `sem. ${shortDate(w)}`)} format={(v) => `${v} series`} color={GYM_COLOR} />
+          <Bars label={`Series de ${m.group} por semana`} values={m.sets} labels={gym.muscles.weeks.map(weekLabel)} tips={gym.muscles.weeks.map((w) => `sem. ${shortDate(w)}`)} format={(v) => `${v} series`} />
         </Section>
       )),
     };
@@ -132,7 +131,7 @@ export function gymSheet(key: string, gym: GymView, open: Open): GymSheet | null
           {r.policy && <div className="mut3" style={{ marginTop: 4 }}>Regla en openGym: {r.policy}</div>}
           {r.sessions.length > 1 && (
             <Section title="Volumen por sesión">
-              <TrendLine label="Volumen por sesión" values={r.sessions.map((s) => s.volume)} labels={r.sessions.map((s) => shortDate(s.date))} color={GYM_COLOR} format={(v) => `${num(Math.round(v))} kg`} />
+              <TrendLine label="Volumen por sesión" values={r.sessions.map((s) => s.volume)} labels={r.sessions.map((s) => shortDate(s.date))} format={(v) => `${num(Math.round(v))} kg`} />
             </Section>
           )}
           <Section title="Ejercicios"><ExerciseRows exercises={r.exercises} open={open} /></Section>
@@ -154,10 +153,10 @@ export function gymSheet(key: string, gym: GymView, open: Open): GymSheet | null
           {e.history.length > 1 && (
             <>
               <Section title="1RM estimado">
-                <TrendLine label="1RM estimado" values={e.history.map((h) => h.oneRm)} labels={e.history.map((h) => shortDate(h.date))} color={GYM_COLOR} format={kg} />
+                <TrendLine label="1RM estimado" values={e.history.map((h) => h.oneRm)} labels={e.history.map((h) => shortDate(h.date))} format={kg} />
               </Section>
               <Section title="Peso de trabajo">
-                <TrendLine label="Peso de trabajo" values={e.history.map((h) => h.topW)} labels={e.history.map((h) => shortDate(h.date))} color="#0a84ff" format={kg} />
+                <TrendLine label="Peso de trabajo" values={e.history.map((h) => h.topW)} labels={e.history.map((h) => shortDate(h.date))} format={kg} />
               </Section>
             </>
           )}

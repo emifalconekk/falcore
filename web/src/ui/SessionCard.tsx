@@ -16,12 +16,12 @@ const SURFACE_LABEL = { street: 'Calle', treadmill: 'Cinta' } as const;
 function AlertStrip({ alerts, onTreadmill, onMove, onChat }: { alerts: WeatherAlert[]; onTreadmill: () => void; onMove?: () => void; onChat: () => void }) {
   return (
     <div className="wxstrip" role="group" aria-label="Aviso de clima">
-      <div className="row" style={{ gap: 6, fontWeight: 700 }}>
+      <div className="warning">
         {alerts.map((a) => <AlertIcon key={a} alert={a} />)}
-        {alerts.map((a) => ALERT_NAME[a]).join(' · ')}
+        <span>{alerts.map((a) => ALERT_NAME[a]).join(' · ')}</span>
       </div>
       <div className="mut3" style={{ marginTop: 4 }}>{alertWhy(alerts)}</div>
-      <div className="btns" style={{ marginTop: 8 }}>
+      <div className="btns">
         <button type="button" className="btn" onClick={onTreadmill}><Icon name="tread" small />Pasar a cinta</button>
         {onMove && <button type="button" className="btn" onClick={onMove}><Icon name="cal" small />Mover</button>}
         <button type="button" className="btn" onClick={onChat}><Icon name="chat" small />Charlar sobre esto</button>
@@ -69,16 +69,15 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: 
       {alerts.length > 0 && session.status !== 'done' && (
         <AlertStrip alerts={alerts} onTreadmill={() => choose('treadmill')} onMove={onMove} onChat={() => navigate(`/chat/nueva?sesion=${session.id}`)} />
       )}
-      <div className="kicker">
-        <Icon name="run" small />
+      <div className="over">
         {session.extra ? `${kicker} · Extra` : kicker}
-        <span className={`tag ${session.status === 'done' ? 't-green' : 't-blue'}`} style={{ marginLeft: 'auto' }}>
+        <span className={session.status === 'done' ? 'tag t-green' : 'tag'}>
           {session.status === 'done' ? 'Hecha' : KIND_LABEL[session.kind]}
         </span>
       </div>
-      <div className="h2">{session.title}</div>
-      {minutes !== null && <div className="mut" style={{ marginTop: 3 }}>{Math.round(minutes)} min en total</div>}
-      <Segmented label="Dónde" value={surface} onChange={choose} style={{ marginTop: 12 }} options={[
+      <div className="h2 session-name">{session.title}</div>
+      {minutes !== null && <div className="mut" style={{ marginTop: 4 }}>{Math.round(minutes)} min en total</div>}
+      <Segmented label="Dónde" value={surface} onChange={choose} style={{ marginTop: 16 }} options={[
         { value: 'treadmill', label: <><Icon name="tread" small />Cinta</> },
         { value: 'street', label: <><Icon name="road" small />Calle</> },
       ]} />
@@ -88,10 +87,8 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: 
       {bestHour && (
         <>
           <div className="divider" />
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <div className="kicker" style={{ margin: 0 }}><Icon name="sun" small />Mejor horario</div>
-            <span className="mut">{bestHour.tomorrow && 'Mañana '}<b style={{ color: 'var(--tx)' }}>{bestHour.time}</b> · {Math.round(bestHour.tempC)} °C{bestHour.dewC !== undefined && ` · rocío ${Math.round(bestHour.dewC)} °C`}</span>
-          </div>
+          <div className="mut">Mejor horario</div>
+          <div>{bestHour.tomorrow && 'Mañana '}<b>{bestHour.time}</b> · {Math.round(bestHour.tempC)} °C{bestHour.dewC !== undefined && ` · rocío ${Math.round(bestHour.dewC)} °C`}</div>
           {bestHour.tomorrow && <div className="mut" style={{ marginTop: 4 }}>Hoy ya no quedan buenas horas.</div>}
         </>
       )}

@@ -81,7 +81,7 @@ export function SleepGoals() {
       <div className="card list">
         {SLEEP_GOAL_KINDS.map((kind) => <GoalRow key={kind} kind={kind} goal={data?.find((g) => g.kind === kind)} reload={reload} />)}
       </div>
-      <div className="mut3" style={{ margin: '0 4px 16px' }}>El avance de cada una se ve en la pestaña Sueño.</div>
+      <div className="mut3" style={{ margin: '0 0 16px' }}>El avance de cada una se ve en la pestaña Sueño.</div>
     </Screen>
   );
 }
