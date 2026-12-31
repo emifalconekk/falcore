@@ -65,6 +65,14 @@ function isEasy(hr: Range, easyHr: Range): boolean {
   return hr[0] >= easyHr[0] && hr[1] <= easyHr[1];
 }
 
+const isEasyRun = (step: RunStep | undefined, easyHr: Range): boolean => step?.kind === 'run' && step.hr !== undefined && step.hr[1] <= easyHr[1];
+
+/** An easy step right after reps that already end recovering: the same easy block twice. */
+export function repeatsCooldown(main: RunStep[], easyHr: Range): boolean {
+  const [before, last] = main.slice(-2);
+  return before?.kind === 'repeat' && before.steps.at(-1)?.kind === 'recover' && isEasyRun(last, easyHr);
+}
+
 export type WarmupRules = { streetTrotMinutes: number; easyHr: Range; treadmillWalk: string };
 
 /**
@@ -78,7 +86,7 @@ export function stepsFor(session: PlannedSession, surface: Surface, rules: Warmu
     if (!needsWarmup) return session.main;
     const [first, ...rest] = session.main;
     // A session that already starts easy brings its own warm-up: a second one would repeat it.
-    if (first?.kind === 'run' && first.hr && first.hr[1] <= rules.easyHr[1]) return [{ ...first, note: trot.note }, ...rest];
+    if (first?.kind === 'run' && isEasyRun(first, rules.easyHr)) return [{ ...first, note: trot.note }, ...rest];
     return [trot, ...session.main];
   }
   const walk: RunStep = { kind: 'recover', minutes: 5, note: rules.treadmillWalk };
