@@ -74,8 +74,12 @@ export type WarmupRules = { streetTrotMinutes: number; easyHr: Range; treadmillW
 export function stepsFor(session: PlannedSession, surface: Surface, rules: WarmupRules, easyPace?: EasyPace): RunStep[] {
   const needsWarmup = session.kind === 'quality' || session.kind === 'test';
   if (surface === 'street') {
-    const trot: RunStep = { kind: 'run', minutes: rules.streetTrotMinutes, hr: rules.easyHr, note: 'trote suave de calentamiento' };
-    return needsWarmup ? [trot, ...session.main] : session.main;
+    const trot = { kind: 'run', minutes: rules.streetTrotMinutes, hr: rules.easyHr, note: 'trote suave de calentamiento' } satisfies RunStep;
+    if (!needsWarmup) return session.main;
+    const [first, ...rest] = session.main;
+    // A session that already starts easy brings its own warm-up: a second one would repeat it.
+    if (first?.kind === 'run' && first.hr && first.hr[1] <= rules.easyHr[1]) return [{ ...first, note: trot.note }, ...rest];
+    return [trot, ...session.main];
   }
   const walk: RunStep = { kind: 'recover', minutes: 5, note: rules.treadmillWalk };
   const byHr = (steps: RunStep[]): RunStep[] =>

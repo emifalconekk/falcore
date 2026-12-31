@@ -62,6 +62,17 @@ describe('stepsFor', () => {
     expect(stepsFor(easy!, 'treadmill', RULES)[1]!).not.toHaveProperty('note');
   });
 
+  it('street: a quality session that already starts easy keeps that step as its only warm-up', () => {
+    const reps = { kind: 'repeat' as const, times: 2, steps: [{ kind: 'run' as const, minutes: 9, hr: [160, 170] as const }, { kind: 'recover' as const, minutes: 3 }] };
+    const session = { date: '2030-03-06', kind: 'quality' as const, title: "Tempo 2×9'", main: [{ kind: 'run' as const, minutes: 15, hr: EASY, note: 'suave' }, reps] };
+    expect(stepsFor(session, 'street', RULES)).toEqual([{ kind: 'run', minutes: 15, hr: EASY, note: 'trote suave de calentamiento' }, reps]);
+  });
+
+  it('street: a first step harder than easy still gets the warm-up before it', () => {
+    const tempo = { date: '2030-03-06', kind: 'quality' as const, title: "Tempo 20'", main: [{ kind: 'run' as const, minutes: 20, hr: [135, 160] as const }] };
+    expect(stepsFor(tempo, 'street', RULES)).toHaveLength(2);
+  });
+
   it('easy runs get no extra warm-up on the street', () => {
     expect(stepsFor(easy!, 'street', RULES)).toEqual(easy!.main);
   });
