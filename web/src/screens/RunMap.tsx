@@ -16,14 +16,14 @@ import { Section, Stats } from '../ui/SheetParts';
 const PERIODS: { value: Period; label: string }[] = [{ value: 'month', label: 'Mes' }, { value: 'year', label: 'Año' }, { value: 'all', label: 'Histórico' }];
 const MEASURES: { value: MapMeasure; label: string }[] = [{ value: 'km', label: 'Kilómetros' }, { value: 'pace', label: 'Ritmo' }, { value: 'hr', label: 'Pulso' }];
 
-const ppm = (v: number) => `${whole(v)} ppm`;
+const lpm = (v: number) => `${whole(v)} lpm`;
 const runsText = (n: number) => (n === 1 ? '1 corrida' : `${n} corridas`);
 const nameOf = (p: RunPlace) => p.name ?? 'Sin nombre';
 
 /** The same numbers the colors show, for a whole place. */
 function placeValue(p: RunPlace, measure: MapMeasure): string {
   const value = measureOf({ km: p.km, seconds: p.seconds, hr: p.avgHr }, measure);
-  return value === null ? '—' : measure === 'km' ? km(value) : measure === 'pace' ? pace(value) : ppm(value);
+  return value === null ? '—' : measure === 'km' ? km(value) : measure === 'pace' ? pace(value) : lpm(value);
 }
 
 function spotsOf(places: RunPlace[], measure: MapMeasure, scale: MeasureScale | null): Spot[] {
@@ -58,7 +58,7 @@ export function RunMapCard({ onOpen }: { onOpen: () => void }) {
 function Ramp({ measure, scale }: { measure: MapMeasure; scale: MeasureScale | null }) {
   const [colors] = useState(() => rampOf(getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').split(',').map(Number)));
   if (!scale) return <p className="mut" style={{ marginTop: 12 }}>Estas corridas no tienen pulso guardado.</p>;
-  const [low, high] = measure === 'km' ? ['Menos km', 'Más km'] : measure === 'pace' ? [pace(scale.low), pace(scale.high)] : [ppm(scale.low), ppm(scale.high)];
+  const [low, high] = measure === 'km' ? ['Menos km', 'Más km'] : measure === 'pace' ? [pace(scale.low), pace(scale.high)] : [lpm(scale.low), lpm(scale.high)];
   return <div className="map-ramp num"><span>{low}</span><i style={{ background: `linear-gradient(90deg,${colors.join(',')})` }} /><span>{high}</span></div>;
 }
 

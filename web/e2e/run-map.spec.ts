@@ -53,7 +53,7 @@ test('the color can show pace or heart rate, with what each end means', async ({
   await expect(sheet.locator('.place').first()).toContainText('/km');
   expect(await picture(page)).not.toBe(heat);
   await sheet.getByRole('radio', { name: 'Pulso' }).click();
-  await expect(sheet.locator('.map-ramp')).toHaveText(/\d+ ppm\d+ ppm/);
+  await expect(sheet.locator('.map-ramp')).toHaveText(/\d+ lpm\d+ lpm/);
 });
 
 test('one finger moves the map and two bring it closer; the sheet stays where it was', async ({ page }) => {
