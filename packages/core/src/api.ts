@@ -16,6 +16,8 @@ export type SessionView = {
   activityId: string | null;
   street: RunStep[];
   treadmill: RunStep[];
+  /** About how long it is on the street; missing in answers saved before it existed. */
+  km?: number | null;
   /** The version on the watch; `current` until the session changes after it was sent. */
   watch?: { surface: Surface; current: boolean } | null;
   /** Added from the chat: it does not count towards the plan. */

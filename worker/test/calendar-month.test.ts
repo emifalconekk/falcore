@@ -13,11 +13,12 @@ const call = (path: string) => app.request(`/api${path}`, { headers: { Cookie: c
 // The route takes today from the clock, so the plan sits a few days ahead of it.
 const TODAY = localDate('America/Montevideo');
 const RUN_DAY = addDays(TODAY, 1);
+const LONG_DAY = addDays(TODAY, 15);
 
 beforeAll(async () => {
   env = { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' };
   await seedProfile(ctx.db);
-  await seedPlan(ctx.db, [{ id: 'e', date: RUN_DAY, kind: 'easy', title: 'Suave', main: [] }]);
+  await seedPlan(ctx.db, [{ id: 'e', date: RUN_DAY, kind: 'easy', title: 'Suave', main: [] }, { id: 'l', date: LONG_DAY, kind: 'long', title: 'Larga', main: [{ kind: 'run', km: 14, hr: [120, 140] }] }]);
   cookie = `panel_session=${await createSession(ctx.db)}`;
 });
 
@@ -25,6 +26,12 @@ describe('the month and the day', () => {
   it('the month brings only what the grid shows: no move options', async () => {
     const days = (await (await call(`/calendar?from=${addDays(TODAY, -10)}&to=${addDays(TODAY, 20)}`)).json()) as CalendarDay[];
     expect(days.find((d) => d.date === RUN_DAY)).toMatchObject({ run: { id: 'e' }, moveOptions: [] });
+  });
+
+  it('each planned run says about how many km it is, and null when its steps cannot tell', async () => {
+    const days = (await (await call(`/calendar?from=${TODAY}&to=${addDays(TODAY, 20)}`)).json()) as CalendarDay[];
+    expect(days.find((d) => d.date === LONG_DAY)!.run!.km).toBe(14);
+    expect(days.find((d) => d.date === RUN_DAY)!.run!.km).toBeNull();
   });
 
   it('the day brings its detail, with where the run can move', async () => {
