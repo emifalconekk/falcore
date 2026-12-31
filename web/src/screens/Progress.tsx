@@ -33,7 +33,7 @@ function Opens({ sheet, label, open, children }: { sheet: string; label: string;
   );
 }
 
-function Running({ r, open }: { r: ProgressView['running']; open: (key: string) => void }) {
+function Running({ r, mapOpen, open }: { r: ProgressView['running']; mapOpen: boolean; open: (key: string) => void }) {
   return (
     <>
       <div className="card">
@@ -84,7 +84,7 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
         <PeriodChart metric="km" kind="bars" label="Km corridos" format={km} />
         {r.longRunCapKm !== null && <div className="mut3" style={{ marginTop: 6 }}>La próxima larga puede llegar a {num(r.longRunCapKm, 1)} km (+10 % sobre la más larga del mes).</div>}
       </div>
-      <RunMapCard onOpen={() => open(MAP)} />
+      <RunMapCard covered={mapOpen} onOpen={() => open(MAP)} />
       {r.load.length > 0 && (
         <div className="card">
           <Opens sheet="load" label="Carga aguda vs crónica" open={open}><div className="card-title">Carga aguda vs crónica<Chevron /></div></Opens>
@@ -116,7 +116,7 @@ export function Progress() {
   return (
     <Screen title="Progreso" action={history}>
       <Segmented label="Sección" value={panel} onChange={setPanel} options={[...PANELS]} style={{ marginBottom: 20 }} />
-      {!data ? <Pending error={error} onRetry={reload} /> : panel === 'running' ? <Running r={data.running} open={openDetail} /> : panel === 'gimnasio' ? <GymTab g={data.gym} gym={gymApi.data} error={gymApi.error} retry={gymApi.reload} open={openDetail} /> : <GoalsTab p={data} open={openDetail} />}
+      {!data ? <Pending error={error} onRetry={reload} /> : panel === 'running' ? <Running r={data.running} mapOpen={detail === MAP} open={openDetail} /> : panel === 'gimnasio' ? <GymTab g={data.gym} gym={gymApi.data} error={gymApi.error} retry={gymApi.reload} open={openDetail} /> : <GoalsTab p={data} open={openDetail} />}
       <Sheet open={shown !== null && data !== undefined} title={shown?.title ?? ''} onClose={closeDetail}>
         {shown && data && shown.render(data)}
         <div className="btns">

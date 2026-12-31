@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { LatLon } from '@panel/core';
 import { reducedMotion, SLOW_MS } from '../lib/durations';
 import { Icon } from '../ui/Icon';
-import { draw, rampOf, readWorld, type Ink, type Spot, type Streets, type World } from './draw';
+import { draw, readWorld, type Ink, type Spot, type Streets, type World } from './draw';
 import { useMapGestures } from './useMapGestures';
 import { between, dragTo, fitView, scaleBar, worldView, type Point, type Size, type View } from './view';
 
@@ -13,7 +13,7 @@ const TRIP_MS = SLOW_MS * 2;
 function readInk(): Ink & { font: string } {
   const css = getComputedStyle(document.documentElement);
   const token = (name: string) => css.getPropertyValue(name).trim();
-  return { land: token('--fill2'), border: '#5b5b60', text: token('--tx'), back: token('--bg'), ramp: rampOf(token('--accent-rgb').split(',').map(Number)), font: getComputedStyle(document.body).fontFamily };
+  return { land: token('--fill2'), border: '#5b5b60', text: token('--tx'), back: token('--bg'), font: getComputedStyle(document.body).fontFamily };
 }
 
 function useWorld(): World | null {

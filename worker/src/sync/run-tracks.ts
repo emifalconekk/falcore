@@ -14,7 +14,7 @@ export async function syncRunTracks(db: D1Database, call: ToolCaller): Promise<n
   for (const { id } of pending.results) {
     try {
       const track = readTrack(await call<unknown>('get_activity_details', { activityId: Number(id), metrics: TRACK_METRICS }));
-      await db.prepare('INSERT INTO run_tracks (activity_id, track) VALUES (?, ?)').bind(id, track && JSON.stringify(track)).run();
+      await db.prepare('INSERT INTO run_tracks (activity_id, track) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(id, track && JSON.stringify(track)).run();
       done += 1;
     } catch (error) {
       failure ??= error;

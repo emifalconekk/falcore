@@ -19,7 +19,7 @@ const GARMIN_DAYS = 3;
 // First sync fills more history; 10 days keeps one run under the Workers subrequest limit.
 const GARMIN_FIRST_DAYS = 10;
 
-async function logged<T>(db: D1Database, source: string, task: () => Promise<T>): Promise<T | string> {
+export async function logged<T>(db: D1Database, source: string, task: () => Promise<T>): Promise<T | string> {
   try {
     const result = await task();
     await db.prepare('INSERT INTO sync_log (at, source, ok, detail) VALUES (?, ?, 1, ?)').bind(new Date().toISOString(), source, JSON.stringify(result)).run();
