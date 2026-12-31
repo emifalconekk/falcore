@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { SessionView, Surface, TodayView, WeatherAlert } from '@panel/core';
 import { api, ApiError } from '../lib/api';
+import { useOffline } from '../lib/connection';
 import { useRunChat } from '../lib/runChat';
 import { DrawnCheck } from './DrawnCheck';
 import { Icon } from './Icon';
@@ -38,6 +39,7 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: 
   const [sending, setSending] = useState(false);
   const [justSent, setJustSent] = useState(false);
   const toast = useToast();
+  const offline = useOffline();
   const openRunChat = useRunChat();
   const navigate = useNavigate();
   const steps = surface === 'street' ? session.street : session.treadmill;
@@ -103,7 +105,7 @@ export function SessionCard({ session, kicker, bestHour, alerts = [], onMove }: 
           {onWatch?.current && onWatch.surface === surface ? (
             <span className="tag t-green" role="status">{justSent ? <DrawnCheck /> : <Icon name="check" small />}En el reloj · {SURFACE_LABEL[surface]}</span>
           ) : (
-            <button type="button" className="btn pri" onClick={sendToWatch} disabled={sending}>
+            <button type="button" className="btn pri" onClick={sendToWatch} disabled={sending || offline}>
               <Icon name="watch" />{sending ? 'Mandando…' : onWatch ? 'Volver a mandar' : 'Mandar al reloj'}
             </button>
           )}

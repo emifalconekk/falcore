@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { DEFAULT_TODAY_CARDS, validTodayCards, type TodayCard } from '@panel/core';
 import type { IconName } from '../ui/Icon';
 import { useToast } from '../ui/Toast';
-import { api, CACHE_PREFIX, saveAnswer, useApi } from './api';
+import { api, useApi } from './api';
+import { readSaved, saveAnswer } from './saved';
 
 type CardInfo = { name: string; icon: IconName; about: string; wide: boolean };
 
@@ -28,9 +29,7 @@ type Settings = { todayCards?: unknown };
 
 /** Mirrors a saved layout into the cached /settings so a reload opens with it. */
 function cacheLayout(cards: TodayCard[]) {
-  const key = `${CACHE_PREFIX}/settings`;
-  const cached = JSON.parse(localStorage.getItem(key) ?? '{}') as Settings;
-  saveAnswer('/settings', { ...cached, todayCards: cards });
+  saveAnswer('/settings', { ...readSaved<Settings>('/settings'), todayCards: cards });
 }
 
 /** Which cards Today shows and in what order; saving is optimistic and rolls back if it fails. */

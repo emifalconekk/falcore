@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { type TodayCard, type TodayView } from '@panel/core';
 import { api, useApi } from '../lib/api';
+import { useOffline } from '../lib/connection';
 import { longDate, sinceText } from '../lib/format';
 import { CARDS, useTodayCards } from '../lib/todayCards';
 import { Icon } from '../ui/Icon';
@@ -16,6 +17,7 @@ import { TODAY_DETAILS } from './TodayDetails';
 
 function SyncChip({ lastAt, onSynced }: { lastAt: string | null; onSynced: () => void }) {
   const [busy, setBusy] = useState(false);
+  const offline = useOffline();
   const toast = useToast();
   const fresh = lastAt !== null && Date.now() - Date.parse(lastAt) < 2 * 3_600_000;
   async function sync() {
@@ -32,7 +34,7 @@ function SyncChip({ lastAt, onSynced }: { lastAt: string | null; onSynced: () =>
     }
   }
   return (
-    <button type="button" className="chip" onClick={sync} disabled={busy} aria-busy={busy} aria-label={`Sincronizar Garmin, último hace ${sinceText(lastAt)}`}>
+    <button type="button" className="chip" onClick={sync} disabled={busy || offline} aria-busy={busy} aria-label={`Sincronizar Garmin, último hace ${sinceText(lastAt)}`}>
       <span className="dot" style={fresh ? undefined : { background: 'var(--orange)', boxShadow: 'none' }} />
       Garmin · {busy ? 'sincronizando' : sinceText(lastAt)}
       <Icon name="sync" small style={busy ? { animation: 'spin 1s linear infinite' } : undefined} />

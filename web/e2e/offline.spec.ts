@@ -15,6 +15,10 @@ async function withSignal(page: Page, overrides: Parameters<typeof mockApi>[1] =
 }
 
 const saved = (page: Page, path: string) => page.evaluate((key) => localStorage.getItem(key), `panel:${path}`);
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00Z`));
+});
+
 const notice = (page: Page) => page.getByText(/^Sin conexión · datos de las \d{1,2}:\d{2}\./);
 
 test('with a signal that never answers, the app opens at once with what it saved and then says so', async ({ page }) => {
@@ -46,6 +50,12 @@ test('screens never opened are there without signal', async ({ page }) => {
   await page.getByRole('link', { name: /Mi charla/ }).click();
   await expect(page.getByText('Mañana descansá.')).toBeVisible();
   await expect(page.getByLabel('Mensaje')).toBeDisabled();
+  // Under the chat's fixed bar it would be cut off.
+  const uncovered = await notice(page).evaluate((el) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    return [top + 2, bottom - 2].every((y) => el.contains(document.elementFromPoint((left + right) / 2, y)));
+  });
+  expect(uncovered).toBe(true);
 });
 
 test('what needs signal is off without it, and comes back on its own with fresh data', async ({ page }) => {
