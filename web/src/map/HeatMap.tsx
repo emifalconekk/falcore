@@ -1,14 +1,19 @@
 // The map itself. Still, it is a picture of the world; otherwise it moves with the fingers and the three buttons.
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { LatLon } from '@panel/core';
 import { reducedMotion, SLOW_MS } from '../lib/durations';
 import { Icon } from '../ui/Icon';
-import { draw, readWorld, type Ink, type Spot, type Streets, type World } from './draw';
+import { COAST, draw, readWorld, type Ink, type Spot, type Streets, type World } from './draw';
+import type { City } from './drawTiles';
+import { bringTile, keptTiles, tilesIn, type Tile } from './tiles';
 import { useMapGestures } from './useMapGestures';
-import { between, dragTo, fitView, scaleBar, worldView, type Point, type Size, type View } from './view';
+import { between, dragTo, fitView, metresPerPx, scaleBar, worldView, type Point, type Size, type View } from './view';
 
 const ZOOM_STEP = 2.5;
 const TRIP_MS = SLOW_MS * 2;
+/** The map has to stay still this long before it asks for streets: a trip would ask for all the ones on its way. */
+const SETTLED_MS = 120;
+const NO_TILES: Tile[] = [];
 
 function readInk(): Ink & { font: string } {
   const css = getComputedStyle(document.documentElement);
@@ -40,6 +45,26 @@ function useSize(canvas: RefObject<HTMLCanvasElement | null>): Size | null {
   return size;
 }
 
+function useSettled(view: View | null): boolean {
+  const [settled, setSettled] = useState<View | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(view), SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [view]);
+  return view === settled;
+}
+
+/** The streets for this view, once it is close enough to have any. */
+function useTiles(view: View | null, size: Size | null, settled: boolean): Tile[] {
+  const [arrived, setArrived] = useState(0);
+  const ids = useMemo(() => (view && size && metresPerPx(view) < COAST.from ? tilesIn(view, size) : []), [view, size]);
+  useEffect(() => {
+    if (settled) ids.forEach((id) => void bringTile(id).then((isNew) => isNew && setArrived((n) => n + 1)));
+  }, [ids, settled]);
+  // `arrived` is why it looks again at what is on the phone.
+  return useMemo(() => (arrived >= 0 && ids.length ? keptTiles(ids) : NO_TILES), [ids, arrived]);
+}
+
 type Props = { label: string; spots: Spot[]; streets?: Streets | null; /** Where to look; a new list travels there. */ target?: LatLon[]; still?: boolean };
 
 export function HeatMap({ label, spots, streets = null, target, still = false }: Props) {
@@ -48,6 +73,9 @@ export function HeatMap({ label, spots, streets = null, target, still = false }:
   const size = useSize(canvas);
   const [ink] = useState(readInk);
   const [view, setView] = useState<View | null>(null);
+  const settled = useSettled(view);
+  const tiles = useTiles(still ? null : view, size, settled);
+  const city = useRef<City | null>(null);
   const latest = useRef(view);
   const trip = useRef(0);
 
@@ -81,8 +109,8 @@ export function HeatMap({ label, spots, streets = null, target, still = false }:
   useMapGestures(canvas, still ? null : drag);
 
   useEffect(() => {
-    if (canvas.current && view && size) draw(canvas.current, { view, size, world, spots, streets, ink, font: ink.font });
-  }, [view, size, world, spots, streets, ink]);
+    if (canvas.current && view && size) city.current = draw(canvas.current, { view, size, world, spots, streets, tiles, settled, ink, font: ink.font }, city.current);
+  }, [view, size, world, spots, streets, tiles, settled, ink]);
 
   const picture = <canvas ref={canvas} role="img" aria-label={label} />;
   if (still) return <div className="map still">{picture}</div>;

@@ -19,9 +19,11 @@
     "vite-plugin-pwa": "^2.0.0"
   },
   "dependencies": {
+    "@mapbox/vector-tile": "^3.0.0",
     "@panel/core": "*",
     "@panel/scriptable": "*",
     "@simplewebauthn/browser": "^14.2.0",
+    "pbf": "^5.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.5"

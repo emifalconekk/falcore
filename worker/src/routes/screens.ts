@@ -8,7 +8,6 @@ import { recentActivities, threadIdFor } from '../db/queries';
 import { buildCalendar } from '../views/calendar';
 import { buildGym } from '../views/gym';
 import { buildProgress } from '../views/progress';
-import { buildRunMap, runTracks } from '../views/run-map';
 import { buildSeries } from '../views/series';
 import { runPace } from '../views/run-pace';
 import { activityView } from '../views/shared';
@@ -18,9 +17,6 @@ import type { ActivityDetail } from '@panel/core';
 import { buildSleep } from '../views/sleep';
 import { buildToday } from '../views/today';
 import { analysisNotice, waitForAnalysis } from '../sync/analysis-notice';
-import { mcpCaller } from '../sync/mcp-client';
-import { logged } from '../sync/run';
-import { syncRunTracks } from '../sync/run-tracks';
 import { vapidKeys } from '../sync/vapid';
 
 const MAX_CALENDAR_DAYS = 62;
@@ -33,15 +29,6 @@ export const screens = new Hono<AppEnv>()
   })
   .get('/sleep', async (c) => c.json(await buildSleep(c.env.DB, localDate(c.env.TIMEZONE))))
   .get('/progress', async (c) => c.json(await buildProgress(c.env.DB, localDate(c.env.TIMEZONE))))
-  .get('/map', async (c) => c.json(await buildRunMap(c.env.DB, localDate(c.env.TIMEZONE))))
-  .get('/map/tracks', async (c) => c.json(await runTracks(c.env.DB)))
-  // A few more routes from Garmin, for the open map: each call has its own allowance of requests, a longer sync would run out.
-  .post('/map/tracks', async (c) => {
-    const { DB, GARMIN_URL, GARMIN_KEY, TIMEZONE } = c.env;
-    if (!GARMIN_URL || !GARMIN_KEY) return c.json({ error: 'garmin_not_configured' }, 503);
-    await logged(DB, 'run_tracks', () => syncRunTracks(DB, mcpCaller(GARMIN_URL, GARMIN_KEY)));
-    return c.json({ pending: (await buildRunMap(DB, localDate(TIMEZONE))).pending });
-  })
   .get('/series', async (c) => {
     const { metric, period } = c.req.query();
     if (!SERIES_METRICS.includes(metric as SeriesMetric) || !PERIODS.includes(period as Period)) return c.json({ error: 'invalid_series' }, 400);

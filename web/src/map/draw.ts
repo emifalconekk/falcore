@@ -1,5 +1,7 @@
 // Paints the map on a canvas: the world from afar, the streets up close.
 import type { Heat, LatLon } from '@panel/core';
+import { cityFor, overlap, placeCity, SEA, type Box, type City } from './drawTiles';
+import type { Tile } from './tiles';
 import { metresPerPx, project, toScreen, type Point, type Size, type View } from './view';
 
 type Packed = { arcs: number[][]; land: number[][]; borders: number[] };
@@ -10,8 +12,8 @@ export type Ink = { land: string; border: string; text: string; back: string };
 
 /** How many metres a px covers where one drawing gives way to the other. */
 const SPOTS_TO_STREETS = { from: 400, to: 90 };
-/** The coast is about 4 km off in places: up close it would run through the streets. */
-const COAST = { from: 900, to: 250 };
+/** The world gives way to the streets of the city: its coast is about 4 km off in places. */
+export const COAST = { from: 900, to: 250 };
 /** The usual colors of a heat map, from cold to hot. The same in every season: here they are a scale, not decoration. */
 export const HEAT_RAMP = ['#3d6bff', '#1f9dff', '#12c8e8', '#1fd8a0', '#6fdc4a', '#c9e02c', '#ffd21f', '#ffa012', '#ff6a14', '#ff2a1c'];
 
@@ -64,9 +66,10 @@ function closeness(view: View, { from, to }: { from: number; to: number }): numb
   return Math.min(1, Math.max(0, t));
 }
 
-type Scene = { view: View; size: Size; world: World | null; spots: Spot[]; streets: Streets | null; ink: Ink; font: string };
+type Scene = { view: View; size: Size; world: World | null; spots: Spot[]; streets: Streets | null; tiles: Tile[]; settled: boolean; ink: Ink; font: string };
 
-export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
+/** Give back the city it returns the next time. */
+export function draw(canvas: HTMLCanvasElement, scene: Scene, before: City | null): City | null {
   const { size } = scene;
   const ratio = Math.min(3, devicePixelRatio || 1);
   const [width, height] = [Math.round(size.width * ratio), Math.round(size.height * ratio)];
@@ -74,17 +77,25 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
   const ctx = canvas.getContext('2d')!;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, size.width, size.height);
+  const city = cityFor(scene, before, ratio);
+  if (city) placeCity(ctx, city, 'streets', scene.view, size);
   drawWorld(ctx, scene, ratio);
   const close = scene.streets ? closeness(scene.view, SPOTS_TO_STREETS) : 0;
   if (close > 0) drawStreets(ctx, scene, close);
+  if (city) placeCity(ctx, city, 'names', scene.view, size);
   if (close < 1) drawSpots(ctx, scene, 1 - close);
+  return city;
 }
 
-function drawWorld(ctx: CanvasRenderingContext2D, { view, size, world, ink }: Scene, ratio: number): void {
+function drawWorld(ctx: CanvasRenderingContext2D, { view, size, world, streets, ink }: Scene, ratio: number): void {
   const alpha = 1 - closeness(view, COAST);
   if (!world || alpha === 0) return;
   ctx.save();
   ctx.globalAlpha = alpha;
+  if (streets) {
+    ctx.fillStyle = SEA;
+    ctx.fillRect(0, 0, size.width, size.height);
+  }
   const corner = toScreen({ x: 0, y: 0 }, view, size);
   ctx.setTransform(view.scale * ratio, 0, 0, view.scale * ratio, corner.x * ratio, corner.y * ratio);
   ctx.fillStyle = ink.land;
@@ -122,8 +133,6 @@ function drawStreets(ctx: CanvasRenderingContext2D, { view, size, streets }: Sce
   ctx.restore();
 }
 
-type Box = { left: number; right: number; top: number; bottom: number };
-const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const MOST_LABELS_FROM = 6000; // metres per px: farther away every name would sit on the same spot
 
 function drawSpots(ctx: CanvasRenderingContext2D, scene: Scene, alpha: number): void {

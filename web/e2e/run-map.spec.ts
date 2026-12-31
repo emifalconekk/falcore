@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { RunMapView } from '@panel/core';
 import { mockApi } from './fixtures';
 import { runMap, runTracks } from './map-fixtures';
+import { mockStreets } from './street-tile';
 
 async function openMap(page: Page, view: RunMapView = runMap, path = '/progreso?detalle=mapa') {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -79,6 +80,37 @@ test('one finger moves the map and two bring it closer; the sheet stays where it
   expect(await sheet.boundingBox()).toEqual(before);
   expect(await sheet.locator('.sheet-body').evaluate((el) => el.scrollTop)).toBe(0);
   expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
+});
+
+test('up close it shows the streets of the city, and from afar it does not ask for them', async ({ page }) => {
+  const sheet = await openMap(page);
+  const asked = await mockStreets(page);
+  await expect(scale(page)).toHaveText('100 km');
+  await page.waitForTimeout(400);
+  expect(asked).toEqual([]);
+  await sheet.locator('.place').first().click();
+  await expect(scale(page)).toHaveText('1 km');
+  const bare = await picture(page);
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await expect.poll(() => picture(page)).not.toBe(bare);
+  // A handful covers the map, all of the same zoom, each asked for once.
+  expect(asked.length).toBeLessThanOrEqual(9);
+  expect(new Set(asked).size).toBe(asked.length);
+  expect(new Set(asked.map((path) => path.split('/')[4])).size).toBe(1);
+  await expect(sheet).toContainText('OpenStreetMap');
+});
+
+test('if the streets do not arrive, the routes are still there', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const sheet = await openMap(page);
+  await page.route('**/api/map/tiles/**', (route) => route.fulfill({ status: 502, json: { error: 'no_streets' } }));
+  const failed = page.waitForResponse('**/api/map/tiles/**');
+  await sheet.locator('.place').first().click();
+  await failed;
+  await expect(scale(page)).toHaveText('1 km');
+  await expect(sheet.locator('.place-stats')).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('the buttons do the same as the fingers', async ({ page }) => {

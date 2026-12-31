@@ -116,6 +116,7 @@ function Explorer({ view, tracks }: { view: RunMapView; tracks: Record<string, n
         </>
       )}
       <LeftOut summary={summary} pending={view.pending} />
+      <p className="mut" style={{ marginTop: 16 }}>Calles de OpenFreeMap © OpenMapTiles, con datos de OpenStreetMap.</p>
     </>
   );
 }
