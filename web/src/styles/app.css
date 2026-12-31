@@ -304,6 +304,23 @@ main:has(.pinned-screen){padding-bottom:var(--bar)}
 .pinned-head .back{justify-content:center;width:44px;margin:0;padding:0}
 .pinned-head h1{font-size:var(--fs-body);font-weight:600;line-height:1.3;text-align:center}
 .pinned-bar .banner{margin:0 8px 6px}
+/* The map of the runs: only it answers to two fingers. */
+.map{position:relative;height:340px;margin:12px 0;border:1px solid var(--edge);border-radius:var(--r);overflow:hidden}
+.map canvas{display:block;width:100%;height:100%;touch-action:none}
+.map.still{height:190px;margin:12px 0 0;border:0;border-radius:0}
+.map.still canvas{touch-action:auto}
+.map .chip{border:1px solid var(--edge)}
+.map-tools{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}
+.map-world{position:absolute;right:10px;top:10px}
+.map-scale{position:absolute;left:14px;bottom:12px;font-size:var(--fs-label);line-height:1.2;color:var(--soft);pointer-events:none}
+.map-scale i{display:block;height:6px;margin-bottom:4px;border:solid var(--soft);border-width:0 2px 2px}
+.map-ramp{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:var(--fs-label);color:var(--tx2)}
+.map-ramp i{flex:1;height:8px;border-radius:4px}
+.place{width:100%;padding-inline:0;background:none;border:0;border-top:1px solid var(--line);font:inherit;text-align:left;cursor:pointer}
+.place b{flex:none;font-size:var(--fs-body);font-weight:600}
+.place[aria-expanded=true] .an{color:var(--accent)}
+.place-stats{padding:0 0 16px}
+.place-stats .stat3{margin-top:0}
 /* Keyboard open (lib/keyboard.ts): the chat takes just what the keys leave in view, and the tab bar steps aside. */
 .keyboard .tabbar{display:none}
 .keyboard .pinned-screen{position:fixed;top:var(--view-top);left:0;right:0;height:calc(var(--view-height) - 6px);min-height:0;max-width:430px;margin:0 auto;padding:0 var(--gutter);overflow-y:auto;overscroll-behavior:contain}

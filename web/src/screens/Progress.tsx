@@ -13,6 +13,7 @@ import { Stats } from '../ui/SheetParts';
 import { goalSheet, GoalsTab } from './GoalsProgress';
 import { GymTab, gymSheet, useGymChat } from './GymProgress';
 import { EfficiencyLine, PROGRESS_DETAILS } from './ProgressDetails';
+import { RunMapCard, RunMapDetail } from './RunMap';
 
 const PANELS = [
   { value: 'running', label: 'Running' },
@@ -20,6 +21,8 @@ const PANELS = [
   { value: 'metas', label: 'Metas' },
 ] as const;
 type Panel = (typeof PANELS)[number]['value'];
+
+const MAP = 'mapa';
 
 /** The card's header opens its sheet; the chart below keeps its own period selector. */
 function Opens({ sheet, label, open, children }: { sheet: string; label: string; open: (key: string) => void; children: ReactNode }) {
@@ -81,6 +84,7 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
         <PeriodChart metric="km" kind="bars" label="Km corridos" format={km} />
         {r.longRunCapKm !== null && <div className="mut3" style={{ marginTop: 6 }}>La próxima larga puede llegar a {num(r.longRunCapKm, 1)} km (+10 % sobre la más larga del mes).</div>}
       </div>
+      <RunMapCard onOpen={() => open(MAP)} />
       {r.load.length > 0 && (
         <div className="card">
           <Opens sheet="load" label="Carga aguda vs crónica" open={open}><div className="card-title">Carga aguda vs crónica<Chevron /></div></Opens>
@@ -104,7 +108,7 @@ export function Progress() {
   const shown = detail && Object.hasOwn(PROGRESS_DETAILS, detail) ? PROGRESS_DETAILS[detail]! : null;
   // The gym detail loads only when the gym tab or one of its sheets is open.
   const goal = detail && data && !shown ? goalSheet(detail, data) : null;
-  const gymKey = detail !== null && !shown && !goal;
+  const gymKey = detail !== null && detail !== MAP && !shown && !goal;
   const gymApi = useApi<GymView>(panel === 'gimnasio' || gymKey ? '/gym' : null);
   const gym = gymKey && gymApi.data ? gymSheet(detail, gymApi.data, openDetail) : null;
   const chatGym = useGymChat();
@@ -119,6 +123,8 @@ export function Progress() {
           <button type="button" className="btn" onClick={() => navigate(`/chat/nueva?pedido=${detail}`)}><Icon name="chat" small />Chatear sobre esto</button>
         </div>
       </Sheet>
+      {/* No chat button here: the coach never gets the routes. */}
+      <Sheet open={detail === MAP} title="Mapa de calor" onClose={closeDetail} tall><RunMapDetail /></Sheet>
       <Sheet open={goal !== null} title={goal?.title ?? ''} onClose={closeDetail}>
         {goal?.body}
         <div className="btns">
