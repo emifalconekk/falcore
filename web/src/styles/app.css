@@ -312,7 +312,7 @@ main:has(.pinned-screen){padding-bottom:var(--bar)}
 .map .chip{border:1px solid var(--edge)}
 .map-tools{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}
 .map-world{position:absolute;right:10px;top:10px}
-.map-scale{position:absolute;left:14px;bottom:12px;font-size:var(--fs-label);line-height:1.2;color:var(--soft);pointer-events:none}
+.map-scale{position:absolute;left:14px;bottom:12px;font-size:var(--fs-label);line-height:1.2;color:var(--soft);text-shadow:0 0 4px #000,0 0 4px #000;pointer-events:none}
 .map-scale i{display:block;height:6px;margin-bottom:4px;border:solid var(--soft);border-width:0 2px 2px}
 .map-ramp{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:var(--fs-label);color:var(--tx2)}
 .map-ramp i{flex:1;height:8px;border-radius:4px}

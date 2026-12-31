@@ -64,7 +64,7 @@ VDOT, Daniels paces, training load and the plan's rules live in `packages/core`,
 | **Today** | The run in street and treadmill versions, best hour by forecast, one tap to the Garmin watch, VDOT gauge per goal |
 | **Calendar** | The plan week by week; move a run and get the reason when a day breaks a rule |
 | **Coach** | Free chat, a talk per run, and a summary every Sunday |
-| **Progress** | VDOT trend, race predictions, Daniels paces, pace at a fixed HR, weekly km, load, and a heat map of every street run |
+| **Progress** | VDOT trend, race predictions, Daniels paces, pace at a fixed HR, weekly km, load, and a heat map of every street run over the streets of the city (OpenFreeMap) |
 | **Sleep** | Score, stages, HRV and resting HR, plus a bedtime plan that moves 20 minutes every 3 days |
 | **Gym** | Sessions from openGym; progression stays in openGym, never prescribed here |
 | **Widgets** | A small SwiftUI app puts the day on the home and lock screens ([how to install it](docs/ios.md)) |
