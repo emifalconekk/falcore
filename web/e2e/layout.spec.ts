@@ -44,12 +44,13 @@ function brokenRules({ text: minText, label: minLabel, gutter }: Rules): string[
     const text = node.textContent!.trim();
     if (!text || el.closest('.sr, .toast, .swipe-del, .swipe-pin, .widget-art, .digit .was, title, script, style, symbol')) continue;
     if (root === document.body && el.closest('.shade')) continue;
-    const range = document.createRange();
-    // Without the spaces around the text: one left hanging at the end of a line is not something you see.
-    const raw = node.textContent!;
-    range.setStart(node, raw.length - raw.trimStart().length);
-    range.setEnd(node, raw.trimEnd().length);
-    const boxes = [...range.getClientRects()].filter((b) => b.width > 0 && b.height > 0);
+    // Word by word: the space left hanging at the end of a line is not something you see.
+    const boxes = [...node.textContent!.matchAll(/\S+/g)].flatMap((word) => {
+      const range = document.createRange();
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      return [...range.getClientRects()];
+    }).filter((b) => b.width > 0 && b.height > 0);
     if (!boxes.length || !el.checkVisibility()) continue;
     const name = `"${text.slice(0, 32)}"`;
     const css = getComputedStyle(el);
