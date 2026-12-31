@@ -1,5 +1,4 @@
 // Where the runs were: a light copy of each route, the heat of every block, and the runs grouped by place.
-import type { HrSample } from './run-detail';
 import { mean } from './stats';
 
 export type LatLon = { lat: number; lon: number };
@@ -30,11 +29,13 @@ const STOPPED_M_S = 0.8;
 const TOLERANCE_M = 4;
 const DEGREE_STEPS = 1e5; // about a metre
 
-type GarminPoint = LatLon & { time: number };
+/** What to ask `get_activity_details` for: a row per second, in this order. */
+export const TRACK_METRICS = ['sumElapsedDuration', 'directLatitude', 'directLongitude', 'directHeartRate'] as const;
 
-function garminPoints(raw: unknown): GarminPoint[] {
-  const line = (raw as { geoPolylineDTO?: { polyline?: unknown } | null } | null)?.geoPolylineDTO?.polyline;
-  return Array.isArray(line) ? (line as GarminPoint[]).filter((p) => [p?.lat, p?.lon, p?.time].every(Number.isFinite)) : [];
+function garminPoints(raw: unknown): TrackPoint[] {
+  const rows = (raw as { rows?: unknown } | null)?.rows;
+  if (!Array.isArray(rows)) return [];
+  return (rows as (number | null)[][]).filter((r) => r.slice(0, 3).every(Number.isFinite)).map(([t, lat, lon, hr]) => ({ t: t!, lat: lat!, lon: lon!, hr: hr ?? null }));
 }
 
 function metresToLine(p: LatLon, a: LatLon, b: LatLon): number {
@@ -60,20 +61,17 @@ function simplify<T extends LatLon>(points: T[]): T[] {
 }
 
 /** Garmin's route as whole numbers, each point as its change from the one before: latitude, longitude, seconds in motion, heart rate (0: unknown). Null without GPS. */
-export function readTrack(raw: unknown, samples: HrSample[]): number[] | null {
+export function readTrack(raw: unknown): number[] | null {
   const line = garminPoints(raw);
   if (line.length < 2) return null;
-  const hrAt = new Map(samples.map((s) => [s.t, s.hr]));
-  const every = samples.length > 1 ? samples[1]!.t - samples[0]!.t : 1;
   const points: TrackPoint[] = [];
   let moving = 0;
   line.forEach((p, i) => {
     const before = line[i - 1];
-    const seconds = before ? (p.time - before.time) / 1000 : 0;
+    const seconds = before ? p.t - before.t : 0;
     if (before && (kmBetween(before, p) * 1000) / Math.max(seconds, 0.001) < STOPPED_M_S) return;
     moving += seconds;
-    const elapsed = Math.floor((p.time - line[0]!.time) / 1000 / every) * every;
-    points.push({ lat: p.lat, lon: p.lon, t: moving, hr: hrAt.get(elapsed) ?? points.at(-1)?.hr ?? null });
+    points.push({ ...p, t: moving, hr: p.hr ?? points.at(-1)?.hr ?? null });
   });
   if (points.length < 2) return null;
   const whole = simplify(points).map((p) => [Math.round(p.lat * DEGREE_STEPS), Math.round(p.lon * DEGREE_STEPS), Math.round(p.t), p.hr ?? 0]);

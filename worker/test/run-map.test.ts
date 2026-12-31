@@ -15,32 +15,33 @@ let cookie = '';
 const get = (path: string, headers: Record<string, string> = { Cookie: cookie }) => app.request(`/api${path}`, { headers }, env());
 
 // Invented route: 200 m north in the middle of the ocean.
-const polyline = Array.from({ length: 21 }, (_, i) => ({ lat: -40 + (i * 10) / 111_320, lon: -30, time: 1_900_000_000_000 + i * 4000 }));
-const asked: string[] = [];
-const call = (async (name: string, args: { path: string }) => {
-  asked.push(`${name} ${args.path}`);
-  if (args.path.includes('/206/')) throw new Error('Garmin: HTTP 500');
-  return { geoPolylineDTO: args.path.includes('/203/') ? null : { polyline } };
+const rows = Array.from({ length: 21 }, (_, i) => [i * 4, -40 + (i * 10) / 111_320, -30, 130]);
+const asked: number[] = [];
+const call = (async (name: string, args: { activityId: number; metrics: string[] }) => {
+  // The panel's key reaches this tool, not the one that reads any path of Garmin.
+  expect(name).toBe('get_activity_details');
+  asked.push(args.activityId);
+  if (args.activityId === 206) throw new Error('Garmin: HTTP 500');
+  return { activityId: args.activityId, columns: args.metrics, rows: args.activityId === 203 ? rows.map(([s]) => [s, null, null, 130]) : rows };
 }) as unknown as ToolCaller;
 
 beforeAll(async () => {
   cookie = `panel_session=${await createSession(ctx.db)}`;
   await seedActivities(ctx.db, [
-    run('201', '2030-03-05', { name: 'Puerto Sur - Umbral', laps: '[]', hr_samples: JSON.stringify([{ t: 0, hr: 130, speed: 2.5 }]), elevation_gain: 30 }),
-    run('202', '2030-03-04', { surface: 'treadmill', distance_m: 5000, laps: '[]' }),
-    run('203', '2030-03-03', { name: 'Sin GPS', laps: '[]' }),
-    run('204', '2030-03-02'), // its heart rate has not arrived yet
-    run('206', '2030-03-06', { laps: '[]' }),
+    run('201', '2030-03-05', { name: 'Puerto Sur - Umbral', elevation_gain: 30 }),
+    run('202', '2030-03-04', { surface: 'treadmill', distance_m: 5000 }),
+    run('203', '2030-03-03', { name: 'Sin GPS' }),
+    run('206', '2030-03-06'),
   ]);
 });
 
 describe('the map of the runs', () => {
   it('the sync asks for the route of each street run once, and one that fails does not hold back the others', async () => {
     await expect(syncRunTracks(ctx.db, call)).rejects.toThrow('Garmin: HTTP 500');
-    expect(asked.map((a) => a.split('/')[3])).toEqual(['206', '201', '203']);
+    expect(asked).toEqual([206, 201, 203]);
     asked.length = 0;
     await expect(syncRunTracks(ctx.db, call)).rejects.toThrow();
-    expect(asked.map((a) => a.split('/')[3])).toEqual(['206']);
+    expect(asked).toEqual([206]);
   });
 
   it('says where each run was, which ones are missing, and never the whole route', async () => {
@@ -48,7 +49,7 @@ describe('the map of the runs', () => {
     expect(view.runs.find((r) => r.id === '201')).toEqual({ id: '201', date: '2030-03-05', name: 'Puerto Sur - Umbral', surface: 'street', km: 6, seconds: 2400, avgHr: 140, gain: 30, at: [-40, -30] });
     expect(view.runs.find((r) => r.id === '202')).toMatchObject({ surface: 'treadmill', km: 5, at: null });
     expect(view.runs.find((r) => r.id === '203')).toMatchObject({ at: null });
-    expect(view.pending).toBe(2);
+    expect(view.pending).toBe(1);
     expect(JSON.stringify(view)).not.toContain('track');
   });
 
