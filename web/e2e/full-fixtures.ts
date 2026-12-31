@@ -1,5 +1,6 @@
 // The app with everything in it: every card, chart and block at once, with the longest real-world texts. Invented data.
 import type { Page } from '@playwright/test';
+import { runMap, runTracks } from './map-fixtures';
 import { mockApi, progress, session, sleep, TODAY, today } from './fixtures';
 
 const day = (offset: number) => new Date(Date.UTC(2030, 2, 6 + offset)).toISOString().slice(0, 10);
@@ -93,6 +94,8 @@ export async function mockFullApi(page: Page) {
     'GET /today': () => fullToday,
     'GET /settings': () => ({ aiUsdThisMonth: 1.42, aiConfigured: true, todayCards: EVERY_CARD }),
     'GET /progress': () => fullProgress,
+    'GET /map': () => runMap,
+    'GET /map/tracks': () => runTracks,
     'GET /sleep': () => fullSleep,
     'GET /calendar': () => fullCalendar,
     ...Object.fromEntries(fullCalendar.map((d) => [`GET /calendar/day/${d.date}`, () => d])),

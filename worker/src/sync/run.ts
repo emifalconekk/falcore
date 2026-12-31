@@ -10,6 +10,7 @@ import { reconcilePlan } from './plan-status';
 import { sendDueNotice } from './notices';
 import { vapidKeys } from './vapid';
 import { syncRunDetail } from './run-detail';
+import { syncRunTracks } from './run-tracks';
 import { syncWeather } from './weather';
 
 export type SyncReport = { garmin: GarminSyncResult | string; openGym: number | string; weather: number | string };
@@ -52,6 +53,8 @@ export async function syncAll(env: Env, fetcher: typeof fetch = fetch): Promise<
   await coachOnItsOwn(env, today);
   await phoneNotice(env, fetcher);
   await logged(env.DB, 'backup', () => dailyBackup(env.DB, env.BACKUPS, today));
+  // Last: the map can wait for the next sync, the notices and the copy cannot.
+  if (env.GARMIN_URL && env.GARMIN_KEY) await logged(env.DB, 'run_tracks', () => syncRunTracks(env.DB, mcpCaller(env.GARMIN_URL!, env.GARMIN_KEY!, fetcher)));
   return { garmin, openGym, weather };
 }
 

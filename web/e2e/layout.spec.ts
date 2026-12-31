@@ -15,7 +15,7 @@ const SCREENS = [
 ];
 const SHEETS = [
   ...['vdot', 'sueno', 'battery', 'hrv', 'fc', 'calories', 'week', 'lastRun', 'race', 'load', 'steps', 'weight', 'agregar', 'mover'].map((k) => `/?detalle=${k}`),
-  ...['vdot', 'efficiency', 'paceAtHr', 'predictions', 'paces', 'km', 'load'].map((k) => `/progreso?detalle=${k}`),
+  ...['vdot', 'efficiency', 'paceAtHr', 'predictions', 'paces', 'km', 'load', 'mapa'].map((k) => `/progreso?detalle=${k}`),
   ...['grupos', 'sesion:g2', 'rutina:r1', 'ejercicio:sq'].map((k) => `/progreso?ver=gimnasio&detalle=${k}`),
   ...['meta:1', 'metasueno:hours'].map((k) => `/progreso?ver=metas&detalle=${k}`),
   ...['noche', 'tendencia', 'sueno-hrv', 'sueno-entreno', 'sueno-corridas'].map((k) => `/sueno?detalle=${k}`),

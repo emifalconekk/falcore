@@ -23,7 +23,7 @@
   <tr>
     <td align="center"><img src="docs/screens/today.png" width="200" alt="Today screen"><br><sub><b>Today</b> · the run, street or treadmill</sub></td>
     <td align="center"><img src="docs/screens/calendar.png" width="200" alt="Calendar screen"><br><sub><b>Calendar</b> · the plan, week by week</sub></td>
-    <td align="center"><img src="docs/screens/progress.png" width="200" alt="Progress screen"><br><sub><b>Progress</b> · VDOT and pace at a fixed HR</sub></td>
+    <td align="center"><img src="docs/screens/progress.png" width="200" alt="Progress screen"><br><sub><b>Progress</b> · VDOT, pace at a fixed HR and where you ran</sub></td>
     <td align="center"><img src="docs/screens/sleep.png" width="200" alt="Sleep screen"><br><sub><b>Sleep</b> · last night and the schedule</sub></td>
   </tr>
 </table>
@@ -64,7 +64,7 @@ VDOT, Daniels paces, training load and the plan's rules live in `packages/core`,
 | **Today** | The run in street and treadmill versions, best hour by forecast, one tap to the Garmin watch, VDOT gauge per goal |
 | **Calendar** | The plan week by week; move a run and get the reason when a day breaks a rule |
 | **Coach** | Free chat, a talk per run, and a summary every Sunday |
-| **Progress** | VDOT trend, race predictions, Daniels paces, pace at a fixed HR, weekly km, load |
+| **Progress** | VDOT trend, race predictions, Daniels paces, pace at a fixed HR, weekly km, load, and a heat map of every street run |
 | **Sleep** | Score, stages, HRV and resting HR, plus a bedtime plan that moves 20 minutes every 3 days |
 | **Gym** | Sessions from openGym; progression stays in openGym, never prescribed here |
 | **Widgets** | A small SwiftUI app puts the day on the home and lock screens ([how to install it](docs/ios.md)) |

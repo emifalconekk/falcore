@@ -13,14 +13,14 @@ const FLICK = 0.5; // px per ms: a quick flick decides even when the drag is sho
 const TAP = 6;
 const RUBBER = 0.2; // past the top it resists instead of stopping dead
 
-type Props = { open: boolean; title: string; onClose: () => void; children: ReactNode };
+type Props = { open: boolean; title: string; onClose: () => void; children: ReactNode; /** Opens at its full height. */ tall?: boolean };
 type Detent = 'medium' | 'large';
 
 /** Bottom sheet (Apple HIG): opens at half height; only the handle and title grow it, so scrolling the content never changes its size. */
-export function Sheet({ open, title, onClose, children }: Props) {
+export function Sheet({ open, ...panel }: Props) {
   if (!open) return null;
   // Portal: inside <main> the sheet would sit under the tab bar's stacking context.
-  return createPortal(<SheetPanel title={title} onClose={onClose}>{children}</SheetPanel>, document.body);
+  return createPortal(<SheetPanel {...panel} />, document.body);
 }
 
 /** Height of each detent in px, never taller than the content needs. */
@@ -44,7 +44,7 @@ function useDetentHeights(head: RefObject<HTMLDivElement | null>, body: RefObjec
   return heights;
 }
 
-function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
+function SheetPanel({ title, onClose, children, tall = false }: Omit<Props, 'open'>) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
@@ -53,7 +53,7 @@ function SheetPanel({ title, onClose, children }: Omit<Props, 'open'>) {
   const shade = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startY: number; startAt: number; startHeight: number } | null>(null);
   const heights = useDetentHeights(head, body);
-  const [detent, setDetent] = useState<Detent>('medium');
+  const [detent, setDetent] = useState<Detent>(tall ? 'large' : 'medium');
   const [live, setLive] = useState<number | null>(null); // height under the finger while dragging
   const [leaving, setLeaving] = useState(false);
 

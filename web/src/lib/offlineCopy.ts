@@ -14,7 +14,7 @@ const LAST_CHATS = 10;
 const CHARTS: SeriesMetric[] = ['vdot', 'km', 'sleepScore', 'hrv', 'restingHr', 'steps', 'weight'];
 
 const screenPaths = () => [
-  '/today', '/settings', monthPath(`${todayDate().slice(0, 8)}01`), `/calendar/day/${todayDate()}`, '/gym', '/progress', '/sleep',
+  '/today', '/settings', monthPath(`${todayDate().slice(0, 8)}01`), `/calendar/day/${todayDate()}`, '/gym', '/progress', '/map', '/map/tracks', '/sleep',
   '/goals', '/sleep-goals', '/memory', ...CHARTS.map((metric) => `/series?metric=${metric}&period=month`),
 ];
 

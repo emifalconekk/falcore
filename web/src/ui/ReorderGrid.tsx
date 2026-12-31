@@ -83,7 +83,8 @@ export function ReorderGrid<K extends string>(props: Props<K>) {
   useLayoutEffect(() => {
     const d = drag.current;
     if (d?.active) place(d); // the lifted card stays under the finger in the same frame the others move
-    const added = order.filter((k) => !shownKeys.current.has(k));
+    // Cards are only added while editing; the ones that come with the saved layout just appear.
+    const added = editing ? order.filter((k) => !shownKeys.current.has(k)) : [];
     shownKeys.current = new Set(order);
     for (const key of added) {
       const el = cellOf(key);

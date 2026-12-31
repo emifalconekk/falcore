@@ -26,6 +26,7 @@ export * from './sleep-night';
 export * from './compare';
 export * from './weather-alerts';
 export * from './run-detail';
+export * from './run-map';
 export * from './notices';
 export * from './format';
 export * from './clock-time';

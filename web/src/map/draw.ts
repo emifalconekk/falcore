@@ -1,0 +1,176 @@
+// Paints the map on a canvas: the world from afar, the streets up close.
+import type { Heat, LatLon } from '@panel/core';
+import { metresPerPx, project, toScreen, type Point, type Size, type View } from './view';
+
+type Packed = { arcs: number[][]; land: number[][]; borders: number[] };
+export type World = { land: Path2D; borders: Path2D };
+export type Spot = LatLon & { name: string | null; size: number; level: number | null };
+export type Streets = { points: Point[]; /** Pairs of points, from the dimmest to the brightest. */ steps: [number, number][][] };
+export type Ink = { land: string; border: string; text: string; back: string; ramp: string[] };
+
+/** How many metres a px covers where one drawing gives way to the other. */
+const SPOTS_TO_STREETS = { from: 400, to: 90 };
+/** The coast is about 4 km off in places: up close it would run through the streets. */
+const COAST = { from: 900, to: 250 };
+const RAMP_STEPS = 10;
+
+export function readWorld({ arcs, land, borders }: Packed): World {
+  const points = arcs.map((arc) => {
+    let [x, y] = [0, 0];
+    const line: Point[] = [];
+    for (let i = 0; i < arc.length; i += 2) {
+      x += arc[i]!;
+      y += arc[i + 1]!;
+      line.push(project({ lon: x / 100, lat: Math.min(84, y / 100) }));
+    }
+    return line;
+  });
+  const shapes = { land: new Path2D(), borders: new Path2D() };
+  for (const ring of land) {
+    // The east of Russia crosses to the other edge of the map: it goes on past this one instead of drawing a stripe back.
+    let [last, turn] = [0, 0];
+    ring.flatMap((i) => (i < 0 ? [...points[~i]!].reverse() : points[i]!)).forEach((p, i) => {
+      if (i > 0 && Math.abs(p.x - last) > 0.5) turn -= Math.sign(p.x - last);
+      last = p.x;
+      if (i > 0) shapes.land.lineTo(p.x + turn, p.y);
+      else shapes.land.moveTo(p.x, p.y);
+    });
+    shapes.land.closePath();
+  }
+  for (const border of borders) points[border]!.forEach((p, i) => (i ? shapes.borders.lineTo(p.x, p.y) : shapes.borders.moveTo(p.x, p.y)));
+  return shapes;
+}
+
+/** The ink of a level from 0 to 1. Without a level, the plain one. */
+const inkOf = (level: number | null, { ramp, border }: Ink) => (level === null ? border : ramp[Math.min(ramp.length - 1, Math.floor(level * ramp.length))]!);
+
+/** One hue from dark to almost white: `accent` as [r, g, b]. */
+export function rampOf(accent: number[]): string[] {
+  return Array.from({ length: RAMP_STEPS }, (_, i) => {
+    const t = i / (RAMP_STEPS - 1);
+    const channel = (c: number) => Math.round(t < 0.6 ? c * (0.42 + (0.58 * t) / 0.6) : c + (255 - c) * 0.75 * ((t - 0.6) / 0.4));
+    return `rgb(${accent.map(channel).join(',')})`;
+  });
+}
+
+export function streetsOf(heat: Heat, levels: (number | null)[]): Streets {
+  const steps: [number, number][][] = Array.from({ length: RAMP_STEPS }, () => []);
+  for (const [a, b] of heat.edges) {
+    const known = [levels[a]!, levels[b]!].filter((l) => l !== null);
+    if (known.length === 0) continue;
+    const level = known.reduce((x, y) => x + y, 0) / known.length;
+    steps[Math.min(RAMP_STEPS - 1, Math.floor(level * RAMP_STEPS))]!.push([a, b]);
+  }
+  return { points: heat.nodes.map(project), steps };
+}
+
+/** 0 at `from` metres per px or farther, 1 at `to` or closer. */
+function closeness(view: View, { from, to }: { from: number; to: number }): number {
+  const t = Math.log(from / metresPerPx(view)) / Math.log(from / to);
+  return Math.min(1, Math.max(0, t));
+}
+
+type Scene = { view: View; size: Size; world: World | null; spots: Spot[]; streets: Streets | null; ink: Ink; font: string };
+
+export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
+  const { size } = scene;
+  const ratio = Math.min(3, devicePixelRatio || 1);
+  const [width, height] = [Math.round(size.width * ratio), Math.round(size.height * ratio)];
+  if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
+  const ctx = canvas.getContext('2d')!;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, size.width, size.height);
+  drawWorld(ctx, scene, ratio);
+  const close = scene.streets ? closeness(scene.view, SPOTS_TO_STREETS) : 0;
+  if (close > 0) drawStreets(ctx, scene, close);
+  if (close < 1) drawSpots(ctx, scene, 1 - close);
+}
+
+function drawWorld(ctx: CanvasRenderingContext2D, { view, size, world, ink }: Scene, ratio: number): void {
+  const alpha = 1 - closeness(view, COAST);
+  if (!world || alpha === 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const corner = toScreen({ x: 0, y: 0 }, view, size);
+  ctx.setTransform(view.scale * ratio, 0, 0, view.scale * ratio, corner.x * ratio, corner.y * ratio);
+  ctx.fillStyle = ink.land;
+  ctx.fill(world.land, 'evenodd');
+  ctx.strokeStyle = ink.border;
+  ctx.lineWidth = 0.6 / view.scale;
+  ctx.stroke(world.borders);
+  ctx.restore();
+}
+
+function drawStreets(ctx: CanvasRenderingContext2D, { view, size, streets, ink }: Scene, alpha: number): void {
+  const at = streets!.points.map((p) => toScreen(p, view, size));
+  const seen = (p: Point) => p.x > -50 && p.x < size.width + 50 && p.y > -50 && p.y < size.height + 50;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.min(7, Math.max(2, 14 / metresPerPx(view)));
+  streets!.steps.forEach((pairs, i) => {
+    ctx.strokeStyle = ink.ramp[i]!;
+    ctx.beginPath();
+    for (const [a, b] of pairs) {
+      if (!seen(at[a]!) && !seen(at[b]!)) continue;
+      ctx.moveTo(at[a]!.x, at[a]!.y);
+      ctx.lineTo(at[b]!.x, at[b]!.y);
+    }
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+type Box = { left: number; right: number; top: number; bottom: number };
+const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const MOST_LABELS_FROM = 6000; // metres per px: farther away every name would sit on the same spot
+
+function drawSpots(ctx: CanvasRenderingContext2D, scene: Scene, alpha: number): void {
+  const { view, size, spots, ink } = scene;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  // The biggest at the bottom, so a small neighbour stays in sight.
+  const placed = [...spots].sort((a, b) => b.size - a.size).map((s) => ({ ...toScreen(project(s), view, size), spot: s, radius: 4 + 7 * s.size, color: inkOf(s.level, ink) }));
+  for (const { x, y, radius, color } of placed) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 2.6);
+    glow.addColorStop(0, color);
+    glow.addColorStop(1, 'transparent');
+    ctx.globalAlpha = alpha * 0.55;
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = alpha;
+  for (const { x, y, radius, color } of placed) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = ink.back;
+    ctx.stroke();
+  }
+  if (metresPerPx(view) < MOST_LABELS_FROM) drawNames(ctx, scene, placed);
+  ctx.restore();
+}
+
+function drawNames(ctx: CanvasRenderingContext2D, { size, ink, font }: Scene, placed: { x: number; y: number; radius: number; spot: Spot }[]): void {
+  ctx.font = `600 15px ${font}`;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  const taken: Box[] = placed.map((p) => ({ left: p.x - p.radius, right: p.x + p.radius, top: p.y - p.radius, bottom: p.y + p.radius }));
+  for (const { x, y, radius, spot } of placed) {
+    if (!spot.name) continue;
+    const wide = ctx.measureText(spot.name).width;
+    const left = x + radius + 7 + wide > size.width - 8 ? x - radius - 7 - wide : x + radius + 7;
+    const box = { left, right: left + wide, top: y - 9, bottom: y + 9 };
+    if (box.left < 4 || taken.some((t) => overlap(t, box))) continue;
+    taken.push(box);
+    ctx.strokeStyle = ink.back;
+    ctx.lineWidth = 4;
+    ctx.strokeText(spot.name, left, y);
+    ctx.fillStyle = ink.text;
+    ctx.fillText(spot.name, left, y);
+  }
+}

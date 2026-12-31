@@ -8,6 +8,7 @@ import { recentActivities, threadIdFor } from '../db/queries';
 import { buildCalendar } from '../views/calendar';
 import { buildGym } from '../views/gym';
 import { buildProgress } from '../views/progress';
+import { buildRunMap, runTracks } from '../views/run-map';
 import { buildSeries } from '../views/series';
 import { runPace } from '../views/run-pace';
 import { activityView } from '../views/shared';
@@ -29,6 +30,8 @@ export const screens = new Hono<AppEnv>()
   })
   .get('/sleep', async (c) => c.json(await buildSleep(c.env.DB, localDate(c.env.TIMEZONE))))
   .get('/progress', async (c) => c.json(await buildProgress(c.env.DB, localDate(c.env.TIMEZONE))))
+  .get('/map', async (c) => c.json(await buildRunMap(c.env.DB, localDate(c.env.TIMEZONE))))
+  .get('/map/tracks', async (c) => c.json(await runTracks(c.env.DB)))
   .get('/series', async (c) => {
     const { metric, period } = c.req.query();
     if (!SERIES_METRICS.includes(metric as SeriesMetric) || !PERIODS.includes(period as Period)) return c.json({ error: 'invalid_series' }, 400);
