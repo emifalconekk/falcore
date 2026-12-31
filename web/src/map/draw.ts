@@ -5,14 +5,15 @@ import { metresPerPx, project, toScreen, type Point, type Size, type View } from
 type Packed = { arcs: number[][]; land: number[][]; borders: number[] };
 export type World = { land: Path2D; borders: Path2D };
 export type Spot = LatLon & { name: string | null; size: number; level: number | null };
-export type Streets = { points: Point[]; /** Pairs of points, from the dimmest to the brightest. */ steps: [number, number][][] };
-export type Ink = { land: string; border: string; text: string; back: string; ramp: string[] };
+export type Streets = { points: Point[]; /** Pairs of points, from the coldest to the hottest. */ steps: [number, number][][] };
+export type Ink = { land: string; border: string; text: string; back: string };
 
 /** How many metres a px covers where one drawing gives way to the other. */
 const SPOTS_TO_STREETS = { from: 400, to: 90 };
 /** The coast is about 4 km off in places: up close it would run through the streets. */
 const COAST = { from: 900, to: 250 };
-const RAMP_STEPS = 10;
+/** The usual colors of a heat map, from cold to hot. The same in every season: here they are a scale, not decoration. */
+export const HEAT_RAMP = ['#3d6bff', '#1f9dff', '#12c8e8', '#1fd8a0', '#6fdc4a', '#c9e02c', '#ffd21f', '#ffa012', '#ff6a14', '#ff2a1c'];
 
 export function readWorld({ arcs, land, borders }: Packed): World {
   const points = arcs.map((arc) => {
@@ -41,25 +42,18 @@ export function readWorld({ arcs, land, borders }: Packed): World {
   return shapes;
 }
 
-/** The ink of a level from 0 to 1. Without a level, the plain one. */
-const inkOf = (level: number | null, { ramp, border }: Ink) => (level === null ? border : ramp[Math.min(ramp.length - 1, Math.floor(level * ramp.length))]!);
+const stepOf = (level: number) => Math.min(HEAT_RAMP.length - 1, Math.floor(level * HEAT_RAMP.length));
 
-/** One hue from dark to almost white: `accent` as [r, g, b]. */
-export function rampOf(accent: number[]): string[] {
-  return Array.from({ length: RAMP_STEPS }, (_, i) => {
-    const t = i / (RAMP_STEPS - 1);
-    const channel = (c: number) => Math.round(t < 0.6 ? c * (0.42 + (0.58 * t) / 0.6) : c + (255 - c) * 0.75 * ((t - 0.6) / 0.4));
-    return `rgb(${accent.map(channel).join(',')})`;
-  });
-}
+/** The ink of a level from 0 to 1. Without a level, the plain one. */
+const inkOf = (level: number | null, { border }: Ink) => (level === null ? border : HEAT_RAMP[stepOf(level)]!);
 
 export function streetsOf(heat: Heat, levels: (number | null)[]): Streets {
-  const steps: [number, number][][] = Array.from({ length: RAMP_STEPS }, () => []);
+  const steps: [number, number][][] = HEAT_RAMP.map(() => []);
   for (const [a, b] of heat.edges) {
     const known = [levels[a]!, levels[b]!].filter((l) => l !== null);
     if (known.length === 0) continue;
     const level = known.reduce((x, y) => x + y, 0) / known.length;
-    steps[Math.min(RAMP_STEPS - 1, Math.floor(level * RAMP_STEPS))]!.push([a, b]);
+    steps[stepOf(level)]!.push([a, b]);
   }
   return { points: heat.nodes.map(project), steps };
 }
@@ -101,23 +95,30 @@ function drawWorld(ctx: CanvasRenderingContext2D, { view, size, world, ink }: Sc
   ctx.restore();
 }
 
-function drawStreets(ctx: CanvasRenderingContext2D, { view, size, streets, ink }: Scene, alpha: number): void {
+function drawStreets(ctx: CanvasRenderingContext2D, { view, size, streets }: Scene, alpha: number): void {
   const at = streets!.points.map((p) => toScreen(p, view, size));
   const seen = (p: Point) => p.x > -50 && p.x < size.width + 50 && p.y > -50 && p.y < size.height + 50;
   ctx.save();
-  ctx.globalAlpha = alpha;
   ctx.lineCap = 'round';
-  ctx.lineWidth = Math.min(7, Math.max(2, 14 / metresPerPx(view)));
-  streets!.steps.forEach((pairs, i) => {
-    ctx.strokeStyle = ink.ramp[i]!;
-    ctx.beginPath();
+  const width = Math.min(7, Math.max(2, 14 / metresPerPx(view)));
+  const paths = streets!.steps.map((pairs) => {
+    const path = new Path2D();
     for (const [a, b] of pairs) {
       if (!seen(at[a]!) && !seen(at[b]!)) continue;
-      ctx.moveTo(at[a]!.x, at[a]!.y);
-      ctx.lineTo(at[b]!.x, at[b]!.y);
+      path.moveTo(at[a]!.x, at[a]!.y);
+      path.lineTo(at[b]!.x, at[b]!.y);
     }
-    ctx.stroke();
+    return path;
   });
+  // Every glow goes under every street.
+  for (const { wide, opacity } of [{ wide: 3, opacity: 0.28 }, { wide: 1, opacity: 1 }]) {
+    ctx.lineWidth = width * wide;
+    ctx.globalAlpha = alpha * opacity;
+    paths.forEach((path, i) => {
+      ctx.strokeStyle = HEAT_RAMP[i]!;
+      ctx.stroke(path);
+    });
+  }
   ctx.restore();
 }
 

@@ -1,12 +1,12 @@
 // Where the runs were: a card with the world, and a sheet with the map to walk through.
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   evenOut, heatLevel, heatOf, mapSummary, measureOf, measureScale, periodStart, unpackTrack,
   type MapMeasure, type MapSummary, type MeasureScale, type Period, type RunMapView, type RunPlace, type TrackPoint,
 } from '@panel/core';
-import { useApi } from '../lib/api';
+import { api, useApi } from '../lib/api';
 import { km, num, pace, shortDate, whole } from '../lib/format';
-import { rampOf, streetsOf, type Spot } from '../map/draw';
+import { HEAT_RAMP, streetsOf, type Spot } from '../map/draw';
 import { HeatMap } from '../map/HeatMap';
 import { Chevron } from '../ui/Icon';
 import { Pending } from '../ui/Screen';
@@ -38,8 +38,9 @@ function spotsOf(places: RunPlace[], measure: MapMeasure, scale: MeasureScale | 
 const inWords = (s: MapSummary) => `Mapa de ${s.places.length === 1 ? '1 lugar' : `${s.places.length} lugares`}: ${s.places.map((p) => `${nameOf(p)}, ${km(p.km)}`).join('; ')}`;
 const totals = (s: MapSummary): [string, string][] => [['Lugares', num(s.places.length)], ['En la calle', km(s.km)], ['Corridas', num(s.runs)]];
 
-export function RunMapCard({ onOpen }: { onOpen: () => void }) {
-  const { data } = useApi<RunMapView>('/map');
+/** `covered` while the map is open over it: it asks again after, because the map may have brought more routes. */
+export function RunMapCard({ covered, onOpen }: { covered: boolean; onOpen: () => void }) {
+  const { data } = useApi<RunMapView>(covered ? null : '/map');
   const summary = useMemo(() => data && mapSummary(data.runs, ''), [data]);
   const spots = useMemo(() => (summary?.places.length ? spotsOf(summary.places, 'km', null) : []), [summary]);
   if (!data || !summary || data.runs.length === 0) return null;
@@ -49,24 +50,23 @@ export function RunMapCard({ onOpen }: { onOpen: () => void }) {
         <div className="card-title">Mapa de calor<Chevron /></div>
         {spots.length > 0
           ? <><Stats items={totals(summary)} /><HeatMap still label={inWords(summary)} spots={spots} /></>
-          : <div className="mut">{data.pending > 0 ? 'Se están cargando los recorridos. Aparecen solos en unas horas.' : 'Cuando corras en la calle con GPS, el lugar aparece acá.'}</div>}
+          : <div className="mut">{data.pending > 0 ? 'Se están cargando los recorridos. Abrí el mapa para traerlos ahora.' : 'Cuando corras en la calle con GPS, el lugar aparece acá.'}</div>}
       </button>
     </div>
   );
 }
 
 function Ramp({ measure, scale }: { measure: MapMeasure; scale: MeasureScale | null }) {
-  const [colors] = useState(() => rampOf(getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').split(',').map(Number)));
   if (!scale) return <p className="mut" style={{ marginTop: 12 }}>Estas corridas no tienen pulso guardado.</p>;
   const [low, high] = measure === 'km' ? ['Menos km', 'Más km'] : measure === 'pace' ? [pace(scale.low), pace(scale.high)] : [lpm(scale.low), lpm(scale.high)];
-  return <div className="map-ramp num"><span>{low}</span><i style={{ background: `linear-gradient(90deg,${colors.join(',')})` }} /><span>{high}</span></div>;
+  return <div className="map-ramp num"><span>{low}</span><i style={{ background: `linear-gradient(90deg,${HEAT_RAMP.join(',')})` }} /><span>{high}</span></div>;
 }
 
 /** What is not on the map, so its km do not look lost. */
 function LeftOut({ summary, pending }: { summary: MapSummary; pending: number }) {
   const notes = [
     summary.treadmillKm > 0 && `En cinta corriste ${km(summary.treadmillKm)}, que no van al mapa.`,
-    summary.withoutRoute > 0 && (pending > 0 ? 'Faltan recorridos de corridas viejas. Se cargan solos en unas horas.' : `${runsText(summary.withoutRoute)} en la calle sin GPS.`),
+    summary.withoutRoute > 0 && (pending > 0 ? 'Faltan recorridos de corridas viejas. Se cargan de a poco.' : `${runsText(summary.withoutRoute)} en la calle sin GPS.`),
   ].filter(Boolean);
   return notes.length ? <p className="mut" style={{ marginTop: 16 }}>{notes.join(' ')}</p> : null;
 }
@@ -120,9 +120,47 @@ function Explorer({ view, tracks }: { view: RunMapView; tracks: Record<string, n
   );
 }
 
+/** The open map asks for the routes still missing, a few at a time. Returns how many are left while it does. */
+function useMissingRoutes(pending: number, onArrived: () => void): number | null {
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (pending === 0) return;
+    let open = true;
+    void (async () => {
+      let [before, now] = [Infinity, pending];
+      // An answer with no fewer routes missing means Garmin is not giving more for now.
+      while (open && now > 0 && now < before) {
+        setLeft(now);
+        before = now;
+        now = await api<{ pending: number }>('/map/tracks', { method: 'POST' }).then((r) => r.pending, () => before);
+      }
+      if (!open) return;
+      setLeft(null);
+      if (now < pending) onArrived();
+    })();
+    return () => {
+      open = false;
+    };
+  }, [pending, onArrived]);
+  return left;
+}
+
 export function RunMapDetail() {
   const map = useApi<RunMapView>('/map');
   const tracks = useApi<Record<string, number[]>>('/map/tracks');
-  if (map.data && tracks.data) return <Explorer view={map.data} tracks={tracks.data} />;
-  return <Pending error={map.error ?? tracks.error} onRetry={() => { map.reload(); tracks.reload(); }} />;
+  const { reload: reloadMap } = map;
+  const { reload: reloadTracks } = tracks;
+  const reload = useCallback(() => {
+    reloadMap();
+    reloadTracks();
+  }, [reloadMap, reloadTracks]);
+  // The copy on the phone can be old: only the server knows what is missing.
+  const left = useMissingRoutes(map.data && !map.stale ? map.data.pending : 0, reload);
+  if (!map.data || !tracks.data) return <Pending error={map.error ?? tracks.error} onRetry={reload} />;
+  return (
+    <>
+      {left !== null && <p role="status" className="mut" style={{ marginBottom: 12 }}>Trayendo recorridos de Garmin. Faltan {left}.</p>}
+      <Explorer view={map.data} tracks={tracks.data} />
+    </>
+  );
 }

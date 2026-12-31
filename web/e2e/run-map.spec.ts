@@ -56,6 +56,15 @@ test('the color can show pace or heart rate, with what each end means', async ({
   await expect(sheet.locator('.map-ramp')).toHaveText(/\d+ lpm\d+ lpm/);
 });
 
+test('the colors are the ones of any heat map: from blue to red', async ({ page }) => {
+  const sheet = await openMap(page);
+  const colors = await sheet.locator('.map-ramp i').evaluate((el) => getComputedStyle(el).backgroundImage.match(/\d+, \d+, \d+/g)!.map((c) => c.split(', ').map(Number)));
+  const strongest = ([r, g, b]: number[]) => ['red', 'green', 'blue'][[r!, g!, b!].indexOf(Math.max(r!, g!, b!))];
+  expect(strongest(colors[0]!)).toBe('blue');
+  expect(colors.map(strongest)).toContain('green');
+  expect(strongest(colors.at(-1)!)).toBe('red');
+});
+
 test('one finger moves the map and two bring it closer; the sheet stays where it was', async ({ page }) => {
   const sheet = await openMap(page);
   await expect(scale(page)).toBeVisible();
@@ -97,6 +106,40 @@ test('a period with only treadmill says so in a line, with no empty map', async 
 test('while old routes are still arriving, the card says it', async ({ page }) => {
   await openMap(page, { ...runMap, pending: 2, runs: runMap.runs.map((r) => ({ ...r, at: null })) }, '/progreso');
   await expect(page.getByRole('button', { name: 'Mapa de calor' })).toContainText('Se están cargando los recorridos');
+});
+
+test('open, the map brings the missing routes a few at a time and then shows them', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let pending = 12;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await mockApi(page, {
+    'GET /map': () => (pending ? { ...runMap, pending, runs: runMap.runs.map((r) => ({ ...r, at: r.id === 'm30' ? r.at : null })) } : runMap),
+    'GET /map/tracks': () => runTracks,
+    'POST /map/tracks': async () => {
+      if (pending === 2) await held;
+      return { pending: (pending = Math.max(0, pending - 5)) };
+    },
+  });
+  await page.goto('/progreso?detalle=mapa');
+  const sheet = page.getByRole('dialog', { name: 'Mapa de calor' });
+  await expect(sheet.getByRole('status')).toHaveText('Trayendo recorridos de Garmin. Faltan 2.');
+  release();
+  await expect(sheet.locator('.place')).toHaveCount(3);
+  await expect(sheet.getByRole('status')).toHaveCount(0);
+});
+
+test('if Garmin gives no more routes, the map stops asking', async ({ page }) => {
+  let asked = 0;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockApi(page, { 'GET /map': () => ({ ...runMap, pending: 4 }), 'GET /map/tracks': () => runTracks, 'POST /map/tracks': () => ({ pending: (asked += 1) && 4 }) });
+  await page.goto('/progreso?detalle=mapa');
+  const sheet = page.getByRole('dialog', { name: 'Mapa de calor' });
+  await expect(sheet).toContainText('Faltan recorridos de corridas viejas.');
+  await expect.poll(() => asked).toBe(1);
+  await expect(sheet.getByRole('status')).toHaveCount(0);
+  await page.waitForTimeout(500);
+  expect(asked).toBe(1);
 });
 
 test('the map opens without signal, from the copy on the phone', async ({ page }) => {

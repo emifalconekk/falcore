@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { unpackTrack, type RunMapView } from '@panel/core';
 import app from '../src/index';
 import { createSession } from '../src/auth';
@@ -24,6 +24,8 @@ const call = (async (name: string, args: { activityId: number; metrics: string[]
   if (args.activityId === 206) throw new Error('Garmin: HTTP 500');
   return { activityId: args.activityId, columns: args.metrics, rows: args.activityId === 203 ? rows.map(([s]) => [s, null, null, 130]) : rows };
 }) as unknown as ToolCaller;
+
+afterEach(() => vi.unstubAllGlobals());
 
 beforeAll(async () => {
   cookie = `panel_session=${await createSession(ctx.db)}`;
@@ -73,5 +75,15 @@ describe('the map of the runs', () => {
     const kv = { get: async () => null, put: async (_: string, value: string) => { saved = value; } } as unknown as KVNamespace;
     await dailyBackup(ctx.db, kv, '2030-03-06');
     expect((JSON.parse(saved) as { tables: { run_tracks: unknown[] } }).tables.run_tracks).toHaveLength(2);
+  });
+
+  it('the open map can ask for the missing routes without waiting for the next sync', async () => {
+    const garmin = { ...env(), GARMIN_URL: 'https://garmin.test/mcp', GARMIN_KEY: 'gpk_test' };
+    const ask = (headers: Record<string, string>) => app.request('/api/map/tracks', { method: 'POST', headers }, garmin);
+    vi.stubGlobal('fetch', async () => Response.json({ result: { isError: true, content: [{ text: 'HTTP 500' }] } }));
+    expect(await (await ask({ Cookie: cookie })).json()).toEqual({ pending: 1 });
+    vi.stubGlobal('fetch', async () => Response.json({ result: { content: [{ text: JSON.stringify({ activityId: 206, rows }) }] } }));
+    expect(await (await ask({ Cookie: cookie })).json()).toEqual({ pending: 0 });
+    expect((await ask({})).status).toBe(401);
   });
 });
