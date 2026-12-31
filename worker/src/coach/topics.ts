@@ -14,6 +14,7 @@ const OPENINGS: Record<string, { title: string; text: string }> = {
   lastRun: { title: 'Mi última corrida', text: 'Analizá mi última corrida: ritmo, pulso y carga. ¿Qué salió bien y qué ajusto para la próxima?' },
   race: { title: 'Mi próxima carrera', text: 'Mirá mi próxima carrera, cuánto falta y mi VDOT de hoy. ¿Cómo la encaro desde acá?' },
   weight: { title: 'Mi peso', text: 'Mirá cómo viene mi peso los últimos meses. ¿Va acorde a mi objetivo y qué ajusto?' },
+  efficiency: { title: 'Mi eficiencia en zona 2', text: 'Mirá mis corridas suaves en la calle: ritmo y pulso de cada una. ¿Está mejorando mi eficiencia (EF, metros por minuto sobre FC media) y qué la pudo mover?' },
   paceAtHr: { title: 'Mi ritmo a FC fija', text: 'Mirá cómo viene mi ritmo a pulso parecido mes a mes. ¿Está creciendo mi base aeróbica?' },
   predictions: { title: 'Mis predicciones', text: 'Mirá mis predicciones de carrera según mi VDOT. ¿Qué tan cerca estoy de mis metas y qué me acercaría más?' },
   paces: { title: 'Mis ritmos', text: 'Mirá mis ritmos de entrenamiento según mi VDOT. ¿Cómo los uso en cada tipo de sesión?' },

@@ -89,7 +89,7 @@ export const sleep = {
 export const progress = {
   running: {
     vdot: 40.2, vdotSeries: [{ date: '2030-02-20', vdot: 39.6 }, { date: TODAY, vdot: 40.2 }], load: [], predictions: [{ label: '5K', seconds: 1440 }],
-    paces: [], paceAt145: [], kmPerWeek: [{ weekStart: '2030-02-25', km: 18 }, { weekStart: '2030-03-04', km: 9 }], longRunCapKm: null,
+    paces: [], efficiency: [], paceAt145: [], kmPerWeek: [{ weekStart: '2030-02-25', km: 18 }, { weekStart: '2030-03-04', km: 9 }], longRunCapKm: null,
   },
   gym: { streak: 2, perWeek: [], recent: [] },
   goals,

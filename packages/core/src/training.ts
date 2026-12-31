@@ -39,6 +39,20 @@ export function kmhFromPace(secPerKm: number): number {
   return 3600 / secPerKm;
 }
 
+const EF_MIN_S = 20 * 60; // shorter runs are mostly the heart rate still climbing
+
+/** Efficiency factor: meters per minute over average heart rate. Null unless the whole run was easy: reps and strides reach `hardHr`. */
+export function efficiencyFactor(
+  run: { distanceM: number | null; durationSec: number | null; avgHr: number | null; maxHr: number | null },
+  easyBand: readonly [number, number],
+  hardHr: number,
+): number | null {
+  const { distanceM, durationSec, avgHr, maxHr } = run;
+  if (!distanceM || !durationSec || !avgHr || !maxHr) return null;
+  if (durationSec < EF_MIN_S || avgHr < easyBand[0] || avgHr > easyBand[1] || maxHr >= hardHr) return null;
+  return distanceM / (durationSec / 60) / avgHr;
+}
+
 export type EasyRun = { paceSecPerKm: number; avgHr: number };
 
 /** Pace each easy run would have at the target HR (speed scales with HR), median of all. */

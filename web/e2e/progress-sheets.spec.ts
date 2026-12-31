@@ -8,6 +8,7 @@ const full = {
     load: [{ date: '2030-03-05', acute: 300, chronic: 280, ratio: 1.07 }, { date: '2030-03-06', acute: 310, chronic: 282, ratio: 1.1 }],
     predictions: [{ label: '5K', seconds: 1440 }, { label: '10K', seconds: 2990 }],
     paces: [{ label: 'Suave', street: '6:10–6:40', treadmill: '9,3 km/h', hr: '130–145' }],
+    efficiency: [{ date: '2030-01-10', ef: 0.92 }, { date: '2030-02-14', ef: 0.98 }, { date: '2030-03-02', ef: 1.04 }],
     paceAt145: [{ month: '2030-01', secPerKm: 400 }, { month: '2030-02', secPerKm: 390 }],
     longRunCapKm: 16.5,
   },
@@ -15,6 +16,7 @@ const full = {
 
 const CARDS: [string, string, RegExp][] = [
   ['VDOT', 'Tu VDOT hoy', /Lo que podrías correr hoy/],
+  ['Eficiencia en zona 2 · EF', 'Eficiencia en zona 2', /1,04/],
   ['Ritmo a FC fija · por mes', 'Ritmo a FC fija', /6:30\/km/],
   ['Predicciones · VDOT', 'Predicciones', /VDOT 40,2/],
   ['Ritmos de entrenamiento', 'Ritmos de entrenamiento', /9,3 km\/h/],

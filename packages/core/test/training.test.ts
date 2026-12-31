@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kmhFromPace, paceAtHeartRate, trainingPaces, zoneOf } from '../src/training';
+import { efficiencyFactor, kmhFromPace, paceAtHeartRate, trainingPaces, zoneOf } from '../src/training';
 import { effectiveVdot, vdotShape } from '../src/vdot-shape';
 import { longRunCapKm } from '../src/long-run';
 import { loadSeries } from '../src/load';
@@ -45,6 +45,20 @@ describe('paceAtHeartRate', () => {
   it('ignores runs outside the easy band and returns null without data', () => {
     expect(paceAtHeartRate([{ paceSecPerKm: 280, avgHr: 180 }], 145, [130, 160])).toBeNull();
   });
+});
+
+describe('efficiencyFactor', () => {
+  const easy = { distanceM: 5600, durationSec: 40 * 60, avgHr: 140, maxHr: 155 };
+  const ef = (values: Partial<typeof easy> = {}) => efficiencyFactor({ ...easy, ...values }, [125, 145], 165);
+
+  it('is meters per minute over the average heart rate', () => {
+    expect(ef()).toBeCloseTo(1);
+  });
+
+  it.each([['above the easy band', { avgHr: 150 }], ['below it', { avgHr: 120 }], ['with reps or strides', { maxHr: 165 }], ['too short to settle', { durationSec: 19 * 60 }]])(
+    'leaves out a run %s', (_name, values) => {
+      expect(ef(values)).toBeNull();
+    });
 });
 
 describe('effectiveVdot', () => {
