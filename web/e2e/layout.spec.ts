@@ -45,7 +45,10 @@ function brokenRules({ text: minText, label: minLabel, gutter }: Rules): string[
     if (!text || el.closest('.sr, .toast, .swipe-del, .swipe-pin, .widget-art, .digit .was, title, script, style, symbol')) continue;
     if (root === document.body && el.closest('.shade')) continue;
     const range = document.createRange();
-    range.selectNodeContents(node);
+    // Without the spaces around the text: one left hanging at the end of a line is not something you see.
+    const raw = node.textContent!;
+    range.setStart(node, raw.length - raw.trimStart().length);
+    range.setEnd(node, raw.trimEnd().length);
     const boxes = [...range.getClientRects()].filter((b) => b.width > 0 && b.height > 0);
     if (!boxes.length || !el.checkVisibility()) continue;
     const name = `"${text.slice(0, 32)}"`;

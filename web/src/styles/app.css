@@ -137,7 +137,7 @@ tr.current td{font-weight:600;color:var(--tx)}
 .load-ticks span:last-child{transform:translateX(-100%)}
 .steps{margin:14px 0 0 22px;line-height:1.5}
 .steps li{padding:3px 0}
-.steps a{padding-block:11px;color:var(--accent)}
+.steps a{padding-block:14px;color:var(--accent)}
 .kcal-list{list-style:none}
 .kcal-list li{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding:9px 0;border-top:1px solid var(--line)}
 .kcal-list li:first-child{border-top:0}
