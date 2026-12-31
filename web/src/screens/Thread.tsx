@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChatPart, CoachStatus } from '@panel/core';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiError, useApi } from '../lib/api';
+import { useOffline } from '../lib/connection';
 import { useKeyboard } from '../lib/keyboard';
 import { ChatNotes, ChatParts } from '../ui/ChatParts';
 import { Icon } from '../ui/Icon';
@@ -83,6 +84,7 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const keyboard = useKeyboard();
+  const offline = useOffline();
   const count = data?.messages.length ?? 0;
   const empty = data !== null && count === 0;
   // The bubble and the spinner stay until the answer is here to take their place, or could not be loaded.
@@ -90,7 +92,7 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   const arriving = answered && count > sending.after ? count - 1 : null;
   const pending = sending && !answered ? sending.text : null;
   const coach = data?.coach ?? { state: 'ok', resetsOn: null };
-  const silent = coach.state === 'capped' || coach.state === 'offline';
+  const silent = offline || coach.state === 'capped' || coach.state === 'offline';
 
   // On every change of the text, so sending it takes the box back to one line.
   useLayoutEffect(() => grow(box.current!), [draft]);
@@ -149,7 +151,7 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
     void send(text);
   }
 
-  const placeholder = pending ? 'Esperá la respuesta' : coach.state === 'capped' && coach.resetsOn ? `El coach vuelve el ${Number(coach.resetsOn.slice(8))}/${Number(coach.resetsOn.slice(5, 7))}` : 'Escribí';
+  const placeholder = offline ? 'Sin conexión' : pending ? 'Esperá la respuesta' : coach.state === 'capped' && coach.resetsOn ? `El coach vuelve el ${Number(coach.resetsOn.slice(8))}/${Number(coach.resetsOn.slice(5, 7))}` : 'Escribí';
   return (
     <Screen title={data?.title ?? 'Charla'} back="/chat" pinned>
       {!data && <Pending error={error} onRetry={reload} />}
@@ -180,7 +182,7 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
         )}
         {data?.messages.length === 0 && !pending && !unsent && data.title === NEW_CHAT && (
           <div className="suggest" aria-label="Preguntas sugeridas">
-            {suggestionsFor(new Date()).map((q) => <button key={q} type="button" className="chip" onClick={() => void send(q)}>{q}</button>)}
+            {suggestionsFor(new Date()).map((q) => <button key={q} type="button" className="chip" disabled={silent} onClick={() => void send(q)}>{q}</button>)}
           </div>
         )}
         <div ref={end} />

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { api } from './lib/api';
 import { useScreenMotion } from './lib/motion';
+import { useOfflineCopy } from './lib/offlineCopy';
+import { forgetSaved, hasSavedAnswers } from './lib/saved';
 import { useScreenScroll } from './lib/scroll';
 import { SignIn } from './screens/SignIn';
 import { Activities } from './screens/Activities';
@@ -21,13 +23,22 @@ import { ToastProvider } from './ui/Toast';
 
 type Access = { signedIn: boolean; passkey: boolean };
 
+/** Saved answers mean there was a session: the app opens with them while the server confirms it, or without signal. */
+const ASSUMED: Access = { signedIn: true, passkey: false };
+
 function useAccess(): [Access | null, () => void] {
-  const [access, setAccess] = useState<Access | null>(null);
+  const [access, setAccess] = useState<Access | null>(() => (hasSavedAnswers() ? ASSUMED : null));
   useEffect(() => {
-    // Offline: assume signed in, so the cached screens still open.
     const ask = () => api<Access>('/auth/me');
-    ask().then(setAccess, () => setAccess({ signedIn: true, passkey: false }));
-    const out = () => void ask().then(({ passkey }) => setAccess({ signedIn: false, passkey }), () => setAccess({ signedIn: false, passkey: false }));
+    ask().then((answer) => {
+      if (!answer.signedIn) forgetSaved();
+      setAccess(answer);
+    }, () => setAccess(ASSUMED));
+    const signedOut = () => {
+      forgetSaved();
+      return ask();
+    };
+    const out = () => void signedOut().then(({ passkey }) => setAccess({ signedIn: false, passkey }), () => setAccess({ signedIn: false, passkey: false }));
     window.addEventListener('panel:signed-out', out);
     return () => window.removeEventListener('panel:signed-out', out);
   }, []);
@@ -50,6 +61,7 @@ export function App() {
 
 function SignedInApp() {
   useScreenScroll();
+  useOfflineCopy();
   const { pathname } = useLocation();
   const motion = useScreenMotion();
   return (

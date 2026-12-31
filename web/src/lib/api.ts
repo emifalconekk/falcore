@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { setOffline, trackShown, useOffline } from './connection';
+import { readSaved, saveAnswer } from './saved';
 
 export class ApiError extends Error {
   constructor(public status: number, public body: unknown) {
@@ -6,32 +8,31 @@ export class ApiError extends Error {
   }
 }
 
+// Past this, a read counts as no signal. Changes have no limit: the coach can take long to answer.
+const READ_TIMEOUT_MS = 10_000;
+
+/** A read that gets no answer means there is no signal; any answer, even an error, means there is. */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
-  });
-  const body = await response.json().catch(() => null);
-  if (response.status === 401 && !path.startsWith('/auth')) window.dispatchEvent(new Event('panel:signed-out'));
-  if (!response.ok) throw new ApiError(response.status, body);
-  return body as T;
-}
-
-export const CACHE_PREFIX = 'panel:';
-
-/** Keeps an answer for the next time the app opens. With no room left, the saved ones make way; the app works without them. */
-export function saveAnswer(path: string, data: unknown): void {
-  const save = () => localStorage.setItem(CACHE_PREFIX + path, JSON.stringify(data));
+  const reading = !init.method;
   try {
-    save();
-  } catch {
-    Object.keys(localStorage).filter((key) => key.startsWith(CACHE_PREFIX)).forEach((key) => localStorage.removeItem(key));
-    try {
-      save();
-    } catch {
-      // Private mode or a very large answer: it just is not there offline.
-    }
+    const response = await fetch(`/api${path}`, {
+      ...init,
+      ...(reading && { signal: AbortSignal.timeout(READ_TIMEOUT_MS) }),
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+    });
+    const body = await response.json().catch((e: unknown) => {
+      // Cut halfway, or a Wi-Fi sign-in page instead of the server.
+      if (reading && response.ok) throw e;
+      return null;
+    });
+    setOffline(false);
+    if (response.status === 401 && !path.startsWith('/auth')) window.dispatchEvent(new Event('panel:signed-out'));
+    if (!response.ok) throw new ApiError(response.status, body);
+    return body as T;
+  } catch (e) {
+    if (reading && !(e instanceof ApiError)) setOffline(true);
+    throw e;
   }
 }
 
@@ -44,15 +45,11 @@ export function prefetch(path: string): void {
 type State<T> = { data: T | null; dataPath: string | null; error: string | null; loading: boolean; stale: boolean; settledTick: number };
 
 /**
- * GET with the last good answer kept in localStorage, so the app opens offline.
+ * GET with the last good answer kept on the phone, so the app opens offline. It asks again when the signal is back.
  * `settled` is false from the moment you call `reload` until its answer, or its failure, is here.
  */
 export function useApi<T>(path: string | null): State<T> & { settled: boolean; reload: () => void } {
-  const cached = () => {
-    if (!path) return null;
-    const raw = localStorage.getItem(CACHE_PREFIX + path);
-    return raw ? (JSON.parse(raw) as T) : null;
-  };
+  const cached = () => (path ? readSaved<T>(path) : null);
   const [state, setState] = useState<State<T>>(() => ({ data: cached(), dataPath: path, error: null, loading: true, stale: true, settledTick: -1 }));
   const [tick, setTick] = useState(0);
 
@@ -77,6 +74,14 @@ export function useApi<T>(path: string | null): State<T> & { settled: boolean; r
     };
   }, [path, tick]);
 
+  useEffect(() => (path ? trackShown(path) : undefined), [path]);
+
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  const offline = useOffline();
+  const wasOffline = useRef(offline);
+  useEffect(() => {
+    if (wasOffline.current && !offline) reload();
+    wasOffline.current = offline;
+  }, [offline, reload]);
   return { ...state, settled: state.settledTick === tick, reload };
 }

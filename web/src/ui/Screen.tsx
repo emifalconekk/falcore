@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { FAST_MS, reducedMotion } from '../lib/durations';
 import { Icon } from './Icon';
+import { OfflineNotice } from './OfflineNotice';
 
 /** `pinned` keeps the back button and title on a translucent bar while the content scrolls, as in iOS chats. */
 type Props = { title: string; kicker?: string; subtitle?: string; back?: string; action?: ReactNode; pinned?: boolean; children?: ReactNode };
@@ -13,6 +14,7 @@ export function Screen({ title, kicker, subtitle, back, action, pinned, children
   const goBack = () => (location.key === 'default' ? navigate(back!, { replace: true }) : navigate(-1));
   const head = (
     <>
+      <OfflineNotice />
       {back && (
         <button type="button" className="back" onClick={goBack}>
           <Icon name="chev" /> Atrás
