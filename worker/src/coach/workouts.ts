@@ -1,5 +1,5 @@
 // The coach's own runs: it picks the steps, the code checks them and shows them as a card.
-import { parseWorkout, stepsFor, type ChatAction } from '@panel/core';
+import { parseWorkout, repeatsCooldown, stepsFor, type ChatAction } from '@panel/core';
 import { dayForExtra, extraWarning } from '../db/extra-runs';
 import { readProfile } from '../db/profile';
 import { easyPaceNow } from '../views/shared';
@@ -12,6 +12,7 @@ export async function proposeWorkout(db: D1Database, input: Record<string, unkno
   const parsed = parseWorkout(input, profile.maxHr);
   if (!parsed.ok) return { content: parsed.reason, isError: true };
   const { workout } = parsed;
+  if (repeatsCooldown(workout.main, profile.warmup.easyHr)) return { content: 'the last recovery already closes the session: end with the repeat', isError: true };
   const day = await dayForExtra(db, workout.date, today);
   if (!day.free) return { content: day.reason, isError: true };
   const [warning, easyPace] = await Promise.all([extraWarning(db, workout, today), easyPaceNow(db, profile, today)]);

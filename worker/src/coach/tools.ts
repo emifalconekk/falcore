@@ -45,13 +45,13 @@ export const TOOLS: Tool[] = [
   {
     name: 'propose_workout',
     description:
-      'Shows a card with a run you put together for a day without a planned run. Tapping it adds it to the calendar as an extra and sends it to the watch. Leave the warm-up out: the panel adds a trot before quality on the street and walks on the treadmill. Steps: {"kind":"run","minutes":15,"hr":[155,165],"note":"firme"}; km instead of minutes and "pace":["4:25","4:35"] also work; {"kind":"recover","minutes":2}; {"kind":"repeat","times":5,"steps":[...]}. Use hr for anything over 5 minutes, pace for shorter reps.',
+      'Shows a card with a run you put together for a day without a planned run. Tapping it adds it to the calendar as an extra and sends it to the watch. You write only the main part; the panel adds the rest: the easy trot before quality on the street, the walks at both ends on the treadmill, and the place and day in the name. Quality: start with the first hard block; reps go in a repeat, each with its recovery, and the last recovery closes the session. Easy: one continuous step at easy HR. Long: one easy step, with a firmer finish if it fits. Each step has a different target from the one before. Steps: {"kind":"run","minutes":15,"hr":[155,165],"note":"firme"}; km instead of minutes and "pace":["4:25","4:35"] also work; {"kind":"recover","minutes":2}; {"kind":"repeat","times":5,"steps":[...]}. Use hr for anything over 5 minutes, pace for shorter reps.',
     input_schema: {
       type: 'object',
       properties: {
         date: { type: 'string', description: 'YYYY-MM-DD' },
         kind: { type: 'string', enum: [...EXTRA_KINDS] },
-        title: { type: 'string', description: "without place or day, e.g. Progresivo 35'" },
+        title: { type: 'string', description: "only the session, e.g. Tempo 2×9'" },
         surface: { type: 'string', enum: ['street', 'treadmill'] },
         steps: { type: 'array', items: { type: 'object' } },
       },

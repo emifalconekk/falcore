@@ -15,6 +15,10 @@ const NOTE_MAX = 80;
 const MIN_HR = 90;
 const PACE_LIMITS: Range = [150, 600]; // s/km
 
+/** The watch name adds the place and the day, so the title keeps only the session. */
+const sessionTitle = (title: string): string =>
+  title.trim().replace(/^(calle|cinta) /i, '').replace(/ - (lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)$/i, '');
+
 class Invalid extends Error {}
 const demand: (condition: unknown, reason: string) => asserts condition = (condition, reason) => {
   if (!condition) throw new Invalid(reason);
@@ -85,7 +89,7 @@ export function parseWorkout(input: Record<string, unknown>, maxHr: number): Par
     demand(surface === 'street' || surface === 'treadmill', 'surface must be street or treadmill');
     const main = parseSteps(steps, maxHr);
     demand(roughMinutes(main) <= MAX_MINUTES, `the session must not go over ${MAX_MINUTES} minutes`);
-    return { ok: true, workout: { date, kind: kind as Workout['kind'], title: title.trim(), surface, main } };
+    return { ok: true, workout: { date, kind: kind as Workout['kind'], title: sessionTitle(title), surface, main } };
   } catch (error) {
     if (error instanceof Invalid) return { ok: false, reason: error.message };
     throw error;

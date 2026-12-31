@@ -23,6 +23,12 @@ describe('parseWorkout', () => {
     ]);
   });
 
+  it.each([["Calle Tempo 2×9' - Martes", "Tempo 2×9'"], ["Cinta Suave 30' - Miércoles", "Suave 30'"], ['Progresivo - final firme', 'Progresivo - final firme']])(
+    'keeps only the session in the title: %s', (title, expected) => {
+      const parsed = parseWorkout({ ...progressive, title }, MAX_HR);
+      expect(parsed.ok && parsed.workout.title).toBe(expected);
+    });
+
   it('drops fields it does not know', () => {
     const parsed = withSteps([{ kind: 'run', minutes: 30, hr: [125, 145], power: 200 }]);
     expect(parsed.ok && parsed.workout.main).toEqual([{ kind: 'run', minutes: 30, hr: [125, 145] }]);

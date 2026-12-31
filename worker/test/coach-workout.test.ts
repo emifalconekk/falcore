@@ -85,6 +85,24 @@ describe('a run the coach puts together', () => {
     expect(garmin).toEqual([]);
   });
 
+  it('has one warm-up even when the coach writes its own, on the card and on the watch', async () => {
+    const reps = { kind: 'repeat', times: 2, steps: [{ kind: 'run', minutes: 9, hr: [165, 175] }, { kind: 'recover', minutes: 3 }] };
+    const { actions, tap } = await propose(input({ kind: 'quality', title: "Tempo 2×9'", steps: [{ kind: 'run', minutes: 10, hr: [120, 140], note: 'suave' }, reps] }));
+    expect(actions[0]!.steps.map((s) => s.kind)).toEqual(['run', 'repeat']);
+    await tap();
+    expect((garmin[0]!.args.steps as { type: string }[]).map((s) => s.type)).toEqual(['warmup', 'repeat']);
+  });
+
+  it('asks the coach to end with the reps when their last recovery already closes the session', async () => {
+    const reps = { kind: 'repeat', times: 2, steps: [{ kind: 'run', minutes: 9, hr: [165, 175] }, { kind: 'recover', minutes: 3 }] };
+    const easyEnd = { kind: 'run', minutes: 8, hr: [125, 145] };
+    const { result, isError, actions } = await propose(input({ kind: 'quality', steps: [reps, easyEnd] }));
+    expect({ isError, actions }).toEqual({ isError: true, actions: [] });
+    expect(result).toContain('last recovery');
+    expect((await propose(input({ kind: 'quality', steps: [reps] }))).isError).toBe(false);
+    expect((await propose(input({ kind: 'quality', steps: [{ kind: 'run', minutes: 20, hr: [165, 175] }, easyEnd] }))).isError).toBe(false);
+  });
+
   it('tapping it puts an extra on the calendar and sends it to the watch', async () => {
     const { tap } = await propose(input());
     expect(await tap()).toBe('done');
