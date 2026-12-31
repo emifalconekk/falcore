@@ -38,16 +38,27 @@ test('swiping the month goes to the next or the previous one', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Marzo');
 });
 
-test('each session is a square that reads without a legend, with the km of the day', async ({ page }) => {
+test('each run is a circle with its km: full when done, an outline to do, dashed with a cross when skipped', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00Z`));
+  await mockApi(page, { 'GET /calendar': () => calendar.map((d) => (d.run && d.date === TODAY ? { ...d, run: { ...d.run, km: 6.6 } } : d)) });
+  await page.goto('/calendario');
+  const day = (name: RegExp) => page.getByRole('button', { name });
+  const done = day(/^Lunes 4 mar/).locator('.calrun');
+  await expect(done).toHaveText('8');
+  await expect(done).toHaveClass(/done/);
+  const todo = day(/^Miércoles 6 mar, corrida planificada/).locator('.calrun');
+  await expect(todo).toHaveText('7');
+  await expect(todo).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const missed = day(/^Sábado 2 mar, corrida salteada/).locator('.calrun');
+  await expect(missed).toHaveCSS('border-top-style', 'dashed');
+  await expect(missed.locator('svg')).toHaveCount(1);
+});
+
+test('the gym is a dot under the run: full when done, an outline to do', async ({ page }) => {
   await openCalendar(page);
-  await expect(page.getByText('Planificada')).toHaveCount(0);
-  const done = page.getByRole('button', { name: /^Lunes 4 mar/ });
-  await expect(done).toContainText('✓');
-  await expect(done).toContainText('8,2');
-  await expect(page.getByRole('button', { name: /^Sábado 2 mar, corrida salteada/ })).toContainText('✕');
-  await expect(page.getByRole('button', { name: /^Miércoles 6 mar, corrida planificada/ })).toContainText('C');
-  await expect(page.getByRole('button', { name: /^Martes 5 mar, gimnasio hecho/ })).toContainText('✓');
-  await expect(page.getByRole('button', { name: /^Martes 12 mar, gimnasio planificado/ })).toContainText('G');
+  const dot = (name: RegExp) => page.getByRole('button', { name }).locator('.calgym');
+  await expect(dot(/^Martes 5 mar, gimnasio hecho/)).toHaveClass(/done/);
+  await expect(dot(/^Martes 12 mar, gimnasio planificado/)).toHaveClass(/todo/);
 });
 
 test('the month summary: km run, sessions done and gym', async ({ page }) => {
@@ -87,19 +98,17 @@ test('a gym day done opens the real session with every set', async ({ page }) =>
 });
 
 test.describe('today, the past and the months around', () => {
-  test('today has a filled accent circle and the days already gone look dimmer', async ({ page }) => {
+  test('today wears the accent, in bold, and is named as today', async ({ page }) => {
     await openCalendar(page);
     const todayNumber = grid(page).locator('.calday.now b');
     await expect(todayNumber).toHaveText('6');
-    const [bg, accent] = await Promise.all([
-      todayNumber.evaluate((el) => getComputedStyle(el).backgroundColor),
+    const [color, accent] = await Promise.all([
+      todayNumber.evaluate((el) => getComputedStyle(el).color),
       page.evaluate(() => { const s = document.createElement('i'); s.style.color = 'var(--accent)'; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; }),
     ]);
-    expect(bg).toBe(accent);
-    const past = grid(page).getByRole('button', { name: /^lunes 4 /i });
-    const future = grid(page).getByRole('button', { name: /^lunes 11 /i });
-    const opacity = (l: typeof past) => l.locator('b').evaluate((el) => Number(getComputedStyle(el).opacity));
-    expect(await opacity(past)).toBeLessThan(await opacity(future));
+    expect(color).toBe(accent);
+    await expect(todayNumber).toHaveCSS('font-weight', '600');
+    await expect(grid(page).locator('[aria-current=date]')).toHaveCount(1);
   });
 
   test('the next month already has its sessions when you get there, without waiting for its request', async ({ page }) => {
@@ -130,10 +139,10 @@ test.describe('today, the past and the months around', () => {
     await expect(page.getByRole('status', { name: 'Cargando el mes' })).toBeVisible();
   });
 
-  test('a short legend names each kind of square', async ({ page }) => {
+  test('a short legend names the marks', async ({ page }) => {
     await openCalendar(page);
     const legend = page.getByRole('list', { name: 'Referencias del calendario' });
-    for (const name of ['Calidad', 'Suave', 'Larga', 'Test', 'Gimnasio', 'Corrida extra', 'Hecha', 'Salteada']) await expect(legend).toContainText(name);
+    for (const name of ['Hecha', 'Falta', 'Calidad', 'Gimnasio']) await expect(legend).toContainText(name);
   });
 
   test('the summary counts until today and says how many are left', async ({ page }) => {
@@ -141,5 +150,14 @@ test.describe('today, the past and the months around', () => {
     const summary = page.getByRole('group', { name: 'Resumen de marzo' });
     await expect(summary).toContainText('1 de 3');
     await expect(summary).toContainText('hasta hoy');
+  });
+
+  test('the summary says how many sessions are left in the month, when there are any', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00Z`));
+    const run = calendar.find((d) => d.run)!.run!;
+    const next = { ...calendar[0]!, date: '2030-03-20', run: { ...run, id: 'r20', date: '2030-03-20', status: 'planned' }, done: { runs: [], gym: false } };
+    await mockApi(page, { 'GET /calendar': () => [...calendar.filter((d) => d.date !== next.date), next] });
+    await page.goto('/calendario');
+    await expect(page.getByRole('group', { name: 'Resumen de marzo' })).toContainText('1 sesión en lo que queda del mes');
   });
 });
