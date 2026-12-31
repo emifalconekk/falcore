@@ -3,6 +3,7 @@ import {
   formatDuration,
   loadSeries,
   type LoadPoint,
+  plannedKm,
   stepsFor,
   trainingPaces,
   type EasyPace,
@@ -45,6 +46,7 @@ export async function easyPaceNow(db: D1Database, profile: Profile, today: strin
 
 export function sessionView(row: PlanRow, profile: Profile, easyPace?: EasyPace): SessionView {
   const session: PlannedSession = { date: row.date, kind: row.kind, title: row.title, main: JSON.parse(row.detail) };
+  const street = stepsFor(session, 'street', profile.warmup);
   return {
     id: row.id,
     date: row.date,
@@ -52,8 +54,9 @@ export function sessionView(row: PlanRow, profile: Profile, easyPace?: EasyPace)
     title: row.title,
     status: row.status,
     activityId: row.activity_id,
-    street: stepsFor(session, 'street', profile.warmup),
+    street,
     treadmill: stepsFor(session, 'treadmill', profile.warmup, easyPace),
+    km: plannedKm(street, easyPace),
     watch: watchOf(row),
     ...(row.extra && { extra: true }),
   };

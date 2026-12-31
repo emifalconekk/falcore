@@ -42,7 +42,7 @@ function Connect() {
 
   return (
     <div className="card">
-      <div className="kicker"><Icon name="phone" small />Una sola vez</div>
+      <div className="card-title">Una sola vez</div>
       <ol className="steps">
         <li>Instalá <a href={SCRIPTABLE_STORE} target="_blank" rel="noreferrer">Scriptable</a> del App Store. Es gratis.</li>
         <li>Copiá el código de acá abajo.</li>
@@ -110,7 +110,7 @@ function Gallery({ today }: { today: TodayView }) {
   return (
     <>
       <div className="card">
-        <div className="kicker"><Icon name="plus" small />Por cada widget</div>
+        <div className="card-title">Por cada widget</div>
         <ol className="steps">
           <li>Tocá uno de acá abajo: se copia su nombre.</li>
           <li>En el iPhone agregá un widget de Scriptable del mismo tamaño.</li>
@@ -121,7 +121,7 @@ function Gallery({ today }: { today: TodayView }) {
         {THEMES.map((t) => <button key={t} type="button" role="tab" className="chip" aria-selected={t === theme} onClick={() => setTheme(t)}>{t}</button>)}
       </div>
       {theme === 'Pantalla de bloqueo'
-        ? <div className="mut3" style={{ margin: '4px 2px 14px' }}>En la pantalla de bloqueo iOS les pone el color.</div>
+        ? <div className="mut3" style={{ margin: '4px 0 14px' }}>En la pantalla de bloqueo iOS les pone el color.</div>
         : <StylePicker value={style} onChange={setStyle} />}
       <div className="widget-grid">
         {WIDGETS.filter((w) => w.theme === theme).map((w) => <WidgetCard key={w.id} widget={w} today={today} style={style} />)}

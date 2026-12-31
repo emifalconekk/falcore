@@ -9,7 +9,7 @@ export function NightHead({ n }: { n: NightView }) {
     <div className="row" style={{ gap: 16 }}>
       {n.score !== null && <Ring value={n.score} max={100} color={SCORE_COLOR(n.score)} size={84} label={whole(n.score)} />}
       <div>
-        {n.hours !== null && <div className="big num" style={{ fontSize: 30 }}>{hoursMinutes(n.hours)}</div>}
+        {n.hours !== null && <div className="big">{hoursMinutes(n.hours)}</div>}
         {n.start && n.end && <div className="mut num">{n.start} → {n.end}</div>}
       </div>
     </div>

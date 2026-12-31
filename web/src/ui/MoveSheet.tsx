@@ -1,5 +1,5 @@
 import { api, ApiError } from '../lib/api';
-import { longDate, weekdayShort } from '../lib/format';
+import { longDate } from '../lib/format';
 import { Sheet } from './Sheet';
 import { useToast } from './Toast';
 
@@ -26,12 +26,10 @@ export function MoveSheet({ open, sessionId, from, options, onClose, onMoved }: 
 
   return (
     <Sheet open={open} title="Mover a otro día" onClose={onClose}>
-      <div className="mut" style={{ marginBottom: 12 }}>Solo los días de esta semana que respetan el plan y no tienen aviso de clima.</div>
-      <div className="calrow">
+      <div className="mut" style={{ marginBottom: 16 }}>Solo los días de esta semana que respetan el plan y no tienen aviso de clima.</div>
+      <div className="day-options">
         {options.map((date) => (
-          <button type="button" key={date} className="calday" onClick={() => move(date)} aria-label={`Mover al ${longDate(date).toLowerCase()}`}>
-            <small>{weekdayShort(date)}</small><b>{Number(date.slice(8))}</b>
-          </button>
+          <button type="button" key={date} className="btn" onClick={() => move(date)} aria-label={`Mover al ${longDate(date).toLowerCase()}`}>{longDate(date)}</button>
         ))}
       </div>
     </Sheet>

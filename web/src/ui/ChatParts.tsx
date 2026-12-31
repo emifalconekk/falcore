@@ -1,21 +1,31 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { stepLines, totalMinutes, type ActionState, type ChatAction, type ChatPart, type PanelBlock, type SeriesMetric } from '@panel/core';
 import { api } from '../lib/api';
 import { clock, dayAndDate, hoursMinutes, num, pace, shortDate, weekdayShort } from '../lib/format';
 import { ChatText } from './ChatText';
-import { AXIS_TEXT, ScrubMark, StageBar, TrendLine, useScrub } from './charts';
+import { ACCENT, AXIS, AXIS_TEXT, CONTEXT, ScrubMark, StageBar, TrendLine, useScrub } from './charts';
+import { signed, Stats } from './SheetParts';
 
-const TREND_COLOR: Record<SeriesMetric, string> = {
-  vdot: '#0a84ff', hrv: '#30d158', restingHr: '#ff453a', sleepScore: '#b26bff', steps: '#ffd60a', weight: '#64d2ff', km: '#ff9f0a',
-};
 const decimals = (metric: SeriesMetric) => (metric === 'vdot' || metric === 'weight' || metric === 'km' ? 1 : 0);
 
+/** Where the metric is now, how much it moved, and the line in between. */
 function Trend({ block }: { block: Extract<PanelBlock, { type: 'trend' }> }) {
+  const digits = decimals(block.metric);
   const unit = block.unit ? ` ${block.unit}` : '';
+  const known = block.points.filter((p) => p.value !== null);
+  const [first, last] = [known[0], known.at(-1)];
   return (
-    <TrendLine values={block.points.map((p) => p.value)} labels={block.points.map((p) => shortDate(p.date))} color={TREND_COLOR[block.metric]}
-      label={block.title} format={(v) => `${num(v, decimals(block.metric))}${unit}`} band={block.points.some((p) => p.low != null) ? block.points.map((p) => ({ low: p.low ?? null, high: p.high ?? null })) : undefined} />
+    <>
+      {first && last && first !== last && (
+        <div className="trend-head">
+          <div className="big">{num(last.value!, digits)}{block.unit && <small>{block.unit}</small>}</div>
+          <span>{signed(last.value! - first.value!, block.unit, digits).trim()} desde el {shortDate(first.date)}</span>
+        </div>
+      )}
+      <TrendLine values={block.points.map((p) => p.value)} labels={block.points.map((p) => shortDate(p.date))}
+        label={block.title} format={(v) => `${num(v, digits)}${unit}`} band={block.points.some((p) => p.low != null) ? block.points.map((p) => ({ low: p.low ?? null, high: p.high ?? null })) : undefined} />
+    </>
   );
 }
 
@@ -26,7 +36,7 @@ function Forecast({ block }: { block: Extract<PanelBlock, { type: 'forecast' }> 
   const min = Math.min(...temps, ...dews);
   const max = Math.max(...temps, ...dews);
   const x = (i: number) => 12 + (i * 276) / Math.max(1, block.hours.length - 1);
-  const y = (v: number) => (max === min ? 50 : 86 - ((v - min) / (max - min)) * 70);
+  const y = (v: number) => (max === min ? 60 : 98 - ((v - min) / (max - min)) * 70);
   const line = (values: (number | undefined)[]) => values.flatMap((v, i) => (v === undefined ? [] : [`${x(i)},${y(v)}`])).join(' ');
   const best = block.hours.findIndex((h) => h.time === block.best);
   const hourOf = (time: string) => time.slice(11, 16);
@@ -35,17 +45,17 @@ function Forecast({ block }: { block: Extract<PanelBlock, { type: 'forecast' }> 
   const hour = index === null ? null : block.hours[index]!;
   return (
     <>
-      <svg ref={ref} className="scrub" viewBox="0 0 300 108" style={{ width: '100%' }} role="img" aria-label={label}>
-        {best >= 0 && <rect x={x(best) - 10} y="14" width="20" height="78" rx="4" fill="rgba(48,209,88,.16)" />}
-        {best >= 0 && !hour && <text x={Math.min(Math.max(x(best), 30), 270)} y="10" textAnchor="middle" fontSize={AXIS_TEXT} fill="#5be37f">mejor {hourOf(block.best!)}</text>}
-        <polyline points={line(temps)} fill="none" stroke="#ff9f0a" strokeWidth="2.2" strokeLinejoin="round" />
-        {dews.length > 0 && <polyline points={line(block.hours.map((h) => h.dewC))} fill="none" stroke="#64d2ff" strokeWidth="2.2" strokeDasharray="5 3" />}
-        <text x="12" y="102" fontSize={AXIS_TEXT} fill="rgba(235,235,245,.45)">{hourOf(block.hours[0]!.time)}</text>
-        <text x="288" y="102" fontSize={AXIS_TEXT} fill="rgba(235,235,245,.45)" textAnchor="end">{hourOf(block.hours.at(-1)!.time)}</text>
-        {hour && <ScrubMark x={x(index!)} y={y(hour.tempC)} bottom={92}
+      <svg ref={ref} className="scrub" viewBox="0 0 300 126" style={{ width: '100%' }} role="img" aria-label={label}>
+        {best >= 0 && <rect x={x(best) - 10} y="20" width="20" height="86" rx="4" fill="var(--fill2)" />}
+        {best >= 0 && !hour && <text x={Math.min(Math.max(x(best), 42), 258)} y="13" textAnchor="middle" fontSize={AXIS_TEXT} fontWeight="600" fill="#fff">mejor {hourOf(block.best!)}</text>}
+        <polyline points={line(temps)} fill="none" stroke={ACCENT} strokeWidth="2.5" strokeLinejoin="round" />
+        {dews.length > 0 && <polyline points={line(block.hours.map((h) => h.dewC))} fill="none" stroke={AXIS} strokeWidth="2" strokeDasharray="5 3" />}
+        <text x="12" y="122" fontSize={AXIS_TEXT} fill={AXIS}>{hourOf(block.hours[0]!.time)}</text>
+        <text x="288" y="122" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">{hourOf(block.hours.at(-1)!.time)}</text>
+        {hour && <ScrubMark x={x(index!)} y={y(hour.tempC)} bottom={106}
           text={`${hourOf(hour.time)} · ${num(hour.tempC)} °C${hour.dewC === undefined ? '' : ` · rocío ${num(hour.dewC)} °C`}`} />}
       </svg>
-      <div className="leg"><span><i style={{ background: '#ff9f0a' }} />temperatura</span>{dews.length > 0 && <span><i style={{ background: '#64d2ff' }} />punto de rocío</span>}</div>
+      <div className="leg"><span><i style={{ background: ACCENT }} />temperatura</span>{dews.length > 0 && <span><i style={{ background: AXIS }} />punto de rocío</span>}</div>
     </>
   );
 }
@@ -67,7 +77,7 @@ function Night({ block }: { block: Extract<PanelBlock, { type: 'night' }> }) {
 
 function Similar({ block }: { block: Extract<PanelBlock, { type: 'similar' }> }) {
   return (
-    <table className="chat-table" aria-label={block.title}>
+    <table aria-label={block.title}>
       <thead><tr><th>Fecha</th><th>Km</th><th>Ritmo</th><th>FC</th><th>Temp.</th></tr></thead>
       <tbody>
         {block.runs.map((r) => (
@@ -87,14 +97,56 @@ function treadmillPaceText({ kmh: [slow, fast], from }: NonNullable<Extract<Pane
   return `${paces} · ${from === 'athlete' ? 'según tu aclaración' : 'del plan'}`;
 }
 
+/** One bar per rep, taller when faster, with its pace on top and its heart rate below; the fastest wears the accent. The table under it says the same in words. */
+function RepBars({ reps }: { reps: { n: number; paceSecKm: number | null; steadyHr: number | null }[] }) {
+  const paces = reps.map((r) => r.paceSecKm!);
+  const [fast, slow] = [Math.min(...paces), Math.max(...paces)];
+  const w = (300 - 6 * (reps.length - 1)) / reps.length;
+  const height = (pace: number) => 30 + (slow === fast ? 20 : ((slow - pace) / (slow - fast)) * 44);
+  return (
+    <svg viewBox="0 0 300 116" style={{ width: '100%', marginTop: 12 }} aria-hidden="true">
+      {reps.map((r, i) => {
+        const [x, h] = [i * (w + 6), height(r.paceSecKm!)];
+        return (
+          <g key={r.n}>
+            <rect className="grow" x={x} y={96 - h} width={w} height={h} rx="3" fill={r.paceSecKm === fast ? ACCENT : CONTEXT} />
+            <text x={x + w / 2} y={90 - h} textAnchor="middle" fontSize="14" fontWeight="600" fill="#fff">{clock(r.paceSecKm!)}</text>
+            <text x={x + w / 2} y="112" textAnchor="middle" fontSize={AXIS_TEXT} fill={AXIS}>{r.steadyHr ?? '—'}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+const MAX_BARS = 7;
+const average = (values: (number | null)[]) => {
+  const known = values.filter((v): v is number => v !== null);
+  return known.length ? known.reduce((sum, v) => sum + v, 0) / known.length : null;
+};
+const beats = (hr: number | null) => (hr === null ? '—' : `${Math.round(hr)} lpm`);
+
+function seriesStats({ reps, treadmill }: Extract<PanelBlock, { type: 'series' }>): [string, string][] {
+  const meters = reps.reduce((sum, r) => sum + r.meters, 0);
+  const seconds = reps.reduce((sum, r) => sum + r.seconds, 0);
+  const tops = reps.map((r) => r.maxHr).filter((v): v is number => v !== null);
+  return [
+    ...(treadmill || !meters ? [] : [['Ritmo medio', pace((seconds / meters) * 1000)] as [string, string]]),
+    ['FC estable', beats(average(reps.map((r) => r.steadyHr)))],
+    ['FC máxima', beats(tops.length ? Math.max(...tops) : null)],
+  ];
+}
+
 /** On a treadmill the watch's pace and distance are wrong, so the table drops them and says the real pace above. */
 function Series({ block }: { block: Extract<PanelBlock, { type: 'series' }> }) {
   const onTreadmill = block.treadmill !== undefined;
   return (
     <>
-      {block.treadmill && <div className="mut" style={{ marginBottom: 6 }}>{treadmillPaceText(block.treadmill)}</div>}
-      <table className="chat-table" aria-label={block.title}>
-        <thead><tr><th>#</th><th>Tiempo</th>{!onTreadmill && <><th>Dist.</th><th>Ritmo</th></>}<th>FC estable</th><th>Máx.</th></tr></thead>
+      {block.treadmill && <div className="mut">{treadmillPaceText(block.treadmill)}</div>}
+      {block.reps.length > 1 && <Stats items={seriesStats(block)} />}
+      {!onTreadmill && block.reps.length > 1 && block.reps.length <= MAX_BARS && block.reps.every((r) => r.paceSecKm !== null) && <RepBars reps={block.reps} />}
+      <table style={{ marginTop: 14 }} aria-label={block.title}>
+        <thead><tr><th>#</th><th>Tiempo</th>{!onTreadmill && <><th>Dist.</th><th>Ritmo</th></>}<th>{onTreadmill ? 'FC estable' : 'FC'}</th><th>Máx.</th></tr></thead>
         <tbody>
           {block.reps.map((r) => (
             <tr key={r.n}>
@@ -109,30 +161,38 @@ function Series({ block }: { block: Extract<PanelBlock, { type: 'series' }> }) {
   );
 }
 
-/** Heart rate over the run, with the easy ceiling dashed. */
+/** Heart rate over the run: gray under the easy ceiling, the accent over it. */
 function HeartRate({ block }: { block: Extract<PanelBlock, { type: 'hr' }> }) {
+  const id = useId();
   const hrs = block.points.map((p) => p.hr);
   const lo = Math.min(...hrs, block.ceiling) - 5;
   const hi = Math.max(...hrs, block.ceiling) + 5;
   const end = block.points.at(-1)?.t ?? 1;
-  const x = (t: number) => 8 + (t / end) * 284;
-  const y = (hr: number) => 8 + (1 - (hr - lo) / (hi - lo)) * 84;
+  const x = (t: number) => (t / end) * 300;
+  const y = (hr: number) => 24 + (1 - (hr - lo) / (hi - lo)) * 84;
+  const ceiling = y(block.ceiling);
   const line = block.points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.hr).toFixed(1)}`).join(' ');
   const { ref, index } = useScrub(block.points.map((p) => x(p.t)));
   const point = index === null ? null : block.points[index]!;
   return (
     <>
-      <svg ref={ref} className="scrub" viewBox="0 0 300 108" style={{ width: '100%' }} role="img"
+      <div className="mut">{num(block.minutesAbove)} min arriba del techo de suave, que es {block.ceiling}</div>
+      <svg ref={ref} className="scrub" viewBox="0 0 300 132" style={{ width: '100%' }} role="img"
         aria-label={`FC durante la corrida: de ${Math.min(...hrs)} a ${Math.max(...hrs)} lpm, techo de suave ${block.ceiling}`}>
-        <line x1="8" x2="292" y1={y(block.ceiling)} y2={y(block.ceiling)} stroke="#ff9f0a" strokeDasharray="4 3" />
-        <path d={line} fill="none" stroke="#ff453a" strokeWidth="2" />
-        <text x="292" y={y(block.ceiling) - 4} fontSize={AXIS_TEXT} fill="#ff9f0a" textAnchor="end">techo {block.ceiling}</text>
-        <text x="8" y="104" fontSize={AXIS_TEXT} fill="rgba(235,235,245,.45)">0</text>
-        <text x="292" y="104" fontSize={AXIS_TEXT} fill="rgba(235,235,245,.45)" textAnchor="end">{Math.round(end / 60)} min</text>
-        {point && <ScrubMark x={x(point.t)} y={y(point.hr)} text={`min ${Math.round(point.t / 60)} · ${point.hr} lpm`} bottom={92} />}
+        <defs>
+          <clipPath id={`${id}over`}><rect width="300" height={ceiling} /></clipPath>
+          <clipPath id={`${id}under`}><rect y={ceiling} width="300" height={132 - ceiling} /></clipPath>
+        </defs>
+        <path d={`${line} L300,${ceiling} L0,${ceiling} Z`} fill={ACCENT} opacity=".25" clipPath={`url(#${id}over)`} />
+        <line x1="0" x2="300" y1={ceiling} y2={ceiling} stroke={CONTEXT} />
+        <path d={line} fill="none" stroke="var(--soft)" strokeWidth="2.5" strokeLinejoin="round" clipPath={`url(#${id}under)`} />
+        <path d={line} fill="none" stroke={ACCENT} strokeWidth="2.5" strokeLinejoin="round" clipPath={`url(#${id}over)`} />
+        {!point && <text x="0" y={ceiling - 5} fontSize={AXIS_TEXT} fill={AXIS} stroke="#000" strokeWidth="4" paintOrder="stroke">{block.ceiling}</text>}
+        <text x="0" y="127" fontSize={AXIS_TEXT} fill={AXIS}>0 min</text>
+        <text x="300" y="127" fontSize={AXIS_TEXT} fill={AXIS} textAnchor="end">{Math.round(end / 60)} min</text>
+        {point && <ScrubMark x={x(point.t)} y={y(point.hr)} text={`min ${Math.round(point.t / 60)} · ${point.hr} lpm`} bottom={110} />}
       </svg>
-      <div className="kv"><span>{num(block.minutesAbove)} min arriba del techo de suave</span></div>
-      {block.paceAtHr && <div className="kv"><span>A {block.paceAtHr.hr} lpm: {pace(block.paceAtHr.secKm)}</span></div>}
+      {block.paceAtHr && <div className="kv" style={{ marginTop: 8 }}><span>A {block.paceAtHr.hr} lpm: {pace(block.paceAtHr.secKm)}</span></div>}
     </>
   );
 }
@@ -141,7 +201,7 @@ const setsText = (sets: { w: number; r: number }[]) => sets.map((s) => `${num(s.
 
 function Gym({ block }: { block: Extract<PanelBlock, { type: 'gym' }> }) {
   return (
-    <table className="chat-table" aria-label={block.title}>
+    <table aria-label={block.title}>
       <thead><tr><th>Fecha</th><th>Series (kg × reps)</th></tr></thead>
       <tbody>
         {block.sessions.map((s) => <tr key={s.date}><td>{shortDate(s.date)}</td><td className="num">{setsText(s.sets)}</td></tr>)}
@@ -150,7 +210,8 @@ function Gym({ block }: { block: Extract<PanelBlock, { type: 'gym' }> }) {
   );
 }
 
-const RUN_DOT = { done: { fill: '#30d158', stroke: '#30d158' }, planned: { fill: 'none', stroke: '#30d158' }, missed: { fill: 'none', stroke: '#ff453a' } } as const;
+/** Full once done, an outline to do, dashed when skipped: the same marks as the calendar. */
+const RUN_DOT = { done: { fill: 'var(--soft)', stroke: 'var(--soft)' }, planned: { fill: 'none', stroke: 'var(--mid)' }, missed: { fill: 'none', stroke: 'var(--mid)', strokeDasharray: '4 3' } } as const;
 const RUN_NAME = { done: 'corrida hecha', planned: 'corrida por hacer', missed: 'corrida no hecha' } as const;
 
 function Week({ block }: { block: Extract<PanelBlock, { type: 'week' }> }) {
@@ -161,20 +222,20 @@ function Week({ block }: { block: Extract<PanelBlock, { type: 'week' }> }) {
   const day = index === null ? null : block.days[index]!;
   return (
     <>
-      <svg ref={ref} className="scrub" viewBox="0 0 300 64" style={{ width: '100%' }} role="img" aria-label={label}>
-        <g transform="translate(0 18)">
+      <svg ref={ref} className="scrub" viewBox="0 0 300 84" style={{ width: '100%' }} role="img" aria-label={label}>
+        <g transform="translate(0 24)">
         {block.days.map((d, i) => {
           const x = cx(i);
           return (
             <g key={d.date}>
-              {d.run ? <circle cx={x} cy="12" r="7" fill={RUN_DOT[d.run].fill} stroke={RUN_DOT[d.run].stroke} strokeWidth="2" /> : <circle cx={x} cy="12" r="2" fill="rgba(255,255,255,.2)" />}
-              {d.gym && <circle cx={x} cy="27" r="3.5" fill="#bf5af2" />}
-              <text x={x} y="43" fontSize={AXIS_TEXT} textAnchor="middle" fill="rgba(235,235,245,.45)">{weekdayShort(d.date)}</text>
+              {d.run ? <circle cx={x} cy="12" r="10" strokeWidth="2" {...RUN_DOT[d.run]} /> : <circle cx={x} cy="12" r="2" fill={CONTEXT} />}
+              {d.gym && <circle cx={x} cy="31" r="3" fill="var(--soft)" />}
+              <text x={x} y="54" fontSize={AXIS_TEXT} textAnchor="middle" fill={AXIS}>{weekdayShort(d.date)}</text>
             </g>
           );
         })}
         </g>
-        {day && <ScrubMark x={cx(index!)} text={`${dayAndDate(day.date)} · ${what(day)}`} bottom={22} />}
+        {day && <ScrubMark x={cx(index!)} text={`${dayAndDate(day.date)} · ${what(day)}`} bottom={24} />}
       </svg>
       <div className="kv"><span>Corridas</span><b className="num">{block.runs.done} de {block.runs.planned}</b></div>
       <div className="kv"><span>Gimnasio</span><b className="num">{block.gym} sesiones</b></div>
@@ -187,7 +248,7 @@ function Week({ block }: { block: Extract<PanelBlock, { type: 'week' }> }) {
 function Block({ block }: { block: PanelBlock }) {
   return (
     <div className="blk">
-      <div className="blk-title">{block.title}<span>calculado por el panel</span></div>
+      <h4 className="blk-title">{block.title}</h4>
       {block.type === 'trend' && <Trend block={block} />}
       {block.type === 'forecast' && <Forecast block={block} />}
       {block.type === 'night' && <Night block={block} />}
@@ -238,12 +299,13 @@ function Action({ action, path }: { action: ChatAction; path: string }) {
   }
   return (
     <div className="change" role="group" aria-label={`${text.group} ${action.title}`}>
+      <div className="over">{text.group}</div>
       <div className="change-lab">{action.title}</div>
       {action.type === 'workout' && <WorkoutSteps {...action} />}
-      {action.type === 'move' && <div className="kv"><span>{text.group}</span><b className="num">{dayAndDate(action.from)} → {dayAndDate(action.to)}</b></div>}
+      {action.type === 'move' && <div className="change-when">{dayAndDate(action.from)} → {dayAndDate(action.to)}</div>}
       {action.type === 'gymnote' && (
         <>
-          <div style={{ margin: '4px 0' }}>{action.text}</div>
+          <div className="change-when">{action.text}</div>
           <div className="mut3">El peso lo cambiás vos en openGym.</div>
         </>
       )}
@@ -272,7 +334,7 @@ export function ChatParts({ parts, actionPath }: { parts: ChatPart[]; actionPath
       {parts.map((p, i) => {
         if (p.kind === 'text') return <ChatText key={i} text={p.text} />;
         if (p.kind === 'block') return <Block key={i} block={p.block} />;
-        if (p.kind === 'missing') return <div key={i} className="blk mut3">{p.text}</div>;
+        if (p.kind === 'missing') return <div key={i} className="blk mut">{p.text}</div>;
         if (p.kind === 'action') return <Action key={i} action={p.action} path={actionPath(i)} />;
         return null;
       })}

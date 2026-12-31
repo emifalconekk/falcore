@@ -29,11 +29,12 @@ test('the title stays pinned at the top after scrolling a long chat', async ({ p
   expect(box.y).toBeLessThan(120);
 });
 
-test('message text reads at 17 px and the box says "Escribí", never "dictá"', async ({ page }) => {
+test('message text reads at 17 px, the coach at 20 in its own type, and the box says "Escribí", never "dictá"', async ({ page }) => {
   await mockApi(page, { 'GET /threads/t7': () => long });
   await page.goto('/chat/t7');
   await expect(page.locator('.bub.me').first()).toHaveCSS('font-size', '17px');
-  await expect(page.locator('.bub.bot p').first()).toHaveCSS('font-size', '17px');
+  await expect(page.locator('.bub.bot p').first()).toHaveCSS('font-size', '20px');
+  await expect(page.locator('.bub.bot p').first()).toHaveCSS('font-family', /serif/);
   await expect(page.getByLabel('Mensaje')).toHaveAttribute('placeholder', 'Escribí');
 });
 

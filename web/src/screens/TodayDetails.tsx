@@ -58,7 +58,7 @@ function SleepDetail({ history }: { history: DayTrend[] }) {
         </>
       ) : <p className="mut">Todavía no llegó la noche de hoy.</p>}
       <Section title="Puntaje">
-        <PeriodChart metric="sleepScore" kind="bars" label="Puntaje de sueño" color="#b26bff" format={(v) => String(Math.round(v))} />
+        <PeriodChart metric="sleepScore" kind="bars" label="Puntaje de sueño" format={(v) => String(Math.round(v))} />
       </Section>
       {hours.length > 0 && (
         <Section title="Horas, últimas 2 semanas">
@@ -101,7 +101,7 @@ function HrvDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
       <Reading title={title}>{text}</Reading>
       <Stats items={[['Noches en tu rango', inRange.nights ? `${inRange.inRange} de ${inRange.nights}` : '—'], ['Contra la semana pasada', change === null ? '—' : signed(change, 'ms')], ['Promedio de 7 días', `${w.hrvWeekly === null ? '—' : whole(w.hrvWeekly)} ms`]]} />
       <Section title="Cómo viene">
-        <PeriodChart metric="hrv" label="HRV" color="#30d158" format={(v) => `${Math.round(v)} ms`} />
+        <PeriodChart metric="hrv" label="HRV" format={(v) => `${Math.round(v)} ms`} />
         <div className="leg"><span><i style={{ background: 'rgba(48,209,88,.35)' }} />Tu rango normal</span></div>
       </Section>
       <Section title="Últimas 2 semanas">
@@ -124,7 +124,7 @@ function RestingHrDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
       <Reading title={title}>{text}</Reading>
       <Stats items={[['Promedio de 7 días', w.restingHrBaseline === null ? '—' : `${Math.round(w.restingHrBaseline)} lpm`], ['Contra la semana pasada', change === null ? '—' : signed(change, 'lpm')], ['Días altos en 2 semanas', high ?? '—']]} />
       <Section title="Cómo viene">
-        <PeriodChart metric="restingHr" label="FC en reposo" color="#ff6fa8" baseline={w.restingHrBaseline} format={(v) => `${Math.round(v)} lpm`} />
+        <PeriodChart metric="restingHr" label="FC en reposo" baseline={w.restingHrBaseline} format={(v) => `${Math.round(v)} lpm`} />
         <div className="leg"><span><i style={{ background: 'rgba(255,255,255,.4)' }} />Promedio de 7 días</span></div>
       </Section>
       <Section title="Últimas 2 semanas">
@@ -150,11 +150,11 @@ function BatteryDetail({ w, history }: { w: Widgets; history: DayTrend[] }) {
       <Reading title={title}>{text}</Reading>
       {today && <Stats items={[['Cargó a la noche', plus(today.batteryCharged)], ['Máximo', today.batteryHigh === null ? '—' : whole(today.batteryHigh)], ['Más bajo', today.batteryLow === null ? '—' : whole(today.batteryLow)]]} />}
       <Section title="De mínimo a máximo, cada día">
-        <RangeBars label="Body Battery de las últimas 2 semanas" lows={history.map((d) => d.batteryLow)} highs={history.map((d) => d.batteryHigh)} labels={dates(history)} color="#64d2ff" />
+        <RangeBars label="Body Battery de las últimas 2 semanas" lows={history.map((d) => d.batteryLow)} highs={history.map((d) => d.batteryHigh)} labels={dates(history)} />
       </Section>
       {history.some((d) => d.batteryCharged !== null) && (
         <Section title="Cuánto cargás según cómo dormís">
-          <Bars label="Carga de cada noche" values={history.map((d) => d.batteryCharged ?? 0)} labels={history.map((d) => weekdayShort(d.date))} tips={dates(history)} format={plus} color="#64d2ff" />
+          <Bars label="Carga de cada noche" values={history.map((d) => d.batteryCharged ?? 0)} labels={history.map((d) => weekdayShort(d.date))} tips={dates(history)} format={plus} />
           {bySleep.aboveCount > 0 && <Kv label={`Después de dormir bien (${GOOD_SLEEP} o más)`}>{plus(bySleep.above)}</Kv>}
           {bySleep.belowCount > 0 && <Kv label="Después de dormir peor">{plus(bySleep.below)}</Kv>}
         </Section>

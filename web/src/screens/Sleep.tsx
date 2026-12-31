@@ -8,6 +8,7 @@ import { NightHead } from '../ui/NightHead';
 import { Pending, Screen } from '../ui/Screen';
 import { SLEEP_GOALS } from '../lib/sleepGoals';
 import { Sheet, useSheetParam } from '../ui/Sheet';
+import { Stats } from '../ui/SheetParts';
 import { WeekDots } from '../ui/WeekDots';
 import { NightSheet, TrendSheet } from './SleepSheets';
 import { TrainingCards, trainingSheet } from './SleepTraining';
@@ -15,7 +16,7 @@ import { TrainingCards, trainingSheet } from './SleepTraining';
 function Goals({ goals }: { goals: SleepGoalView[] }) {
   return (
     <div className="card">
-      <div className="kicker"><Icon name="target" small />Metas · últimas 7 noches</div>
+      <div className="card-title">Metas · últimas 7 noches</div>
       {goals.map((g) => {
         const name = SLEEP_GOALS[g.kind].text(g.target);
         return (
@@ -43,11 +44,11 @@ export function Sleep() {
   return (
     <Screen title="Sueño">
       {n ? (
-        <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Anoche" onClick={() => openDetail('noche')} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-          <div className="kicker"><Icon name="moon" small />Anoche<Chevron /></div>
+        <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Anoche" onClick={() => openDetail('noche')}>
+          <div className="card-title">Anoche<Chevron /></div>
           <NightHead n={n} />
           {n.stages && <StageBar {...n.stages} />}
-          <div className="divider" />
+          <div style={{ height: 8 }} />
           <div className="kv"><span>HRV</span><b className="num">{n.hrv === null ? '—' : whole(n.hrv)} ms</b></div>
           <div className="kv"><span>FC en reposo</span><b className="num">{n.restingHr === null ? '—' : whole(n.restingHr)} lpm</b></div>
         </button>
@@ -55,15 +56,17 @@ export function Sleep() {
 
       {data.goals.length > 0 && <Goals goals={data.goals} />}
 
-      <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Últimos 7 días" onClick={() => openDetail('tendencia')} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-        <div className="kicker"><Icon name="chart" small />Últimos 7 días<Chevron /></div>
+      <button type="button" className="card tap" aria-haspopup="dialog" aria-label="Últimos 7 días" onClick={() => openDetail('tendencia')}>
+        <div className="card-title">Últimos 7 días<Chevron /></div>
         {data.week.length === 0 ? <div className="mut">Todavía no hay noches esta semana.</div> : (
           <>
             <SleepWindows label="Horarios de los últimos 7 días" labels={data.week.map((w) => weekdayShort(w.date))} tips={data.week.map((w) => dayAndDate(w.date))} nights={data.week.map((w) => ({ bed: w.start, wake: w.end }))} />
-            <div className="stat3" style={{ marginTop: 10 }}>
-              <div><div className="sv num">{data.averages.score === null ? '—' : Math.round(data.averages.score)}</div><div className="sl">Puntaje promedio</div></div>
-              <div><div className="sv num">{data.averages.hours === null ? '—' : hoursMinutes(data.averages.hours)}</div><div className="sl">Horas promedio</div></div>
-              <div><div className="sv num">{data.averages.bedtime ?? '—'}</div><div className="sl">Te dormiste, promedio</div></div>
+            <div style={{ marginTop: 14 }}>
+              <Stats items={[
+                ['Puntaje promedio', data.averages.score === null ? '—' : whole(data.averages.score)],
+                ['Horas promedio', data.averages.hours === null ? '—' : hoursMinutes(data.averages.hours)],
+                ['Te dormiste', data.averages.bedtime ?? '—'],
+              ]} />
             </div>
           </>
         )}

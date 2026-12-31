@@ -26,21 +26,21 @@ function pointName(date: string, weekly: boolean, lastYear: string): string {
 }
 
 type Props = {
-  metric: SeriesMetric; label: string; color: string; format: (v: number) => string;
+  metric: SeriesMetric; label: string; format: (v: number) => string;
   kind?: 'line' | 'bars'; baseline?: number | null; target?: number;
 };
 
-function Chart({ points, period, label, color, format, kind, baseline, target }: Omit<Props, 'metric'> & { points: SeriesPoint[]; period: Period }) {
+function Chart({ points, period, label, format, kind, baseline, target }: Omit<Props, 'metric'> & { points: SeriesPoint[]; period: Period }) {
   const lastYear = points.at(-1)?.date.slice(0, 4) ?? '';
   const names = points.map((p) => pointName(p.date, isWeekly(period), lastYear));
   const name = `${label} ${COVERS[period]}`;
   if (kind === 'bars') {
-    return <Bars label={name} values={points.map((p) => p.value ?? 0)} labels={points.map((p) => shortDate(p.date))} tips={names} color={color} format={format} target={target} />;
+    return <Bars label={name} values={points.map((p) => p.value ?? 0)} labels={points.map((p) => shortDate(p.date))} tips={names} format={format} target={target} />;
   }
   if (points.filter((p) => p.value !== null).length < 2) return <p className="mut3">Sin datos suficientes en este período.</p>;
   const hasBand = points.every((p) => p.low !== null && p.high !== null);
   return (
-    <TrendLine label={name} values={points.map((p) => p.value)} labels={names} color={color} format={format} baseline={baseline}
+    <TrendLine label={name} values={points.map((p) => p.value)} labels={names} format={format} baseline={baseline}
       band={hasBand ? points.map((p) => ({ low: p.low, high: p.high })) : undefined} />
   );
 }

@@ -1,16 +1,11 @@
-// The month grid: one square per session, colored by kind, with a short legend below.
+// The month grid: a circle per run with its km, a dot for the gym, and a short legend below.
 import { useRef, useState } from 'react';
-import { addDays, mondayOf, type CalendarDay, type SessionKind } from '@panel/core';
-import { longDate, num } from '../lib/format';
+import { addDays, mondayOf, type CalendarDay } from '@panel/core';
+import { longDate } from '../lib/format';
+import { Icon } from '../ui/Icon';
 import { AlertIcon, alertWords } from '../ui/Weather';
 
-export const KIND_COLOR: Record<SessionKind | 'gym' | 'extra', string> = {
-  easy: '#30d158', quality: '#ff9f0a', test: '#ff9f0a', long: '#0a84ff', gym: '#bf5af2', extra: '#64d2ff',
-};
-const KIND_LETTER: Record<SessionKind | 'gym', string> = { easy: 'S', quality: 'C', test: 'T', long: 'L', gym: 'G' };
-
 type State = 'done' | 'todo' | 'missed';
-type Square = { color: string; letter: string; state: State };
 
 /** The first Monday to the last Sunday around the month that holds `date`. */
 export function monthGrid(date: string): { first: string; last: string; weeks: string[][] } {
@@ -31,38 +26,35 @@ export function shiftMonth(date: string, by: number): string {
 const runState = (day: CalendarDay, today: string): State =>
   day.run!.status === 'done' || day.done.runs.some((r) => r.id === day.run!.activityId) ? 'done' : day.run!.status === 'missed' || day.date < today ? 'missed' : 'todo';
 
-function squares(day: CalendarDay, today: string): Square[] {
-  const list: Square[] = [];
-  if (day.run) list.push({ color: KIND_COLOR[day.run.kind], letter: KIND_LETTER[day.run.kind], state: runState(day, today) });
-  for (const _ of day.done.runs.filter((r) => r.id !== day.run?.activityId)) list.push({ color: KIND_COLOR.extra, letter: '', state: 'done' });
-  if (day.gym || day.done.gym) list.push({ color: KIND_COLOR.gym, letter: KIND_LETTER.gym, state: day.done.gym ? 'done' : day.date < today ? 'missed' : 'todo' });
-  return list;
-}
+const gymState = (day: CalendarDay, today: string): State | null =>
+  day.done.gym ? 'done' : !day.gym ? null : day.date < today ? 'missed' : 'todo';
 
-/** The same status the squares show, in words, for screen readers (never color alone). */
+/** The same status the marks show, in words, for screen readers (never color alone). */
 export function statusWords(day: CalendarDay | undefined, today: string): string {
   if (!day) return '';
   const words: string[] = [];
   if (day.run) words.push({ done: 'corrida hecha', missed: 'corrida salteada', todo: 'corrida planificada' }[runState(day, today)]);
   else if (day.done.runs.length) words.push('corrida extra');
-  if (day.gym || day.done.gym) words.push(day.done.gym ? 'gimnasio hecho' : day.date < today ? 'gimnasio salteado' : 'gimnasio planificado');
+  const gym = gymState(day, today);
+  if (gym) words.push({ done: 'gimnasio hecho', missed: 'gimnasio salteado', todo: 'gimnasio planificado' }[gym]);
   return words.map((w) => `, ${w}`).join('');
 }
 
-export const dayKm = (day: CalendarDay | undefined) => (day?.done.runs ?? []).reduce((sum, r) => sum + (r.distanceKm ?? 0), 0);
+const dayKm = (day: CalendarDay | undefined) => (day?.done.runs ?? []).reduce((sum, r) => sum + (r.distanceKm ?? 0), 0);
 
-function SquareMark({ s }: { s: Square }) {
-  const style = s.state === 'done'
-    ? { background: s.color, color: '#000' }
-    : s.state === 'missed' ? { border: '1.5px dashed #ff453a', color: '#ff453a' } : { border: `1.5px solid ${s.color}`, color: s.color };
-  return <i className="calsq" style={style}>{s.state === 'done' ? '✓' : s.state === 'missed' ? '✕' : s.letter}</i>;
+/** The day's run as a circle: bigger for the long one, full once done, with its km inside (about how many, until it is run). */
+function RunMark({ day, today }: { day: CalendarDay; today: string }) {
+  if (!day.run && day.done.runs.length === 0) return null;
+  const state = day.run ? runState(day, today) : 'done';
+  const km = Math.round(dayKm(day)) || Math.round(day.run?.km ?? 0);
+  return <span className={`calrun ${day.run?.kind ?? 'extra'} ${state}`}>{state === 'missed' ? <Icon name="close" /> : km || null}</span>;
 }
 
 type Props = { month: string; byDate: Map<string, CalendarDay>; selected: string; today: string; onSelect: (date: string) => void; onSwipe: (by: number) => void; label: string };
 
 const SWIPE_PX = 50;
 
-/** The path of a month's grid: only what the squares need. */
+/** The path of a month's grid: only what its marks need. */
 export const monthPath = (month: string) => {
   const { first, last } = monthGrid(month);
   return `/calendar?from=${first}&to=${last}`;
@@ -83,7 +75,7 @@ export function MonthGrid({ month, byDate, selected, today, onSelect, onSwipe, l
     onSwipe(moved < 0 ? 1 : -1);
   };
   return (
-    <div className="card cal" role="grid" aria-label={`Mes de ${label}`} style={{ touchAction: 'pan-y', overflow: 'hidden' }}
+    <div className="cal" role="grid" aria-label={`Mes de ${label}`}
       onPointerDown={(e) => { startX.current = e.clientX; }}
       onPointerMove={(e) => { if (startX.current !== null) setDx(e.clientX - startX.current); }}
       onPointerUp={(e) => finish(e.clientX)}
@@ -96,14 +88,13 @@ export function MonthGrid({ month, byDate, selected, today, onSelect, onSwipe, l
           {week.map((date) => {
             const d = byDate.get(date);
             const outside = date.slice(0, 7) !== month.slice(0, 7);
-            const km = dayKm(d);
-            const cls = ['calday', date === selected ? 'sel' : '', date === today ? 'now' : '', date < today ? 'past' : '', outside ? 'out' : ''].filter(Boolean).join(' ');
+            const gym = d ? gymState(d, today) : null;
+            const cls = ['calday', date === selected ? 'sel' : '', date === today ? 'now' : '', outside ? 'out' : ''].filter(Boolean).join(' ');
             return (
-              <button type="button" key={date} className={cls} onClick={() => onSelect(date)} aria-label={`${longDate(date)}${statusWords(d, today)}${alertWords(d?.alerts ?? [])}`} aria-pressed={date === selected}>
-                {d?.alerts.length ? <span className="calwx">{d.alerts.map((a) => <AlertIcon key={a} alert={a} />)}</span> : null}
-                <b>{Number(date.slice(8))}</b>
-                <span className="calsqs" aria-hidden="true">{d && squares(d, today).map((s, i) => <SquareMark key={i} s={s} />)}</span>
-                {km > 0 && <small className="num" aria-hidden="true">{num(km, km % 1 ? 1 : 0)}</small>}
+              <button type="button" key={date} className={cls} onClick={() => onSelect(date)} aria-label={`${longDate(date)}${statusWords(d, today)}${alertWords(d?.alerts ?? [])}`} aria-pressed={date === selected} aria-current={date === today ? 'date' : undefined}>
+                <span className="calnum"><b>{Number(date.slice(8))}</b>{d?.alerts.slice(0, 2).map((a) => <AlertIcon key={a} alert={a} />)}</span>
+                <span aria-hidden="true">{d && <RunMark day={d} today={today} />}</span>
+                {gym && <span className={`calgym ${gym}`} aria-hidden="true" />}
               </button>
             );
           })}
@@ -116,29 +107,16 @@ export function MonthGrid({ month, byDate, selected, today, onSelect, onSwipe, l
 
 /** While a month has no data yet: its shape, never an empty month. */
 export function MonthSkeleton() {
-  return <div className="card cal skel" role="status" aria-label="Cargando el mes" style={{ height: 330 }} />;
+  return <div className="card skel" role="status" aria-label="Cargando el mes" style={{ height: 500, marginTop: 14 }} />;
 }
-
-const LEGEND: { color: string; mark: string; label: string; solid?: boolean; missed?: boolean }[] = [
-  { color: KIND_COLOR.quality, mark: 'C', label: 'Calidad' },
-  { color: KIND_COLOR.easy, mark: 'S', label: 'Suave' },
-  { color: KIND_COLOR.long, mark: 'L', label: 'Larga' },
-  { color: KIND_COLOR.test, mark: 'T', label: 'Test' },
-  { color: KIND_COLOR.gym, mark: 'G', label: 'Gimnasio' },
-  { color: KIND_COLOR.extra, mark: '✓', label: 'Corrida extra', solid: true },
-  { color: '#8e8e93', mark: '✓', label: 'Hecha', solid: true },
-  { color: '#ff453a', mark: '✕', label: 'Salteada', missed: true },
-];
 
 export function MonthLegend() {
   return (
     <ul className="calleg" aria-label="Referencias del calendario">
-      {LEGEND.map((l) => (
-        <li key={l.label}>
-          <SquareMark s={{ color: l.color, letter: l.mark, state: l.solid ? 'done' : l.missed ? 'missed' : 'todo' }} />
-          {l.label}
-        </li>
-      ))}
+      <li><span className="calrun done" />Hecha</li>
+      <li><span className="calrun" />Falta</li>
+      <li><span className="calrun quality done" />Calidad</li>
+      <li><span className="calgym done" />Gimnasio</li>
     </ul>
   );
 }

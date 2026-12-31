@@ -55,12 +55,12 @@ export function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] })
         </Section>
       )}
       <Section title="Cómo viene">
-        <PeriodChart metric="vdot" label="VDOT" color="#0a84ff" format={(v) => num(v, 1)} />
+        <PeriodChart metric="vdot" label="VDOT" format={(v) => num(v, 1)} />
         {series.length > 1 && <Kv label={`Desde el ${shortDate(series[0]!.date)}`}>{signed(series.at(-1)!.vdot - series[0]!.vdot, '', 1).trim()}</Kv>}
       </Section>
       {running && running.paces.length > 0 && (
         <Section title="Tus ritmos de entrenamiento">
-          <table className="paces">
+          <table>
             <thead><tr><th>Tipo</th><th>Calle</th><th>Cinta</th><th>Pulso</th></tr></thead>
             <tbody>{running.paces.map((p) => <tr key={p.label}><td>{p.label}</td><td className="num">{p.street}</td><td className="num">{p.treadmill}</td><td className="num">{p.hr}</td></tr>)}</tbody>
           </table>
@@ -87,7 +87,7 @@ export function LoadDetail({ ratio }: { ratio: number | null }) {
         {[0.4, 0.8, 1.3, 1.8].map((v) => <span key={v} style={{ left: at(v) }}>{num(v, 1)}</span>)}
       </div>
       <Reading title={title}>{text}</Reading>
-      <p className="mut" style={{ fontSize: 13 }}>Es la carga de los últimos 7 días dividida por el promedio de los últimos 28. Entre 0,8 y 1,3 es la zona segura.</p>
+      <p className="mut">Es la carga de los últimos 7 días dividida por el promedio de los últimos 28. Entre 0,8 y 1,3 es la zona segura.</p>
       {load.length > 1 && (
         <Section title="Esta semana contra tu promedio">
           <TrendLine label="Carga de las últimas 8 semanas" values={load.map((p) => p.acute)} second={load.map((p) => p.chronic)} labels={load.map((p) => shortDate(p.date))} color={color} format={(v) => num(v)} />
@@ -95,7 +95,7 @@ export function LoadDetail({ ratio }: { ratio: number | null }) {
         </Section>
       )}
       <Section title="Km corridos">
-        <PeriodChart metric="km" kind="bars" label="Km corridos" color="#0a84ff" format={km} />
+        <PeriodChart metric="km" kind="bars" label="Km corridos" format={km} />
       </Section>
     </>
   );
@@ -107,7 +107,7 @@ function WeekDetail({ week }: { week: TodayView['week'] }) {
     <>
       <Stats items={[['Corridas hechas', `${totals.done} de ${totals.planned}`], ['Corrido', km(totals.km)], ['Quedan', week.filter((d) => d.status === 'planned').length]]} />
       <Section title="Día por día">
-        <Bars label="Km por día" values={week.map((d) => d.km)} labels={week.map((d) => weekdayShort(d.date))} tips={week.map((d) => shortDate(d.date))} color="#0a84ff" format={km} />
+        <Bars label="Km por día" values={week.map((d) => d.km)} labels={week.map((d) => weekdayShort(d.date))} tips={week.map((d) => shortDate(d.date))} format={km} />
         {week.map((d) => (
           <Kv key={d.date} label={<>{weekdayShort(d.date)} {shortDate(d.date)}{d.kind && <span className="tag" style={{ marginLeft: 8 }}>{KIND_LABEL[d.kind]}</span>}</>}>
             {d.km > 0 ? km(d.km) : d.status ? STATUS_NAMES[d.status] : 'Libre'}
@@ -115,7 +115,7 @@ function WeekDetail({ week }: { week: TodayView['week'] }) {
         ))}
       </Section>
       <Section title="Km corridos">
-        <PeriodChart metric="km" kind="bars" label="Km corridos" color="#0a84ff" format={km} />
+        <PeriodChart metric="km" kind="bars" label="Km corridos" format={km} />
       </Section>
     </>
   );
@@ -167,7 +167,7 @@ function StepsDetail({ steps, history }: { steps: number | null; history: DayTre
       <Stats items={[['Promedio 2 semanas', average === null ? '—' : num(Math.round(average))], ['Mejor día', past.length ? num(Math.max(...past)) : '—'], ['Días de 10.000', past.filter((s) => s >= 10000).length]]} />
       {history.some((d) => d.steps !== null) && (
         <Section title="Cómo viene">
-          <PeriodChart metric="steps" kind="bars" label="Pasos por día" color="#ffd60a" target={10000} format={(v) => `${num(Math.round(v))} pasos`} />
+          <PeriodChart metric="steps" kind="bars" label="Pasos por día" target={10000} format={(v) => `${num(Math.round(v))} pasos`} />
           <div className="leg"><span><i style={{ background: 'rgba(255,255,255,.4)' }} />10.000 pasos</span></div>
         </Section>
       )}
@@ -192,7 +192,7 @@ function CaloriesDetail({ calories, activities, history }: { calories: TodayView
       )}
       {history.some((d) => d.calories !== null) && (
         <Section title="Últimas 2 semanas">
-          <Bars label="Calorías de las últimas 2 semanas" values={history.map((d) => d.calories ?? 0)} labels={history.map((d) => weekdayShort(d.date))} tips={history.map((d) => shortDate(d.date))} color="#ff9f0a" format={(v) => `${whole(v)} kcal`} />
+          <Bars label="Calorías de las últimas 2 semanas" values={history.map((d) => d.calories ?? 0)} labels={history.map((d) => weekdayShort(d.date))} tips={history.map((d) => shortDate(d.date))} format={(v) => `${whole(v)} kcal`} />
         </Section>
       )}
     </>
@@ -210,7 +210,7 @@ function WeightDetail({ weight }: { weight: TodayView['weight'] }) {
       <div className="mut">Último pesaje: {longDate(latest.date)}</div>
       <Stats items={[['En 30 días', month === null ? '—' : signed(month, 'kg', 1)], ['Mínimo', `${num(Math.min(...kgs), 1)} kg`], ['Máximo', `${num(Math.max(...kgs), 1)} kg`]]} />
       <Section title="Cómo viene">
-        <PeriodChart metric="weight" label="Peso" color="#5ac8fa" format={(v) => `${num(v, 1)} kg`} />
+        <PeriodChart metric="weight" label="Peso" format={(v) => `${num(v, 1)} kg`} />
       </Section>
     </>
   );

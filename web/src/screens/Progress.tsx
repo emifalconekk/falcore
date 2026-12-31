@@ -9,6 +9,7 @@ import { PeriodChart } from '../ui/PeriodChart';
 import { Pending, Screen } from '../ui/Screen';
 import { Segmented } from '../ui/Segmented';
 import { Sheet, useSheetParam } from '../ui/Sheet';
+import { Stats } from '../ui/SheetParts';
 import { goalSheet, GoalsTab } from './GoalsProgress';
 import { GymTab, gymSheet, useGymChat } from './GymProgress';
 import { EfficiencyLine, PROGRESS_DETAILS } from './ProgressDetails';
@@ -34,15 +35,15 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
     <>
       <div className="card">
         <Opens sheet="vdot" label="VDOT" open={open}>
-          <div className="kicker"><Icon name="target" small />VDOT<Chevron /></div>
+          <div className="card-title">VDOT<Chevron /></div>
           <div className="big num">{r.vdot === null ? '—' : num(r.vdot, 1)}</div>
         </Opens>
-        <PeriodChart metric="vdot" label="VDOT" color="#64d2ff" format={(v) => num(v, 1)} />
+        <PeriodChart metric="vdot" label="VDOT" format={(v) => num(v, 1)} />
       </div>
       {r.efficiency?.length > 0 && (
         <div className="card">
           <Opens sheet="efficiency" label="Eficiencia en zona 2 · EF" open={open}>
-            <div className="kicker"><Icon name="heart" small />Eficiencia en zona 2 · EF<Chevron /></div>
+            <div className="card-title">Eficiencia en zona 2 · EF<Chevron /></div>
             <div className="big num">{num(r.efficiency.at(-1)!.ef, 2)}</div>
             <div className="mut">Si sube, vas más rápido con el mismo pulso.</div>
           </Opens>
@@ -52,23 +53,23 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
       {r.paceAt145.length > 0 && (
         <div className="card">
           <Opens sheet="paceAtHr" label="Ritmo a FC fija · por mes" open={open}>
-            <div className="kicker"><Icon name="heart" small />Ritmo a FC fija · por mes<Chevron /></div>
+            <div className="card-title">Ritmo a FC fija · por mes<Chevron /></div>
             <div className="mut">Si baja con el mismo pulso, la base aeróbica crece.</div>
           </Opens>
-          <Line values={r.paceAt145.map((p) => p.secPerKm)} labels={r.paceAt145.map((p) => p.month.slice(5))} color="#30d158" invert format={pace} />
+          <Line values={r.paceAt145.map((p) => p.secPerKm)} labels={r.paceAt145.map((p) => p.month.slice(5))} invert format={pace} />
         </div>
       )}
       {r.predictions.length > 0 && (
         <div className="card">
           <Opens sheet="predictions" label="Predicciones · VDOT" open={open}>
-            <div className="kicker"><Icon name="flag" small />Predicciones · VDOT<Chevron /></div>
-            <div className="stat3">{r.predictions.map((p) => <div key={p.label}><div className="sv num">{clock(p.seconds)}</div><div className="sl">{p.label}</div></div>)}</div>
+            <div className="card-title">Predicciones · VDOT<Chevron /></div>
+            <Stats items={r.predictions.map((p) => [p.label, clock(p.seconds)])} />
           </Opens>
         </div>
       )}
       {r.paces.length > 0 && (
         <div className="card">
-          <Opens sheet="paces" label="Ritmos de entrenamiento" open={open}><div className="kicker"><Icon name="list" small />Ritmos de entrenamiento<Chevron /></div></Opens>
+          <Opens sheet="paces" label="Ritmos de entrenamiento" open={open}><div className="card-title">Ritmos de entrenamiento<Chevron /></div></Opens>
           <table>
             <thead><tr><th>Tipo</th><th>Calle</th><th>Cinta</th><th>FC</th></tr></thead>
             <tbody>{r.paces.map((p) => <tr key={p.label}><td><b>{p.label}</b></td><td className="num">{p.street}</td><td className="num">{p.treadmill}</td><td className="num">{p.hr}</td></tr>)}</tbody>
@@ -76,14 +77,14 @@ function Running({ r, open }: { r: ProgressView['running']; open: (key: string) 
         </div>
       )}
       <div className="card">
-        <Opens sheet="km" label="Km corridos" open={open}><div className="kicker"><Icon name="chart" small />Km corridos<Chevron /></div></Opens>
-        <PeriodChart metric="km" kind="bars" label="Km corridos" color="#0a84ff" format={km} />
+        <Opens sheet="km" label="Km corridos" open={open}><div className="card-title">Km corridos<Chevron /></div></Opens>
+        <PeriodChart metric="km" kind="bars" label="Km corridos" format={km} />
         {r.longRunCapKm !== null && <div className="mut3" style={{ marginTop: 6 }}>La próxima larga puede llegar a {num(r.longRunCapKm, 1)} km (+10 % sobre la más larga del mes).</div>}
       </div>
       {r.load.length > 0 && (
         <div className="card">
-          <Opens sheet="load" label="Carga aguda vs crónica" open={open}><div className="kicker"><Icon name="pulse" small />Carga aguda vs crónica<Chevron /></div></Opens>
-          <Line values={r.load.map((p) => p.ratio ?? 0)} labels={r.load.map((p) => shortDate(p.date))} color="#ff9f0a" format={(v) => num(v, 2)}
+          <Opens sheet="load" label="Carga aguda vs crónica" open={open}><div className="card-title">Carga aguda vs crónica<Chevron /></div></Opens>
+          <Line values={r.load.map((p) => p.ratio ?? 0)} labels={r.load.map((p) => shortDate(p.date))} format={(v) => num(v, 2)}
             band={{ low: 0.8, high: 1.3, text: 'zona tranquila de 0,8 a 1,3' }} />
           <div className="leg"><span><i style={{ background: 'rgba(48,209,88,.45)' }} />Zona tranquila: entre 0,8 y 1,3</span></div>
         </div>
@@ -110,7 +111,7 @@ export function Progress() {
   const history = <Link to="/actividades" className="chip" aria-label="Historial de actividades"><Icon name="list" small />Historial</Link>;
   return (
     <Screen title="Progreso" action={history}>
-      <Segmented label="Sección" value={panel} onChange={setPanel} options={[...PANELS]} style={{ marginBottom: 16 }} />
+      <Segmented label="Sección" value={panel} onChange={setPanel} options={[...PANELS]} style={{ marginBottom: 20 }} />
       {!data ? <Pending error={error} onRetry={reload} /> : panel === 'running' ? <Running r={data.running} open={openDetail} /> : panel === 'gimnasio' ? <GymTab g={data.gym} gym={gymApi.data} error={gymApi.error} retry={gymApi.reload} open={openDetail} /> : <GoalsTab p={data} open={openDetail} />}
       <Sheet open={shown !== null && data !== undefined} title={shown?.title ?? ''} onClose={closeDetail}>
         {shown && data && shown.render(data)}

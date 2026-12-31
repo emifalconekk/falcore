@@ -1,4 +1,5 @@
-import type { RunStep, Surface } from './plan';
+import { parseDuration } from './duration';
+import type { EasyPace, RunStep, Surface } from './plan';
 
 function part(step: Exclude<RunStep, { kind: 'repeat' }>, surface: Surface): string {
   const amount = step.km !== undefined ? `${String(step.km).replace('.', ',')} km` : step.minutes !== undefined ? `${String(step.minutes).replace('.', ',')}'` : '';
@@ -28,6 +29,27 @@ export function totalMinutes(steps: RunStep[]): number | null {
       total += inner * s.times;
     } else if (s.minutes !== undefined) total += s.minutes;
     else return null;
+  }
+  return total;
+}
+
+const middle = (a: number, b: number) => (a + b) / 2;
+
+/** About how many km the steps add up to: minutes count at the step's own pace or, without one, at the easy pace. Null when it cannot be told. */
+export function plannedKm(steps: RunStep[], easy: EasyPace | undefined): number | null {
+  if (steps.length === 0) return null;
+  let total = 0;
+  for (const s of steps) {
+    if (s.kind === 'repeat') {
+      const inner = plannedKm(s.steps, easy);
+      if (inner === null) return null;
+      total += inner * s.times;
+    } else if (s.km !== undefined) total += s.km;
+    else {
+      const secPerKm = s.pace ? middle(parseDuration(s.pace[0])!, parseDuration(s.pace[1])!) : easy && middle(easy.fast, easy.slow);
+      if (!secPerKm || s.minutes === undefined) return null;
+      total += (s.minutes * 60) / secPerKm;
+    }
   }
   return total;
 }

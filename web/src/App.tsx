@@ -51,7 +51,6 @@ export function App() {
   if (!access.signedIn) {
     return (
       <>
-        <div className="glow" aria-hidden="true"><i /><i /><i /></div>
         <main><SignIn passkey={access.passkey} onSignedIn={markSignedIn} /></main>
       </>
     );
@@ -66,7 +65,6 @@ function SignedInApp() {
   const motion = useScreenMotion();
   return (
     <ToastProvider>
-      <div className="glow" aria-hidden="true"><i /><i /><i /></div>
       <main>
         {/* A new key per screen replays its entrance animation. */}
         <div key={pathname} className={motion}>

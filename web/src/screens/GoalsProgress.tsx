@@ -12,7 +12,7 @@ type Open = (key: string) => void;
 
 function GoalCard({ label, open, sheet, children }: { label: string; open: Open; sheet: string; children: ReactNode }) {
   return (
-    <button type="button" className="card tap" aria-haspopup="dialog" aria-label={`Meta ${label}`} onClick={() => open(sheet)} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
+    <button type="button" className="card tap" aria-haspopup="dialog" aria-label={`Meta ${label}`} onClick={() => open(sheet)}>
       {children}
     </button>
   );
@@ -29,12 +29,12 @@ function RaceCard({ g, open }: { g: RaceGoalView; open: Open }) {
   const gap = g.predictedSec !== null && g.targetSec !== null ? g.predictedSec - g.targetSec : null;
   return (
     <GoalCard label={g.label} open={open} sheet={`meta:${g.id}`}>
-      <div className="kicker"><Icon name="flag" small />{g.label}<Chevron /></div>
-      <div className="row" style={{ gap: 16, alignItems: 'baseline' }}>
-        <div><div className="sv num">{g.predictedSec === null ? '—' : clock(g.predictedSec)}</div><div className="sl">hoy</div></div>
-        <div><div className="sv num">{g.targetSec === null ? '—' : clock(g.targetSec)}</div><div className="sl">objetivo</div></div>
-        {g.daysLeft !== null && <div><div className="sv num">{whole(g.daysLeft)} días</div><div className="sl">{shortDate(g.date!)}</div></div>}
-      </div>
+      <div className="card-title">{g.label}<Chevron /></div>
+      <Stats items={[
+        ['Hoy', g.predictedSec === null ? '—' : clock(g.predictedSec)],
+        ['Objetivo', g.targetSec === null ? '—' : clock(g.targetSec)],
+        ...(g.daysLeft === null ? [] : [[shortDate(g.date!), `${whole(g.daysLeft)} días`] as [string, string]]),
+      ]} />
       {g.bar != null && g.pace != null && (
         <div className="minibar" role="img" aria-label={`${Math.round(g.bar * 100)} % de la mejora que pide la meta · ${PACE[g.pace].text}`}>
           <i style={{ width: `${g.bar * 100}%`, background: PACE[g.pace].color }} />
@@ -53,7 +53,7 @@ const sleepName = (g: SleepGoalDetail) => SLEEP_GOALS[g.kind].text(g.target);
 function SleepCard({ g, open }: { g: SleepGoalDetail; open: Open }) {
   return (
     <GoalCard label={sleepName(g)} open={open} sheet={`metasueno:${g.kind}`}>
-      <div className="kicker"><Icon name="moon" small />{sleepName(g)}<Chevron /></div>
+      <div className="card-title">{sleepName(g)}<Chevron /></div>
       <div className="kv"><span>Esta semana</span><b className="num">{whole(g.progress.met)} de {whole(g.progress.nights)} noches</b></div>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <WeekDots week={g.progress.week} />
@@ -97,7 +97,7 @@ function RaceSheet({ g, p }: { g: RaceGoalView; p: ProgressView }) {
       <Stats items={[['VDOT hoy', g.vdotNow === null ? '—' : num(g.vdotNow, 1)], ['Pide VDOT', g.vdotNeeded === null ? '—' : num(g.vdotNeeded, 1)], ['Días', g.daysLeft === null ? '—' : whole(g.daysLeft)]]} />
       {series.length > 1 && (
         <Section title="VDOT hacia la meta">
-          <TrendLine label="VDOT hacia la meta" values={series.map((s) => s.vdot)} labels={series.map((s) => shortDate(s.date))} baseline={g.vdotNeeded} color="#64d2ff" format={(v) => num(v, 1)} />
+          <TrendLine label="VDOT hacia la meta" values={series.map((s) => s.vdot)} labels={series.map((s) => shortDate(s.date))} baseline={g.vdotNeeded} format={(v) => num(v, 1)} />
         </Section>
       )}
       <p className="mut">
@@ -133,7 +133,7 @@ function SleepSheet({ g }: { g: SleepGoalDetail }) {
       <Stats items={[['Cumplida', percent === null ? '—' : `${percent} %`], ['Noches', known.length], ['Racha', whole(g.progress.streak)]]} />
       {values.some((v) => v !== null) && (
         <Section title="Último mes">
-          <TrendLine label={`${SLEEP_GOALS[g.kind].name} contra la meta`} values={values} labels={g.history.map((n) => shortDate(n.date))} baseline={target} color="#5e5ce6"
+          <TrendLine label={`${SLEEP_GOALS[g.kind].name} contra la meta`} values={values} labels={g.history.map((n) => shortDate(n.date))} baseline={target}
             format={(v) => (time ? clockAfterNoon(v) : g.kind === 'hours' ? hoursMinutes(v) : num(Math.round(v)))} />
         </Section>
       )}

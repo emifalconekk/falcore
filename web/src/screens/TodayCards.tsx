@@ -2,14 +2,14 @@
 import { useId, type ReactNode } from 'react';
 import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type GoalView, type TodayCard, type TodayView } from '@panel/core';
 import { CARDS } from '../lib/todayCards';
-import { clock, hoursMinutes, num, whole } from '../lib/format';
+import { clock, hoursMinutes, num, pace, whole } from '../lib/format';
 import { ChangingNumber } from '../ui/ChangingNumber';
 import { Gauge, RangeBar, Ring } from '../ui/charts';
 import { GOAL_COLORS, SCORE_COLOR, SCORE_LABEL } from '../ui/colors';
-import { Chevron, Icon } from '../ui/Icon';
+import { Chevron } from '../ui/Icon';
 import { FinishedRunCard } from '../ui/FinishedRunCard';
 import { SessionCard } from '../ui/SessionCard';
-import { signed } from '../ui/SheetParts';
+import { signed, Stats } from '../ui/SheetParts';
 import { LOAD_READING } from './TrainingDetails';
 
 type Open = (key: string) => void;
@@ -22,10 +22,10 @@ export const MOVE_SHEET = 'mover';
 /** A card that opens its sheet; the label is its name, the numbers its description. */
 function DetailCard({ card, onOpen, label, children }: { card: TodayCard; onOpen: Open; label?: string; children: ReactNode }) {
   const id = useId();
-  const { name, icon, wide } = CARDS[card];
+  const { name, wide } = CARDS[card];
   return (
     <button type="button" className={wide ? 'card tap' : 'card tile tap'} aria-haspopup="dialog" aria-labelledby={`${id}l`} aria-describedby={`${id}d`} onClick={() => onOpen(card)}>
-      <div className={wide ? 'kicker' : 'lab'}><Icon name={icon} small /><span id={`${id}l`}>{label ?? name}</span><Chevron /></div>
+      <div className={wide ? 'card-title' : 'lab'}><span id={`${id}l`}>{label ?? name}</span><Chevron /></div>
       <div id={`${id}d`} className={wide ? undefined : 'tile-main'}>{children}</div>
     </button>
   );
@@ -33,11 +33,11 @@ function DetailCard({ card, onOpen, label, children }: { card: TodayCard; onOpen
 
 /** A card with nothing to show today keeps its place, so the layout you chose does not jump around. */
 function Empty({ card, text }: { card: TodayCard; text: string }) {
-  const { name, icon, wide } = CARDS[card];
+  const { name, wide } = CARDS[card];
   return (
     <div className={wide ? 'card' : 'card tile'}>
-      <div className={wide ? 'kicker' : 'lab'}><Icon name={icon} small />{name}</div>
-      <div className={wide ? 'mut' : 'mut tile-main'} style={{ marginTop: 4 }}>{text}</div>
+      <div className={wide ? 'card-title' : 'lab'}>{name}</div>
+      <div className={wide ? 'mut' : 'mut tile-main'}>{text}</div>
     </div>
   );
 }
@@ -47,18 +47,18 @@ function Vdot({ vdot, goals, open }: { vdot: number; goals: GoalView[]; open: Op
   const top = Math.max(60, ...races.map((g) => Math.ceil(g.vdotNeeded! / 5) * 5 + 5));
   return (
     <DetailCard card="vdot" onOpen={open}>
-      <div className="row" style={{ gap: 6 }}>
+      <div className="row" style={{ gap: 16 }}>
         <Gauge value={vdot} min={30} max={top} text={num(vdot, 1)} marks={races.map((g, i) => ({ value: g.vdotNeeded!, color: GOAL_COLORS[i % 3]! }))} />
-        <div style={{ flex: 1 }}>
-          <div className="mut3">5K hoy</div>
-          <div style={{ fontSize: 24, fontWeight: 800 }} className="num">{clock(raceTimeForVdot(5000, vdot))}</div>
-          {races.map((g, i) => (
-            <div key={g.id} style={{ marginTop: i ? 0 : 8, fontSize: 12, fontWeight: 700, color: GOAL_COLORS[i % 3] }}>
-              ▍{num(g.vdotNeeded!, 1)} → {g.label}
-            </div>
-          ))}
+        <div>
+          <div className="mut">5K hoy</div>
+          <div className="sv">{clock(raceTimeForVdot(5000, vdot))}</div>
         </div>
       </div>
+      {races.length > 0 && (
+        <div className="goal-marks">
+          {races.map((g, i) => <div key={g.id} style={{ color: GOAL_COLORS[i % 3] }}>▍{num(g.vdotNeeded!, 1)} → {g.label}</div>)}
+        </div>
+      )}
     </DetailCard>
   );
 }
@@ -69,8 +69,8 @@ function Calories({ c, open }: { c: TodayView['calories']; open: Open }) {
   return (
     <div className="card">
       <button type="button" className="card-hit tap" aria-haspopup="dialog" aria-labelledby={`${id}l`} aria-describedby={`${id}d`} onClick={() => open('calories')}>
-        <div className="kicker"><Icon name="flame" small /><span id={`${id}l`}>Calorías quemadas</span><Chevron /></div>
-        <div className="big num" style={{ fontSize: 30 }} id={`${id}d`}><ChangingNumber value={c.burned} format={whole} /><small>kcal</small></div>
+        <div className="card-title"><span id={`${id}l`}>Calorías quemadas</span><Chevron /></div>
+        <div className="big num" id={`${id}d`}><ChangingNumber value={c.burned} format={whole} /><small>kcal</small></div>
       </button>
     </div>
   );
@@ -83,13 +83,13 @@ function Week({ week, open }: { week: TodayView['week']; open: Open }) {
     <DetailCard card="week" onOpen={open}>
       <div className="row" style={{ alignItems: 'flex-end', gap: 16 }}>
         <div>
-          <div className="big num" style={{ fontSize: 28 }}><ChangingNumber value={totals.km} format={oneDecimal} /><small>km</small></div>
+          <div className="big num"><ChangingNumber value={totals.km} format={oneDecimal} /><small>km</small></div>
           <div className="mut">{totals.done} de {totals.planned} del plan{totals.extra > 0 && ` · ${totals.extra} ${totals.extra === 1 ? 'extra' : 'extras'}`}</div>
         </div>
         <div className="week-mini" aria-hidden="true">
           {week.map((d) => (
             <span key={d.date} className={d.status === 'done' || d.km > 0 ? 'on' : d.status === 'planned' ? 'todo' : d.status === 'missed' ? 'miss' : ''}
-              style={{ height: `${8 + (d.km / max) * 32}px` }} />
+              style={{ height: `${8 + (d.km / max) * 38}px` }} />
           ))}
         </div>
       </div>
@@ -101,11 +101,11 @@ function LastRun({ run, open }: { run: NonNullable<TodayView['lastRun']>; open: 
   return (
     <DetailCard card="lastRun" onOpen={open}>
       <div className="mut" style={{ marginBottom: 4 }}>{run.name}</div>
-      <div className="stat3">
-        <div><div className="sv num">{num(run.km, 1)}<small>km</small></div><div className="sl">Distancia</div></div>
-        {run.paceSecPerKm !== null && <div><div className="sv num">{clock(run.paceSecPerKm)}<small>/km</small></div><div className="sl">Ritmo</div></div>}
-        <div><div className="sv num">{run.avgHr === null ? '—' : whole(run.avgHr)}</div><div className="sl">FC media</div></div>
-      </div>
+      <Stats items={[
+        ['Distancia', `${num(run.km, 1)} km`],
+        ...(run.paceSecPerKm === null ? [] : [['Ritmo', pace(run.paceSecPerKm)] as [string, string]]),
+        ['FC media', run.avgHr === null ? '—' : `${whole(run.avgHr)} lpm`],
+      ]} />
       <div className="mut" style={{ marginTop: 8 }}>{run.analyzed ? run.verdict ?? 'Analizada' : 'Sin analizar'}</div>
     </DetailCard>
   );
@@ -139,7 +139,7 @@ function Gym({ gym }: { gym: TodayView['gym'] }) {
   if (!gym) return <Empty card="gym" text="Hoy no toca gimnasio." />;
   return (
     <div className="card">
-      <div className="kicker"><Icon name="gym" small />Gimnasio · {gym.name}
+      <div className="card-title">Gimnasio · {gym.name}
         {gym.done && <span className="tag t-green" style={{ marginLeft: 'auto' }}>Hecho</span>}
       </div>
       <div className="mut">La rutina y los pesos están en openGym.</div>
@@ -166,13 +166,13 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
       return (
         <DetailCard card="sueno" onOpen={open}>
           {w.sleepScore !== null ? (
-            <div className="row" style={{ gap: 12 }}>
-              <Ring value={w.sleepScore} max={100} color={SCORE_COLOR(w.sleepScore)} label={whole(w.sleepScore)} />
-              <div>
-                {w.sleepHours !== null && <div style={{ fontSize: 18, fontWeight: 800 }} className="num">{hoursMinutes(w.sleepHours)}</div>}
-                <div className="st" style={{ color: SCORE_COLOR(w.sleepScore) }}>{SCORE_LABEL(w.sleepScore)}</div>
+            <>
+              <div className="row" style={{ gap: 12 }}>
+                <Ring value={w.sleepScore} max={100} color={SCORE_COLOR(w.sleepScore)} size={56} label={whole(w.sleepScore)} />
+                <div style={{ fontWeight: 600, color: SCORE_COLOR(w.sleepScore) }}>{SCORE_LABEL(w.sleepScore)}</div>
               </div>
-            </div>
+              {w.sleepHours !== null && <div className="st mut" style={{ marginTop: 6 }}>{hoursMinutes(w.sleepHours)}</div>}
+            </>
           ) : <div className="val">—</div>}
         </DetailCard>
       );

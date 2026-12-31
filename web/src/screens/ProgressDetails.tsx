@@ -10,7 +10,7 @@ type Running = ProgressView['running'];
 type Detail = { title: string; render: (p: ProgressView) => ReactNode };
 
 export function EfficiencyLine({ r }: { r: Running }) {
-  return <Line values={r.efficiency.map((p) => p.ef)} labels={r.efficiency.map((p) => shortDate(p.date))} color="#30d158" format={(v) => num(v, 2)} />;
+  return <Line values={r.efficiency.map((p) => p.ef)} labels={r.efficiency.map((p) => shortDate(p.date))} format={(v) => num(v, 2)} />;
 }
 
 function EfficiencyDetail({ r }: { r: Running }) {
@@ -24,7 +24,7 @@ function EfficiencyDetail({ r }: { r: Running }) {
       <Section title="Corrida por corrida">
         {r.efficiency.slice(-10).reverse().map((p, i) => <Kv key={`${p.date}-${i}`} label={shortDate(p.date)}>{num(p.ef, 2)}</Kv>)}
       </Section>
-      <p className="mut" style={{ fontSize: 13 }}>Cuentan las suaves en la calle, sin series ni rectas. Mirá la tendencia: el calor, las subidas y caminar una parte bajan el valor de un día.</p>
+      <p className="mut">Cuentan las suaves en la calle, sin series ni rectas. Mirá la tendencia: el calor, las subidas y caminar una parte bajan el valor de un día.</p>
     </>
   );
 }
@@ -36,7 +36,7 @@ function PaceAtHrDetail({ r }: { r: Running }) {
     <>
       <div className="big num">{last ? pace(last.secPerKm) : '—'}</div>
       <div className="mut">Ritmo medio de las corridas a pulso parecido, por mes. Si baja con el mismo pulso, la base aeróbica crece.</div>
-      <Line values={r.paceAt145.map((p) => p.secPerKm)} labels={r.paceAt145.map((p) => p.month.slice(5))} color="#30d158" invert format={pace} />
+      <Line values={r.paceAt145.map((p) => p.secPerKm)} labels={r.paceAt145.map((p) => p.month.slice(5))} invert format={pace} />
       {first && last && first !== last && (
         <Section title="Mes a mes">
           {r.paceAt145.map((p) => <Kv key={p.month} label={p.month}>{pace(p.secPerKm)}</Kv>)}
@@ -68,7 +68,7 @@ function PredictionsDetail({ r }: { r: Running }) {
               <div className="h3">{label}</div>
               <div><b className="num">{clock(times.at(-1)!)}</b>{series.length > 1 && <span className="mut num" style={{ marginLeft: 8, color: change < 0 ? 'var(--green)' : undefined }}>{clockChange(change)}</span>}</div>
             </div>
-            <Line values={times} labels={series.map((p) => shortDate(p.date))} color="#64d2ff" invert format={clock} />
+            <Line values={times} labels={series.map((p) => shortDate(p.date))} invert format={clock} />
           </section>
         );
       })}
@@ -79,7 +79,7 @@ function PredictionsDetail({ r }: { r: Running }) {
 
 function PacesTable({ r }: { r: Running }) {
   return (
-    <table className="paces">
+    <table>
       <thead><tr><th>Tipo</th><th>Calle</th><th>Cinta</th><th>Pulso</th></tr></thead>
       <tbody>{r.paces.map((p) => <tr key={p.label}><td>{p.label}</td><td className="num">{p.street}</td><td className="num">{p.treadmill}</td><td className="num">{p.hr}</td></tr>)}</tbody>
     </table>
@@ -90,7 +90,7 @@ function PacesDetail({ r }: { r: Running }) {
   return (
     <>
       <PacesTable r={r} />
-      <p className="mut" style={{ fontSize: 13 }}>Salen de tu VDOT{r.vdot === null ? '' : ` ${num(r.vdot, 1)}`}. Cuando el VDOT sube, los ritmos se actualizan solos.</p>
+      <p className="mut">Salen de tu VDOT{r.vdot === null ? '' : ` ${num(r.vdot, 1)}`}. Cuando el VDOT sube, los ritmos se actualizan solos.</p>
     </>
   );
 }
@@ -98,7 +98,7 @@ function PacesDetail({ r }: { r: Running }) {
 function KmDetail({ r }: { r: Running }) {
   return (
     <>
-      <PeriodChart metric="km" kind="bars" label="Km corridos" color="#0a84ff" format={km} />
+      <PeriodChart metric="km" kind="bars" label="Km corridos" format={km} />
       {r.longRunCapKm !== null && <Kv label="La próxima larga puede llegar a">{km(r.longRunCapKm)}</Kv>}
       {r.kmPerWeek.length > 0 && (
         <Section title="Por semana">

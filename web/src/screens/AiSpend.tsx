@@ -40,7 +40,7 @@ export function AiSpendSheet() {
       </Section>
       <Section title="Por día">
         <Bars label="Gasto por día" values={data.byDay.map((d) => d.usd)} labels={data.byDay.map((d) => String(Number(d.date.slice(8))))}
-          tips={data.byDay.map((d) => shortDate(d.date))} format={usd} color="#0a84ff" />
+          tips={data.byDay.map((d) => shortDate(d.date))} format={usd} />
       </Section>
       <Section title="Por tipo">
         <Kv label="Charlas">{usd(data.byKind.chats)}</Kv>

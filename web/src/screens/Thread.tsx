@@ -178,7 +178,7 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
           </>
         )}
         {data?.messages.length === 0 && !pending && !unsent && data.title !== NEW_CHAT && (
-          <div className="mut" style={{ textAlign: 'center', margin: '24px 12px' }}>Preguntale lo que quieras sobre esto: ya sabe de qué se habla.</div>
+          <div className="mut" style={{ margin: '24px 0' }}>Preguntale lo que quieras sobre esto: ya sabe de qué se habla.</div>
         )}
         {data?.messages.length === 0 && !pending && !unsent && data.title === NEW_CHAT && (
           <div className="suggest" aria-label="Preguntas sugeridas">
@@ -188,8 +188,10 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
         <div ref={end} />
       </div>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <div className="composer-pill">
         <textarea ref={box} rows={1} value={draft} disabled={Boolean(pending) || silent} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} aria-label="Mensaje" />
         <button type="submit" className="btn icon pri" aria-label="Enviar" disabled={!draft.trim() || Boolean(pending) || silent}><Icon name="send" /></button>
+        </div>
       </form>
     </Screen>
   );
