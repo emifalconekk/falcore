@@ -332,7 +332,7 @@ main:has(.pinned-screen){padding-bottom:var(--bar)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;height:var(--bar);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-content:start;padding:4px max(8px,calc((100vw - 430px)/2 + 8px)) 0;background:var(--bg);border-top:1px solid var(--line)}
 .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;font-size:var(--fs-small);line-height:1.2;color:var(--tx2);text-decoration:none;transition:color var(--duration-fast) ease-out}
 .tabbar a .ic{width:24px;height:24px;transition:transform var(--duration-quick) var(--ease-smooth-out)}
-.tabbar a:active .ic{transform:scale(.88)}
+html:not([data-sliding]) .tabbar a:active .ic{transform:scale(.88);transition-delay:var(--delay-press)}
 .tabbar a.on{color:var(--accent)}
 .toast{position:fixed;left:50%;bottom:calc(var(--bar) + 72px);transform:translate(-50%,16px) scale(.97);opacity:0;z-index:40;max-width:min(380px,calc(100vw - 32px));width:max-content;padding:12px 18px;border:1px solid var(--edge);border-radius:var(--r);background:#2c2c30;font-size:16px;line-height:1.35;transition:opacity var(--duration-fast) var(--ease-smooth-out),transform var(--duration-fast) var(--ease-smooth-out);pointer-events:none;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0);transition-duration:var(--duration-medium)}
