@@ -73,9 +73,11 @@ test('follows the page when iOS pushes it after the keyboard opened, without say
   await expect(page.getByRole('navigation', { name: 'Secciones' })).toBeHidden();
   await page.evaluate((top) => { (window.visualViewport as unknown as FakeView).offsetTop = top; }, pushed);
   const visibleEnd = pushed + page.viewportSize()!.height - KEYBOARD;
-  await expect.poll(async () => {
+  const gap = async () => {
     const composer = (await page.locator('.composer').boundingBox())!;
     return visibleEnd - (composer.y + composer.height);
-  }).toBeLessThanOrEqual(16);
+  };
+  await expect.poll(gap).toBeLessThanOrEqual(16);
+  expect(await gap()).toBeGreaterThanOrEqual(4);
   expect((await page.getByRole('heading', { name: 'Umbral' }).boundingBox())!.y).toBeGreaterThanOrEqual(pushed);
 });
