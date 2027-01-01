@@ -26,6 +26,9 @@ html[data-season=spring]{--accent:#a3e06a;--accent-rgb:163,224,106}
 *{box-sizing:border-box;margin:0;padding:0}
 /* Every digit is as wide as the next, so numbers line up and never shift. On everything: buttons and fields do not take it from the page. */
 *,::before,::after{font-variant-numeric:tabular-nums}
+/* No scroll bars. iPhones before iOS 18.2 only know the second rule. */
+*{scrollbar-width:none}
+::-webkit-scrollbar{display:none}
 /* An app, not a page: no pinch or double-tap zoom, no rubber band at the edges. */
 html{touch-action:pan-x pan-y}
 html,body{overscroll-behavior:none;background:var(--bg);color:var(--tx);font:var(--fs-body)/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
@@ -397,7 +400,7 @@ html:not([data-sliding]) .tabbar a:active .ic{transform:scale(.88);transition-de
 }
 
 /* ---- Widgets gallery ---- */
-.widget-themes{display:flex;gap:8px;overflow-x:auto;margin:16px calc(var(--gutter)*-1) 12px;padding:0 var(--gutter);scrollbar-width:none}
+.widget-themes{display:flex;gap:8px;overflow-x:auto;margin:16px calc(var(--gutter)*-1) 12px;padding:0 var(--gutter)}
 .widget-themes .chip{flex:none}
 .widget-themes .chip[aria-selected=true]{background:var(--soft);color:#111113}
 .widget-styles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
