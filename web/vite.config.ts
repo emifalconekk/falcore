@@ -25,5 +25,5 @@ export default defineConfig({
       workbox: { navigateFallbackDenylist: [/^\/api\//], importScripts: ['push-sw.js'] },
     }),
   ],
-  server: { proxy: { '/api': 'http://localhost:8787' } },
+  server: { proxy: { '/api': `http://localhost:${process.env.API_PORT ?? 8787}` } },
 });

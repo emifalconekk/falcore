@@ -105,6 +105,15 @@ npm run dev -w web   # the app
 npm run dev -w worker
 ```
 
+To run a second worktree at the same time, give its worker another port and point its web to it, or the web silently talks to the first worker:
+
+```powershell
+npm run dev -w worker -- --port 8788
+$env:API_PORT=8788; npm run dev -w web   # in another terminal
+```
+
+Open the second app in a private window: both share the `localhost` session cookie. Run the screen tests in one worktree at a time, because they always use port 4173.
+
 Secrets for `wrangler dev` go in `worker/.dev.vars` (git-ignored): `SETUP_CODE`, `WEIGHT_TOKEN`, `GARMIN_KEY`, `OPENGYM_TOKEN`, `ANTHROPIC_API_KEY`.
 
 Requires Node 22+. All data in tests and screenshots is invented.
