@@ -1,8 +1,7 @@
-// The month grid: a circle per run with its km, a dot for the gym, and a short legend below.
+// The month grid: a coloured label per activity, run or gym, and a short legend below.
 import { useRef, useState } from 'react';
-import { addDays, mondayOf, type CalendarDay } from '@panel/core';
+import { addDays, KIND_LABEL, mondayOf, type CalendarDay, type SessionKind } from '@panel/core';
 import { longDate } from '../lib/format';
-import { Icon } from '../ui/Icon';
 import { AlertIcon, alertWords } from '../ui/Weather';
 
 type State = 'done' | 'todo' | 'missed';
@@ -29,30 +28,40 @@ const runState = (day: CalendarDay, today: string): State =>
 const gymState = (day: CalendarDay, today: string): State | null =>
   day.done.gym ? 'done' : !day.gym ? null : day.date < today ? 'missed' : 'todo';
 
-const RUN_WORDS: Record<'run' | 'test', Record<State, string>> = {
-  run: { done: 'corrida hecha', missed: 'corrida salteada', todo: 'corrida planificada' },
-  test: { done: 'test hecho', missed: 'test salteado', todo: 'test planificado' },
-};
-
-/** The same status the marks show, in words, for screen readers (never color alone). */
-export function statusWords(day: CalendarDay | undefined, today: string): string {
-  if (!day) return '';
-  const words: string[] = [];
-  if (day.run) words.push(RUN_WORDS[day.run.kind === 'test' ? 'test' : 'run'][runState(day, today)]);
-  else if (day.done.runs.length) words.push('corrida extra');
-  const gym = gymState(day, today);
-  if (gym) words.push({ done: 'gimnasio hecho', missed: 'gimnasio salteado', todo: 'gimnasio planificado' }[gym]);
-  return words.map((w) => `, ${w}`).join('');
-}
-
 const dayKm = (day: CalendarDay | undefined) => (day?.done.runs ?? []).reduce((sum, r) => sum + (r.distanceKm ?? 0), 0);
 
-/** The day's run as a circle: bigger for the long one, with a second ring for a test, full once done, with its km inside (about how many, until it is run). */
-function RunMark({ day, today }: { day: CalendarDay; today: string }) {
-  if (!day.run && day.done.runs.length === 0) return null;
-  const state = day.run ? runState(day, today) : 'done';
-  const km = Math.round(dayKm(day)) || Math.round(day.run?.km ?? 0);
-  return <span className={`calrun ${day.run?.kind ?? 'extra'} ${state}`}>{state === 'missed' ? <Icon name="close" /> : km || null}</span>;
+type Activity = { id: string; kind: SessionKind | 'extra' | 'gym'; state: State; name: string; km: number | null };
+
+/** Everything the day holds, one by one: the planned run, the runs outside the plan and the gym. */
+function activitiesOf(day: CalendarDay, today: string): Activity[] {
+  const { run, done } = day;
+  const own = done.runs.find((r) => r.id === run?.activityId);
+  const gym = gymState(day, today);
+  return [
+    ...(run ? [{ id: run.id, kind: run.kind, state: runState(day, today), name: KIND_LABEL[run.kind], km: own?.distanceKm ?? run.km ?? null }] : []),
+    ...done.runs.filter((r) => r !== own).map((r) => ({ id: r.id, kind: 'extra' as const, state: 'done' as const, name: 'Extra', km: r.distanceKm })),
+    ...(gym ? [{ id: 'gym', kind: 'gym' as const, state: gym, name: day.gym ?? 'Gym', km: null }] : []),
+  ];
+}
+
+const WORDS: Record<State, { he: string; she: string }> = {
+  done: { he: 'hecho', she: 'hecha' }, missed: { he: 'salteado', she: 'salteada' }, todo: { he: 'planificado', she: 'planificada' },
+};
+
+function inWords({ kind, state }: Activity): string {
+  if (kind === 'extra') return 'corrida extra';
+  if (kind === 'gym' || kind === 'test') return `${kind === 'gym' ? 'gimnasio' : 'test'} ${WORDS[state].he}`;
+  return `corrida ${WORDS[state].she}`;
+}
+
+/** What the labels show, in words, for screen readers (never color alone). */
+export function statusWords(day: CalendarDay | undefined, today: string): string {
+  return day ? activitiesOf(day, today).map((a) => `, ${inWords(a)}`).join('') : '';
+}
+
+function Label({ kind, state, name, km }: Activity) {
+  const shown = km && Math.round(km);
+  return <span className={`callabel ${kind} ${state}`}><span>{name}</span>{shown ? <span>{shown} km</span> : null}</span>;
 }
 
 type Props = { month: string; byDate: Map<string, CalendarDay>; selected: string; today: string; onSelect: (date: string) => void; onSwipe: (by: number) => void; label: string };
@@ -93,13 +102,11 @@ export function MonthGrid({ month, byDate, selected, today, onSelect, onSwipe, l
           {week.map((date) => {
             const d = byDate.get(date);
             const outside = date.slice(0, 7) !== month.slice(0, 7);
-            const gym = d ? gymState(d, today) : null;
             const cls = ['calday', date === selected ? 'sel' : '', date === today ? 'now' : '', outside ? 'out' : ''].filter(Boolean).join(' ');
             return (
               <button type="button" key={date} className={cls} onClick={() => onSelect(date)} aria-label={`${longDate(date)}${statusWords(d, today)}${alertWords(d?.alerts ?? [])}`} aria-pressed={date === selected} aria-current={date === today ? 'date' : undefined}>
                 <span className="calnum"><b>{Number(date.slice(8))}</b>{d?.alerts.slice(0, 2).map((a) => <AlertIcon key={a} alert={a} />)}</span>
-                <span aria-hidden="true">{d && <RunMark day={d} today={today} />}</span>
-                {gym && <span className={`calgym ${gym}`} aria-hidden="true" />}
+                {d && <span className="callabels" aria-hidden="true">{activitiesOf(d, today).map((a) => <Label key={a.id} {...a} />)}</span>}
               </button>
             );
           })}
@@ -112,17 +119,17 @@ export function MonthGrid({ month, byDate, selected, today, onSelect, onSwipe, l
 
 /** While a month has no data yet: its shape, never an empty month. */
 export function MonthSkeleton() {
-  return <div className="card skel" role="status" aria-label="Cargando el mes" style={{ height: 500, marginTop: 14 }} />;
+  return <div className="card skel" role="status" aria-label="Cargando el mes" style={{ height: 600, marginTop: 14 }} />;
 }
+
+const KINDS = [...(['easy', 'long', 'quality', 'test'] as const).map((kind) => [kind, KIND_LABEL[kind]] as const), ['gym', 'Gimnasio'] as const];
+const STATES = [['done', 'Hecho'], ['todo', 'Por hacer'], ['missed', 'Salteado']] as const;
 
 export function MonthLegend() {
   return (
     <ul className="calleg" aria-label="Referencias del calendario">
-      <li><span className="calrun done" />Hecha</li>
-      <li><span className="calrun" />Falta</li>
-      <li><span className="calrun quality done" />Calidad</li>
-      <li><span className="calrun test done" />Test</li>
-      <li><span className="calgym done" />Gimnasio</li>
+      {KINDS.map(([kind, name]) => <li key={kind}><span className={`callabel ${kind} done`} />{name}</li>)}
+      {STATES.map(([state, name]) => <li key={state}><span className={`callabel ${state}`} />{name}</li>)}
     </ul>
   );
 }

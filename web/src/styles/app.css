@@ -223,33 +223,35 @@ tr.current td{font-weight:600;color:var(--tx)}
 
 /* ---- Calendar: the month edge to edge, no box around it ---- */
 .month-stats{padding-bottom:20px;border-bottom:1px solid var(--line);margin:0 calc(var(--gutter)*-1);padding-inline:var(--gutter)}
-.cal{margin:0 -8px;padding-top:14px;overflow:hidden;touch-action:pan-y}
-.calrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:8px}
-.calrow.head{margin-bottom:4px}
+.cal{margin:0 calc(var(--gutter)*-1);padding-top:14px;overflow:hidden;touch-action:pan-y}
+.calrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);padding:4px 0}
+.calrow.head{border:0;padding:0 0 6px}
 .calrow.head span{text-align:center;font-size:var(--fs-label);color:var(--tx2)}
-.calday{display:grid;grid-template-rows:26px 46px 8px;align-content:center;justify-items:center;align-items:center;height:86px;padding:0;border:0;border-radius:12px;background:none;color:var(--tx);cursor:pointer}
+.calday{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;min-height:84px;padding:4px 1px 6px;border:0;border-radius:12px;background:none;color:var(--tx);cursor:pointer}
 .calday.sel{background:#2a2a2e}
-.calnum{display:flex;align-items:center;gap:2px;font-size:var(--fs-label);line-height:1}
+.calnum{display:flex;align-items:center;gap:2px;height:24px;font-size:var(--fs-label);line-height:1}
 .calnum b{font-weight:400;color:var(--tx2)}
 .calday.sel .calnum b{color:var(--tx)}
 .calday.now .calnum b{font-weight:600;color:var(--accent)}
 .calday.out .calnum b{color:var(--mid)}
 .calday .wx{width:16px;height:16px}
-.calrun{display:grid;place-items:center;width:36px;height:36px;border:2px solid var(--mid);border-radius:50%;color:var(--tx);font-size:var(--fs-body);font-weight:600;line-height:1}
-.calrun.quality,.calrun.test{width:38px;height:38px;border-color:var(--accent)}
-.calrun.test{width:34px;height:34px;outline:2px solid var(--accent);outline-offset:2px}
-.calrun.long{width:46px;height:46px;font-size:18px}
-.calrun.done{background:var(--soft);border-color:var(--soft);color:#111113}
-.calrun.done:is(.quality,.test){background:var(--accent);border-color:var(--accent);color:var(--accent-on)}
-.calrun.missed{border:2px dashed var(--mid);outline-color:var(--mid)}
-.calrun .ic{width:18px;height:18px;stroke-width:2.2}
-.calgym{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--mid)}
-.calgym.done{background:var(--soft);border-color:var(--soft)}
-.calgym.missed{border-style:dashed}
-.calleg{list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin:0 calc(var(--gutter)*-1);padding:8px var(--gutter) 16px;border-bottom:1px solid var(--line);font-size:var(--fs-label);color:var(--tx2)}
+/* Each kind's own colour, apart from the season's accent: full when done; `dark` with `ink` on it when still to do. */
+.callabel{--kind:#a1a1a6;--dark:#343435;--ink:#cbcbce}
+.callabel.easy{--kind:#4cc76e;--dark:#184023;--ink:#9de0af}
+.callabel.long{--kind:#5a9dff;--dark:#1d3252;--ink:#a4c9ff}
+.callabel.quality{--kind:#ff6b61;--dark:#52221f;--ink:#ffaea8}
+.callabel.test{--kind:#bb8cff;--dark:#3c2d52;--ink:#dac0ff}
+.callabel.gym{--kind:#ffa544;--dark:#523516;--ink:#ffce98}
+.callabels{display:grid;gap:4px;width:100%}
+.callabel{display:block;padding:5px 2px;border-radius:7px;background:var(--kind);color:#0b0b0d;font-size:var(--fs-small);line-height:17px;text-align:center;white-space:nowrap}
+.callabel>span{display:block}
+/* A routine's name can be long: it goes on in the next line. */
+.callabel.gym{white-space:normal;overflow-wrap:anywhere}
+.callabel.todo{background:var(--dark);color:var(--ink)}
+.callabel.missed{background:none;box-shadow:inset 0 0 0 1.5px var(--kind);color:var(--tx2);text-decoration:line-through}
+.calleg{list-style:none;display:flex;flex-wrap:wrap;gap:8px 10px;margin:0 calc(var(--gutter)*-1);padding:14px var(--gutter) 16px;border-bottom:1px solid var(--line);font-size:var(--fs-label);color:var(--tx2)}
 .calleg li{display:flex;align-items:center;gap:6px}
-.calleg .calrun{width:14px;height:14px}
-.calleg .calrun.test{width:8px;height:8px;outline-width:1.5px;outline-offset:1.5px;margin-inline:3px}
+.calleg .callabel{width:14px;height:14px;padding:0;border-radius:4px}
 .calmonth{transition:transform .25s var(--ease-smooth-out)}
 .calmonth.in-next{animation:cal-in-next .32s var(--ease-smooth-out)}
 .calmonth.in-prev{animation:cal-in-prev .32s var(--ease-smooth-out)}
