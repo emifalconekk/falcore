@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Helpers for the Falcore project board, used by the seguir-issues skill.
 #   board.sh sweep          move Ready / In Progress cards whose issue is closed to Done
-#   board.sh next           print the next issue to work on (Todo, lowest Orden, nothing open blocking it)
+#   board.sh next           print the next issue to work on (Todo, lowest Orden, nothing open blocking it, not waiting for Emilio)
 #   board.sh move N STATUS  move issue N to Todo | "In Progress" | Ready | Done
 set -euo pipefail
 
@@ -29,6 +29,10 @@ cards() {
 
 issue_state() { gh issue view "$1" --repo "$REPO" --json state --jq .state; }
 
+waits_for_emilio() {
+  gh issue view "$1" --repo "$REPO" --json labels --jq 'any(.labels[]; .name == "needs: emilio")'
+}
+
 open_blockers() {
   gh api "repos/$REPO/issues/$1/dependencies/blocked_by" --jq '[.[] | select(.state == "open") | .number] | join(" ")'
 }
@@ -54,6 +58,7 @@ sweep() {
 next() {
   cards | awk '$3 == "Todo" && $4 != "none"' | sort -k4,4n | while read -r _ number _ _; do
     [ "$(issue_state "$number")" = OPEN ] || continue
+    [ "$(waits_for_emilio "$number")" = false ] || continue
     if [ -z "$(open_blockers "$number")" ]; then echo "$number"; return 0; fi
   done
 }
