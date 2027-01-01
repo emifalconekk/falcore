@@ -234,10 +234,11 @@ tr.current td{font-weight:600;color:var(--tx)}
 .calday .wx{width:16px;height:16px}
 .calrun{display:grid;place-items:center;width:36px;height:36px;border:2px solid var(--mid);border-radius:50%;color:var(--tx);font-size:var(--fs-body);font-weight:600;line-height:1}
 .calrun.quality,.calrun.test{width:38px;height:38px;border-color:var(--accent)}
+.calrun.test{width:34px;height:34px;outline:2px solid var(--accent);outline-offset:2px}
 .calrun.long{width:46px;height:46px;font-size:18px}
 .calrun.done{background:var(--soft);border-color:var(--soft);color:#111113}
 .calrun.done:is(.quality,.test){background:var(--accent);border-color:var(--accent);color:var(--accent-on)}
-.calrun.missed{border:2px dashed var(--mid)}
+.calrun.missed{border:2px dashed var(--mid);outline-color:var(--mid)}
 .calrun .ic{width:18px;height:18px;stroke-width:2.2}
 .calgym{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--mid)}
 .calgym.done{background:var(--soft);border-color:var(--soft)}
@@ -245,6 +246,7 @@ tr.current td{font-weight:600;color:var(--tx)}
 .calleg{list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin:0 calc(var(--gutter)*-1);padding:8px var(--gutter) 16px;border-bottom:1px solid var(--line);font-size:var(--fs-label);color:var(--tx2)}
 .calleg li{display:flex;align-items:center;gap:6px}
 .calleg .calrun{width:14px;height:14px}
+.calleg .calrun.test{width:8px;height:8px;outline-width:1.5px;outline-offset:1.5px;margin-inline:3px}
 .calmonth{transition:transform .25s var(--ease-smooth-out)}
 .calmonth.in-next{animation:cal-in-next .32s var(--ease-smooth-out)}
 .calmonth.in-prev{animation:cal-in-prev .32s var(--ease-smooth-out)}
