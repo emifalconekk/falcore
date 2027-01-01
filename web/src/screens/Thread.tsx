@@ -81,7 +81,7 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState<{ text: string; after: number; delivered: boolean } | null>(null);
   const [unsent, setUnsent] = useState<{ text: string; why: string } | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const keyboard = useKeyboard();
   const offline = useOffline();
@@ -102,12 +102,8 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
     if (empty) box.current?.focus();
   }, [empty]);
 
-  // Braces matter: newer browsers return a promise from scrollIntoView, and React would call it as cleanup.
   useEffect(() => {
-    // With the keyboard open the chat scrolls inside its own screen: moving the page would push it off the top.
-    const screen = end.current?.closest('.pinned-screen');
-    if (keyboard && screen) screen.scrollTop = screen.scrollHeight;
-    else end.current?.scrollIntoView({ block: 'end' });
+    log.current!.scrollTop = log.current!.scrollHeight;
   }, [data, pending, keyboard]);
 
   /** A message that did not arrive stays in its place, ready to resend. */
@@ -154,9 +150,9 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   const placeholder = offline ? 'Sin conexión' : pending ? 'Esperá la respuesta' : coach.state === 'capped' && coach.resetsOn ? `El coach vuelve el ${Number(coach.resetsOn.slice(8))}/${Number(coach.resetsOn.slice(5, 7))}` : 'Escribí';
   return (
     <Screen title={data?.title ?? 'Charla'} back="/chat" pinned>
-      {!data && <Pending error={error} onRetry={reload} />}
-      {data && <CoachBanner coach={coach} />}
-      <div className="chatlog">
+      <div ref={log} className="chatlog">
+        {!data && <Pending error={error} onRetry={reload} />}
+        {data && <CoachBanner coach={coach} />}
         {data?.messages.map((m, i) => (m.role === 'user' ? (
           <div key={m.id} className="bub me" style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
         ) : (
@@ -185,7 +181,6 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
             {suggestionsFor(new Date()).map((q) => <button key={q} type="button" className="chip" disabled={silent} onClick={() => void send(q)}>{q}</button>)}
           </div>
         )}
-        <div ref={end} />
       </div>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="composer-pill">
