@@ -76,3 +76,25 @@ it('opened inside Scriptable it shows a sample, so you know it works', async () 
   await run(ORIGIN, 'key');
   expect(phone.presented).toBe('large');
 });
+
+it('draws the widget its script was copied for, without a parameter', async () => {
+  const phone = fakePhone({ answers: online(), family: 'medium' });
+  await run(ORIGIN, 'key', 'sueno-fases-mediano negro');
+  const named = fakePhone({ answers: online(), family: 'medium', parameter: 'sueno-fases-mediano negro' });
+  await run(ORIGIN, 'key');
+  expect(phone.drawn).toEqual(named.drawn);
+  expect(phone.drawn.length).toBeGreaterThan(0);
+});
+
+it('a parameter typed by hand wins over the script', async () => {
+  const phone = fakePhone({ answers: online(), family: 'large', parameter: 'tendencias' });
+  await run(ORIGIN, 'key', 'sueno');
+  expect(said(phone)).not.toMatch(/tamaño|No conozco/);
+});
+
+it.each([['sueno', 'small'], ['sueno-fases-mediano', 'medium'], ['tendencias', 'large'], ['bloqueo-sueno', 'small']])('opened inside Scriptable, %s shows in its size', async (id, size) => {
+  const phone = fakePhone({ answers: online(), family: null });
+  await run(ORIGIN, 'key', id);
+  expect(phone.presented).toBe(size);
+  expect(said(phone)).not.toMatch(/tamaño|No conozco/);
+});
