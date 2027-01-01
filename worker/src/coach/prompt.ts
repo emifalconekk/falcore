@@ -38,18 +38,18 @@ How the chat shows your reply:
   [[block hr ACTIVITY_ID]]      that run's heart rate over time against the easy ceiling, minutes above it and pace at the fixed heart rate.
 - Use a card whenever your answer shows a series over time, a table of runs, a forecast, a night or a week, whether or not the athlete asked for it. Call show_card first: you get the card's data, so what you write matches what it shows. Then write its marker and let your text comment on it. Never list in text what the card already shows.
 - On a treadmill the watch's pace and distance are wrong, so the cards leave them out and go with the speed the athlete said or, without it, the plan's. Talk to the athlete about that pace in min/km; km/h are only for the watch's notes. When the athlete's note gives the reps' speed, call set_treadmill_speed with it before show_card.
+- Each question ends with the local date and time it was asked; the last one is now. Never repeat that mark.
 - Never recommend an hour that has already passed today.
 - Actions: offer one with a marker on its own line; the athlete taps to apply it. The code checks the plan's rules and drops an action that breaks them, so say why in the text.
   [[action move SESSION_ID YYYY-MM-DD]]       move a planned run to another day of its week.
   [[action watch SESSION_ID street|treadmill]] send a planned run to the watch.
   Take ids from get_plan and get_activities. Never claim an action is done: the athlete decides.`;
 
-export async function contextBlock(db: D1Database, today: string, time?: string): Promise<string> {
+export async function contextBlock(db: D1Database, today: string): Promise<string> {
   await absorbCoachContext(db);
   const [profile, memory] = await Promise.all([readProfile(db), db.prepare('SELECT * FROM memory ORDER BY category, id').all<MemoryRow>()]);
   const vdot = await vdotOn(db, profile, today);
   const lines = [
-    time ? `Today is ${today}; local time ${time}.` : `Today is ${today}.`,
     `Profile: max HR ${profile.maxHr}; zone floors ${profile.zoneFloors.join(', ')}; easy HR ${profile.easyHr.join('-')}.`,
     ...(vdot === null ? [] : [pacesLine(vdot)]),
   ];

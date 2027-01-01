@@ -74,6 +74,6 @@ describe('cards the coach shows', () => {
     await addMessage(ctx.db, thread, 'user', { blocks: [{ type: 'text', text: '¿A qué hora corro?' }] });
     const client = scripted(answer([{ type: 'text', text: 'A las 20.' }], 'end_turn'));
     await coachReply(ctx.db, client, thread, TODAY, 'chat', [], '10:12');
-    expect(JSON.stringify(client.calls[0]!.system)).toContain('10:12');
+    expect(JSON.stringify(client.calls[0]!.messages)).toContain('10:12');
   });
 });

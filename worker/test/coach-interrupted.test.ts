@@ -47,6 +47,6 @@ describe('the weekly summary', () => {
   it('asked for days later, tells the coach the real date', async () => {
     const client = scripted(text('Semana completa.'));
     await weeklySummary(ctx.db, client, '2030-02-25', '2030-03-06');
-    expect(JSON.stringify(client.calls[0]!.system)).toContain('2030-03-06');
+    expect(JSON.stringify(client.calls[0]!.messages)).toContain('2030-03-06');
   });
 });

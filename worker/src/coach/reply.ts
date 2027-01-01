@@ -4,7 +4,7 @@ import type { ChatPart } from '@panel/core';
 import { buildParts, cardForCoach } from './blocks';
 import { logCost, MAIN_MODEL, modelFor, spentThisMonth } from './models';
 import { COACH_PROMPT, contextBlock } from './prompt';
-import { addMessage, addMessages, readMessages, textOf, type Stored } from './thread';
+import { addMessage, addMessages, readDated, textOf, type Stored } from './thread';
 import { runTool, TOOLS } from './tools';
 import { proposeWorkout } from './workouts';
 
@@ -23,7 +23,7 @@ const REFUSED = 'No puedo ayudarte con eso.';
 function paramsFor(model: string, system: Params['system'], messages: Params['messages']): Params {
   const base: Params = {
     model, max_tokens: 4000, system, tools: TOOLS, messages, output_config: { effort: 'medium' },
-    // The API rejects past thinking once the system changes, and ours carries the time, the memory and the profile as they are now.
+    // The API rejects past thinking once the system changes, and ours carries the memory and the profile as they are now.
     thinking: { type: 'adaptive', block_binding: { prefix_mismatch_behavior: 'drop_block' } },
     betas: ['thinking-binding-controls-2026-08-01'],
   };
@@ -31,13 +31,15 @@ function paramsFor(model: string, system: Params['system'], messages: Params['me
   return model === MAIN_MODEL ? { ...base, betas: [...base.betas!, 'server-side-fallback-2026-07-01'], fallbacks: 'default' } : base;
 }
 
-/** One turn per role change: a chat's hidden topic and the first question go to the coach as one message. */
+/** One turn per role change: a chat's hidden topic and the first question go to the coach as one message. Each question says when it was asked. */
 function asTurns(stored: { role: 'user' | 'assistant'; stored: Stored }[]): Params['messages'] {
   const turns: Params['messages'] = [];
   for (const m of stored) {
+    const { askedAt } = m.stored;
+    const blocks: Stored['blocks'] = askedAt ? [...m.stored.blocks, { type: 'text', text: `[Asked on ${askedAt}]` }] : m.stored.blocks;
     const last = turns.at(-1);
-    if (last?.role === m.role) (last.content as Stored['blocks']).push(...m.stored.blocks);
-    else turns.push({ role: m.role, content: [...m.stored.blocks] });
+    if (last?.role === m.role) (last.content as Stored['blocks']).push(...blocks);
+    else turns.push({ role: m.role, content: [...blocks] });
   }
   return turns;
 }
@@ -56,11 +58,12 @@ async function withFixed(db: D1Database, text: string, fixed: string[], today: s
 export async function coachReply(db: D1Database, client: CoachClient, threadId: string, today: string, purpose: string, fixed: string[] = [], time?: string): Promise<string> {
   const model = modelFor(await spentThisMonth(db));
   if (!model) throw new CoachUnavailable('monthly AI budget reached');
+  // Nothing here may change from one question to the next: a change makes the API charge the whole chat as new.
   const system: Params['system'] = [
     { type: 'text', text: COACH_PROMPT, cache_control: { type: 'ephemeral' } },
-    { type: 'text', text: await contextBlock(db, today, time) },
+    { type: 'text', text: await contextBlock(db, today) },
   ];
-  const messages = asTurns(await readMessages(db, threadId));
+  const messages = asTurns(await readDated(db, threadId, time ? `${today} ${time}` : today));
   const remembered: ChatPart[] = [];
   const workouts = new Map<string, ChatPart>(); // one card per day: a new version takes the place of the last
   const always = [...fixed];
