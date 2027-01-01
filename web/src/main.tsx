@@ -4,11 +4,13 @@ import { BrowserRouter } from 'react-router';
 import { seasonOf } from '@panel/core';
 import { App } from './App';
 import { blockZoomGestures } from './lib/noZoom';
+import { watchSlides } from './lib/slide';
 import './styles/motion.css';
 import './styles/app.css';
 
 document.documentElement.dataset.season = seasonOf(new Date());
 blockZoomGestures();
+watchSlides();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
