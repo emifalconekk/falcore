@@ -21,7 +21,8 @@ import type { ActivityRow, GoalRow, PlanRow } from '../db/rows';
 import { activitiesBetween, allGoals } from '../db/queries';
 import { watchSent } from '../sync/watch-sent';
 
-function watchOf(row: PlanRow): SessionView['watch'] {
+/** What the watch has of a run, and whether it is still the session as planned now. */
+export function watchOf(row: PlanRow): SessionView['watch'] {
   if (!row.watch_sent) return null;
   const { surface } = JSON.parse(row.watch_sent) as { surface: Surface };
   return { surface, current: row.watch_sent === watchSent(row, surface) };

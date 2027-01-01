@@ -26,9 +26,14 @@ export async function exerciseSessions(db: D1Database, exerciseId: string, today
 /** Gym sessions as the coach reads them: each exercise by name, each set as "kg×reps". */
 export async function gymForCoach(db: D1Database, from: string, to: string) {
   const [sessions, names] = await Promise.all([gymBetween(db, from, to), gymNames(db)]);
-  return sessions.map((s) => ({
-    date: s.date,
-    name: s.name,
-    exercises: (JSON.parse(s.entries) as GymEntry[]).map((e) => ({ id: e.id, name: exerciseName(names, e.id), sets: e.sets.map((set) => `${set.w}×${set.r}`) })),
-  }));
+  return sessions.map((s) => {
+    const records = JSON.parse(s.prs) as string[];
+    return {
+      date: s.date,
+      name: s.name,
+      exercises: (JSON.parse(s.entries) as GymEntry[]).map((e) => ({
+        id: e.id, name: exerciseName(names, e.id), sets: e.sets.map((set) => `${set.w}×${set.r}`), ...(records.includes(e.id) && { record: true }),
+      })),
+    };
+  });
 }
