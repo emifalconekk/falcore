@@ -117,13 +117,21 @@ export function loadNow(runs: ActivityRow[], today: string): LoadPoint[] {
   return loadSeries(days);
 }
 
+/** The race of each race day: its longest run, as the warm-up may be recorded apart. */
+function raceRuns(runs: ActivityRow[], raceDates: string[]): Set<string> {
+  const longest = raceDates.map((date) => runs.filter((r) => r.date === date).sort((a, b) => (b.distance_m ?? 0) - (a.distance_m ?? 0))[0]);
+  return new Set(longest.flatMap((r) => (r ? [r.id] : [])));
+}
+
 /**
  * Current running shape: the last test or race of 6 weeks by its real time or, without one, its quality sessions, calibrated.
  * Street only: on a treadmill the watch's distance is wrong.
  */
 export function currentVdotDetail(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[]): VdotNow | null {
-  const samples = runs.filter((r) => r.sport === 'run' && r.surface === 'street' && r.duration_s !== null).flatMap((r) => {
-    const isAllOut = r.plan_kind === 'test' || raceDates.includes(r.date);
+  const street = runs.filter((r) => r.sport === 'run' && r.surface === 'street' && r.duration_s !== null);
+  const races = raceRuns(street, raceDates);
+  const samples = street.flatMap((r) => {
+    const isAllOut = r.plan_kind === 'test' || races.has(r.id);
     const allOut = isAllOut && r.laps ? allOutVdot(JSON.parse(r.laps) as Lap[]) : null;
     const vdot = r.effective_vdot ?? allOut;
     return vdot === null ? [] : [{ date: r.date, vdot, durationSec: r.duration_s!, counts: isAllOut || r.plan_kind === 'quality', allOut }];

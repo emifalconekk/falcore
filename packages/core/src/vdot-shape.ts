@@ -37,20 +37,12 @@ export type QualitySample = VdotSample & { counts: boolean; allOut?: number | nu
 /** `from` is the date of the session it comes from when only an old one is left; null when it had to fall back to every run. */
 export type VdotNow = { vdot: number; stale: boolean; from: string | null };
 
-/** The last test or race; of the same day the best one, as its warm-up may be a run of its own. */
-function latestAllOut(samples: QualitySample[]): { date: string; allOut: number } | null {
-  return samples.reduce<{ date: string; allOut: number } | null>((best, { date, allOut }) => {
-    if (allOut === undefined || allOut === null) return best;
-    return !best || date > best.date || (date === best.date && allOut > best.allOut) ? { date, allOut } : best;
-  }, null);
-}
-
 export function vdotNow(samples: QualitySample[], today: string, calibration: number): VdotNow | null {
   const past = samples.filter((s) => daysUntil(s.date, today) >= 0);
   const quality = past.filter((s) => s.counts).sort((a, b) => a.date.localeCompare(b.date));
   const recent = quality.filter((s) => daysUntil(s.date, today) <= QUALITY_WINDOW_DAYS);
-  const measured = latestAllOut(recent);
-  if (measured) return { vdot: measured.allOut, stale: false, from: measured.date };
+  const measured = recent.filter((s) => typeof s.allOut === 'number').at(-1);
+  if (measured) return { vdot: measured.allOut!, stale: false, from: measured.date };
   if (recent.length) {
     const weight = recent.reduce((sum, s) => sum + s.durationSec, 0);
     const vdot = (recent.reduce((sum, s) => sum + s.vdot * s.durationSec, 0) / weight) * calibration;

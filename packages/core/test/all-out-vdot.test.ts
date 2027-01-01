@@ -14,6 +14,23 @@ describe('allOutVdot: a test or a race by its real distance and time', () => {
     expect(allOutVdot([lap('ACTIVE', 0, 2000, 780), lap('ACTIVE', 1, 3000, 690)])).toBeCloseTo(vdotFromRace(3000, 690), 5);
   });
 
+  it('leaves out a trot marked by hand in a run without a workout', () => {
+    const plain = (distance: number, duration: number): Lap => ({ intensityType: 'INTERVAL', distance, duration });
+    expect(allOutVdot([plain(2000, 780), plain(5000, 1200)])).toBeCloseTo(vdotFromRace(5000, 1200), 5);
+  });
+
+  it('counts an effort split in two steps as one', () => {
+    expect(allOutVdot([lap('WARMUP', 0, 2000, 780), lap('INTERVAL', 1, 3000, 735), lap('INTERVAL', 2, 2000, 465)])).toBeCloseTo(vdotFromRace(5000, 1200), 5);
+  });
+
+  it('takes a marathon that the GPS measured a little long', () => {
+    expect(allOutVdot([lap('INTERVAL', 0, 42500, 12600)])).toBeCloseTo(vdotFromRace(42195, 12600), 5);
+  });
+
+  it('has no value outside the table, as with a very slow jog', () => {
+    expect(allOutVdot([lap('INTERVAL', 0, 2000, 1020)])).toBeNull();
+  });
+
   it('has no value without a hard part of 1500 m or more', () => {
     expect(allOutVdot([])).toBeNull();
     expect(allOutVdot([lap('WARMUP', 0, 3000, 900), lap('INTERVAL', 1, 400, 80)])).toBeNull();
@@ -28,9 +45,8 @@ describe('vdotNow with a test or a race of known time', () => {
     expect(vdotNow([test, { ...session, date: '2030-03-04', vdot: 44 }], TODAY, 0.9)).toEqual({ vdot: 50, stale: false, from: '2030-02-20' });
   });
 
-  it('the latest one counts, and on the same day the best one', () => {
-    const race = { ...session, date: '2030-03-02', vdot: 41 };
-    expect(vdotNow([test, { ...race, allOut: 48 }, { ...race, allOut: 30 }], TODAY, 1)!.vdot).toBe(48);
+  it('the latest one counts', () => {
+    expect(vdotNow([{ ...session, date: '2030-03-02', vdot: 41, allOut: 48 }, test], TODAY, 1)!.vdot).toBe(48);
   });
 
   it('after 6 weeks the quality sessions are back', () => {

@@ -9,6 +9,7 @@ export type RunSegment = { kind: 'warmup' | 'work' | 'rest' | 'cooldown' | 'othe
 export type HrSample = { t: number; hr: number | null; speed: number | null };
 
 const KIND: Record<string, RunSegment['kind']> = { WARMUP: 'warmup', ACTIVE: 'work', INTERVAL: 'work', RECOVERY: 'rest', REST: 'rest', COOLDOWN: 'cooldown' };
+export const isWork = (lap: Lap): boolean => KIND[lap.intensityType] === 'work';
 const SAMPLE_EVERY_S = 5;
 const RAMP_S = 120;
 const SETTLE_S = 600;

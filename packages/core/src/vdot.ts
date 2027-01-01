@@ -1,8 +1,10 @@
 // Daniels & Gilbert (1979) oxygen-cost and time-limit curves, as used by Runalyze.
-import { segmentsOf, type Lap } from './run-detail';
+import { isWork, type Lap } from './run-detail';
 
 const MIN_DISTANCE_M = 1500;
 const MAX_DISTANCE_M = 42195;
+// The watch measures a marathon a little long.
+const GPS_EXCESS = 1.02;
 const MIN_VDOT = 20;
 const MAX_VDOT = 85;
 
@@ -27,12 +29,24 @@ export function vdotFromRace(distanceM: number, timeSec: number): number {
 }
 
 /**
- * VDOT of a test or a race from its watch laps: the best of its hard parts, so the warm-up never counts.
- * Null when no hard part is long enough for the table.
+ * VDOT of a test or a race from its watch laps: the best stretch of consecutive hard laps, so an easy trot before it
+ * never counts, whether or not the watch had it as a warm-up. Null when no stretch fits the table.
  */
 export function allOutVdot(laps: Lap[]): number | null {
-  const efforts = segmentsOf(laps).filter((s) => s.kind === 'work' && s.seconds > 0 && s.meters >= MIN_DISTANCE_M && s.meters <= MAX_DISTANCE_M);
-  return efforts.length ? Math.max(...efforts.map((s) => vdotFromRace(s.meters, s.seconds))) : null;
+  let best: number | null = null;
+  laps.forEach((_, first) => {
+    let meters = 0;
+    let seconds = 0;
+    for (const lap of laps.slice(first)) {
+      if (!isWork(lap)) break;
+      meters += lap.distance;
+      seconds += lap.duration;
+      if (seconds <= 0 || meters < MIN_DISTANCE_M || meters > MAX_DISTANCE_M * GPS_EXCESS) continue;
+      const vdot = vdotFromRace(Math.min(meters, MAX_DISTANCE_M), seconds);
+      if (vdot >= MIN_VDOT && vdot <= MAX_VDOT && (best === null || vdot > best)) best = vdot;
+    }
+  });
+  return best;
 }
 
 /** Race time in seconds that a given VDOT predicts; solved by bisection. */

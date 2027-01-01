@@ -38,3 +38,12 @@ it('a 5K test sets the VDOT with its real time, and a later quality session does
 it('a race sets it from that day on', async () => {
   expect(await vdotOn('2030-03-21')).toBeCloseTo(vdotFromRace(10000, 2400), 5);
 });
+
+it('a warm-up recorded apart never stands for the race, even while the race has no laps yet', async () => {
+  const jog = JSON.stringify([{ intensityType: 'INTERVAL', distance: 2000, duration: 780 }]);
+  await seedActivities(ctx.db, [run('jog', '2030-03-20', { effective_vdot: 30, distance_m: 2000, duration_s: 780, laps: jog })]);
+  expect(await vdotOn('2030-03-21')).toBeCloseTo(vdotFromRace(10000, 2400), 5);
+
+  await ctx.db.prepare("UPDATE activities SET laps = NULL WHERE id = 'race'").run();
+  expect(await vdotOn('2030-03-21')).toBeCloseTo(vdotFromRace(5000, 1200), 5);
+});
