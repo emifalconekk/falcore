@@ -1,4 +1,6 @@
 // Daniels & Gilbert (1979) oxygen-cost and time-limit curves, as used by Runalyze.
+import { segmentsOf, type Lap } from './run-detail';
+
 const MIN_DISTANCE_M = 1500;
 const MAX_DISTANCE_M = 42195;
 const MIN_VDOT = 20;
@@ -22,6 +24,15 @@ export function vdotFromRace(distanceM: number, timeSec: number): number {
   }
   const minutes = timeSec / 60;
   return oxygenCost(distanceM / minutes) / fractionSustainable(minutes);
+}
+
+/**
+ * VDOT of a test or a race from its watch laps: the best of its hard parts, so the warm-up never counts.
+ * Null when no hard part is long enough for the table.
+ */
+export function allOutVdot(laps: Lap[]): number | null {
+  const efforts = segmentsOf(laps).filter((s) => s.kind === 'work' && s.seconds > 0 && s.meters >= MIN_DISTANCE_M && s.meters <= MAX_DISTANCE_M);
+  return efforts.length ? Math.max(...efforts.map((s) => vdotFromRace(s.meters, s.seconds))) : null;
 }
 
 /** Race time in seconds that a given VDOT predicts; solved by bisection. */

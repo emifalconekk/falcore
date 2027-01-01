@@ -1,5 +1,7 @@
 import {
   addDays,
+  allOutVdot,
+  type Lap,
   formatDuration,
   loadSeries,
   type LoadPoint,
@@ -115,18 +117,17 @@ export function loadNow(runs: ActivityRow[], today: string): LoadPoint[] {
   return loadSeries(days);
 }
 
-const COUNTING_KINDS = new Set(['quality', 'test']);
-
-/** Current running shape: quality sessions, tests and races of the last 6 weeks, calibrated. Street only: on a treadmill the watch's distance is wrong. */
+/**
+ * Current running shape: the last test or race of 6 weeks by its real time or, without one, its quality sessions, calibrated.
+ * Street only: on a treadmill the watch's distance is wrong.
+ */
 export function currentVdotDetail(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[]): VdotNow | null {
-  const samples = runs
-    .filter((r) => r.sport === 'run' && r.surface === 'street' && r.effective_vdot !== null && r.duration_s !== null)
-    .map((r) => ({
-      date: r.date,
-      vdot: r.effective_vdot!,
-      durationSec: r.duration_s!,
-      counts: COUNTING_KINDS.has(r.plan_kind ?? '') || raceDates.includes(r.date),
-    }));
+  const samples = runs.filter((r) => r.sport === 'run' && r.surface === 'street' && r.duration_s !== null).flatMap((r) => {
+    const isAllOut = r.plan_kind === 'test' || raceDates.includes(r.date);
+    const allOut = isAllOut && r.laps ? allOutVdot(JSON.parse(r.laps) as Lap[]) : null;
+    const vdot = r.effective_vdot ?? allOut;
+    return vdot === null ? [] : [{ date: r.date, vdot, durationSec: r.duration_s!, counts: isAllOut || r.plan_kind === 'quality', allOut }];
+  });
   return qualityVdot(samples, today, profile.vdotCalibration);
 }
 
