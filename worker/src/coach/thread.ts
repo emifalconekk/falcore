@@ -6,8 +6,11 @@ import { CHEAP_MODEL, logCost } from './models';
 import type { CoachClient } from './reply';
 
 type Block = Anthropic.Beta.Messages.BetaContentBlockParam;
-/** `view` is how the chat shows a coach reply: its text with the panel blocks and actions built in. */
-export type Stored = { blocks: Block[]; hidden?: boolean; view?: ChatPart[] };
+/**
+ * `view` is how the chat shows a coach reply: its text with the panel blocks and actions built in.
+ * `askedAt` is the local date and time the coach got a question, like "2030-03-06 16:34".
+ */
+export type Stored = { blocks: Block[]; hidden?: boolean; view?: ChatPart[]; askedAt?: string };
 
 /** A free chat keeps this title until the first answer names it. */
 export const NEW_CHAT_TITLE = 'Charla nueva';
@@ -36,6 +39,17 @@ export const addMessage = (db: D1Database, threadId: string, role: MessageRow['r
 export async function readMessages(db: D1Database, threadId: string): Promise<(MessageRow & { stored: Stored })[]> {
   const { results } = await db.prepare('SELECT * FROM messages WHERE thread_id = ? ORDER BY id').bind(threadId).all<MessageRow>();
   return results.map((m) => ({ ...m, stored: JSON.parse(m.content) as Stored }));
+}
+
+/** The chat with its last question dated. Kept with the question: dating it again later would change what the API has cached. */
+export async function readDated(db: D1Database, threadId: string, now: string): Promise<(MessageRow & { stored: Stored })[]> {
+  const messages = await readMessages(db, threadId);
+  const last = messages.at(-1);
+  if (last?.role === 'user' && !last.stored.askedAt) {
+    last.stored.askedAt = now;
+    await db.prepare('UPDATE messages SET content = ? WHERE id = ?').bind(JSON.stringify(last.stored), last.id).run();
+  }
+  return messages;
 }
 
 /** Names a new chat after its first exchange, with the cheap model. Later calls leave the title alone. */
