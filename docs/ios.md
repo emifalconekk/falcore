@@ -2,10 +2,11 @@
 
 The widgets Emilio uses run in [Scriptable](https://apps.apple.com/uy/app/scriptable/id1405459188), which is free and never expires.
 
-- Ajustes → Widgets del iPhone copies the connected code once, and then each widget's short name for Scriptable's Parameter. A style can follow the name: `sueno claro`.
+- Ajustes → Widgets del iPhone: tapping a widget copies its whole script, connected and in the chosen style, to paste in a new Scriptable script.
+- A name in Scriptable's Parameter (`sueno`, or `sueno claro` with a style) wins over the script's own widget.
 - `packages/core/src/widgets/` draws every widget as plain shapes. The panel shows them as SVG and `packages/scriptable/` paints them on the iPhone, so a widget is written once.
 - The pasted code downloads `/widgets.js` from the panel and keeps a copy, so design changes arrive without pasting again.
-- Its key can only read `GET /api/native/today`. It renews itself while in use; Desconectar stops it.
+- Each script's key can only read `GET /api/native/today`. It renews itself while in use; Desconectar stops them all.
 
 To add a widget, add one entry to `home.ts` or `lock.ts` and run the tests: they check that it fits its frame with full and empty data.
 

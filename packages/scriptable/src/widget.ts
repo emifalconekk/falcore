@@ -9,6 +9,10 @@ const FAMILIES: Record<string, { size: WidgetSize; first: string }> = {
 const SIZE_NAMES: Record<WidgetSize, string> = {
   small: 'el tamaño chico', medium: 'el tamaño mediano', large: 'el tamaño grande', wide: 'el tamaño ancho de bloqueo', round: 'el tamaño redondo de bloqueo', line: 'el renglón arriba de la hora',
 };
+/** Opened inside Scriptable there is no widget on the screen: its preview has only these three sizes. */
+const PREVIEWS: Record<WidgetSize, 'presentSmall' | 'presentMedium' | 'presentLarge'> = {
+  small: 'presentSmall', medium: 'presentMedium', large: 'presentLarge', wide: 'presentSmall', round: 'presentSmall', line: 'presentSmall',
+};
 const REFRESH_MS = 30 * 60_000;
 
 /** A problem the person can fix, in their words. */
@@ -16,13 +20,15 @@ class Notice extends Error {}
 
 const plain = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-function chosen(parameter: string | null, family: { size: WidgetSize; first: string }): { widget: Widget; style: string } {
-  const [name = family.first, style = ''] = plain(parameter ?? '').split(/\s+/).filter(Boolean);
+/** `family` is null inside Scriptable, where any size fits. */
+function chosen(named: string, family: { size: WidgetSize; first: string } | null): { widget: Widget; style: string } {
+  const { first } = family ?? FAMILIES.large!;
+  const [name = first, style = ''] = plain(named).split(/\s+/).filter(Boolean);
   const isStyle = WIDGET_STYLES.some((s) => s.id === name);
-  const id = isStyle ? family.first : name;
+  const id = isStyle ? first : name;
   const widget = WIDGETS.find((w) => w.id === id);
-  if (!widget) throw new Notice(`No conozco "${name}". Copiá el nombre desde Ajustes en Falcore.`);
-  if (widget.size !== family.size) throw new Notice(`"${name}" es para ${SIZE_NAMES[widget.size]}.`);
+  if (!widget) throw new Notice(`No conozco "${name}". Copiá su script desde Ajustes en Falcore.`);
+  if (family && widget.size !== family.size) throw new Notice(`"${name}" es para ${SIZE_NAMES[widget.size]}.`);
   return { widget, style: isStyle ? name : style };
 }
 
@@ -34,7 +40,7 @@ async function readToday(origin: string, key: string): Promise<{ view: TodayView
   request.timeoutInterval = 10;
   try {
     const text = await request.loadString();
-    if (request.response.statusCode === 401) throw new Notice('Falcore está desconectado. Copiá de nuevo el código desde Ajustes.');
+    if (request.response.statusCode === 401) throw new Notice('Falcore está desconectado. Copiá de nuevo su script desde Ajustes.');
     if (request.response.statusCode === 200) {
       const view = JSON.parse(text) as TodayView;
       files.writeString(path, text);
@@ -48,10 +54,13 @@ async function readToday(origin: string, key: string): Promise<{ view: TodayView
   return { view, staleDate: shortDate(view.date) };
 }
 
-export async function run(origin: string, key: string): Promise<void> {
+/** `copied` is the widget the script was copied for; a name typed in Parameter wins. */
+export async function run(origin: string, key: string, copied = ''): Promise<void> {
   const widget = new ListWidget();
+  let present: (typeof PREVIEWS)[WidgetSize] = 'presentLarge';
   try {
-    const { widget: which, style } = chosen(args.widgetParameter, FAMILIES[config.widgetFamily ?? 'large'] ?? FAMILIES.large!);
+    const { widget: which, style } = chosen(args.widgetParameter?.trim() || copied, config.runsInApp ? null : FAMILIES[config.widgetFamily ?? ''] ?? FAMILIES.large!);
+    present = PREVIEWS[which.size];
     const { view, staleDate } = await readToday(origin, key);
     paint(widget, drawWidget(which.id, view, style, staleDate)!, which.size);
   } catch (error) {
@@ -61,6 +70,6 @@ export async function run(origin: string, key: string): Promise<void> {
   widget.url = origin;
   widget.refreshAfterDate = new Date(Date.now() + REFRESH_MS);
   Script.setWidget(widget);
-  if (config.runsInApp) await widget.presentLarge();
+  if (config.runsInApp) await widget[present]();
   Script.complete();
 }

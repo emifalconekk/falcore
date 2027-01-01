@@ -56,10 +56,10 @@ it('a server error also falls back to the last answer', async () => {
   expect(said(phone)).toContain('6 mar');
 });
 
-it('a disconnected key asks for the code again and forgets nothing else', async () => {
+it('a disconnected key asks for the script again and forgets nothing else', async () => {
   const phone = fakePhone({ answers: { [TODAY]: { status: 401, body: '{}' } }, parameter: 'sueno', files: new Map([['/local/falcore-today.json', JSON.stringify(invented())]]) });
   await run(ORIGIN, 'key');
-  expect(said(phone)).toContain('Copiá de nuevo el código');
+  expect(said(phone)).toContain('Copiá de nuevo su script');
 });
 
 it('explains a wrong name and a wrong size', async () => {
