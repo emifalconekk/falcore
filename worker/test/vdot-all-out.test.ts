@@ -14,10 +14,10 @@ const vdotOn = async (date: string) => (await buildProgress(ctx.db, date)).runni
 beforeAll(async () => {
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [
-    run('test', '2030-03-01', { effective_vdot: 41, distance_m: 7000, duration_s: 1920, laps: TEST_LAPS }),
-    run('later', '2030-03-04', { effective_vdot: 44, laps: TEST_LAPS }),
+    run('test', '2030-03-01', { distance_m: 7000, duration_s: 1920, laps: TEST_LAPS }),
+    run('later', '2030-03-04', { laps: TEST_LAPS }),
     // A race run without a heart rate strap: no estimate, but a real time.
-    run('race', '2030-03-20', { effective_vdot: null, avg_hr: null, distance_m: 10000, duration_s: 2400, laps: JSON.stringify([{ intensityType: 'INTERVAL', distance: 10000, duration: 2400 }]) }),
+    run('race', '2030-03-20', { avg_hr: null, distance_m: 10000, duration_s: 2400, laps: JSON.stringify([{ intensityType: 'INTERVAL', distance: 10000, duration: 2400 }]) }),
   ]);
   await seedGoal(ctx.db, { kind: 'race', distance_m: 10000, target_s: 2400, date: '2030-03-20', surface: 'street' });
   await seedPlan(ctx.db, [
@@ -41,7 +41,7 @@ it('a race sets it from that day on', async () => {
 
 it('a warm-up recorded apart never stands for the race, even while the race has no laps yet', async () => {
   const jog = JSON.stringify([{ intensityType: 'INTERVAL', distance: 2000, duration: 780 }]);
-  await seedActivities(ctx.db, [run('jog', '2030-03-20', { effective_vdot: 30, distance_m: 2000, duration_s: 780, laps: jog })]);
+  await seedActivities(ctx.db, [run('jog', '2030-03-20', { distance_m: 2000, duration_s: 780, laps: jog })]);
   expect(await vdotOn('2030-03-21')).toBeCloseTo(vdotFromRace(10000, 2400), 5);
 
   await ctx.db.prepare("UPDATE activities SET laps = NULL WHERE id = 'race'").run();

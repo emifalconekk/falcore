@@ -11,6 +11,7 @@ import {
   type HourForecast,
   type DayTrend,
   type TodayView,
+  type VdotNow,
   type WeatherAlert,
 } from '@panel/core';
 import { moveOptions } from '../db/plan-moves';
@@ -18,9 +19,9 @@ import { gymOn, readProfile, readSetting, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, daysBetween, gymBetween, lastSyncAt, planBetween, threadIdFor } from '../db/queries';
 import type { ActivityRow, DayRow, PlanRow } from '../db/rows';
 import { runPace } from './run-pace';
-import { currentVdot, easyPaceOf, goalView, loadNow, raceDays, sessionView, SHAPE_DAYS } from './shared';
+import { easyPaceOf, goalView, loadNow, raceDays, runVdots, sessionView, SHAPE_DAYS, vdotByDay } from './shared';
 
-function widgets(day: DayRow | undefined, lastWeek: DayRow[], vdot: number | null, loadRatio: number | null): TodayView['widgets'] {
+function widgets(day: DayRow | undefined, lastWeek: DayRow[], shape: VdotNow | null, loadRatio: number | null): TodayView['widgets'] {
   return {
     sleepScore: day?.sleep_score ?? null,
     sleepHours: day?.sleep_seconds ? day.sleep_seconds / 3600 : null,
@@ -30,7 +31,8 @@ function widgets(day: DayRow | undefined, lastWeek: DayRow[], vdot: number | nul
     hrv: day?.hrv_last_night ?? null,
     hrvWeekly: day?.hrv_weekly ?? null,
     hrvRange: day?.hrv_balanced_low && day.hrv_balanced_high ? [day.hrv_balanced_low, day.hrv_balanced_high] : null,
-    vdot,
+    vdot: shape?.vdot ?? null,
+    vdotRange: shape && { low: shape.low, high: shape.high, estimated: shape.estimated },
     loadRatio,
     steps: day?.steps ?? null,
   };
@@ -60,7 +62,7 @@ async function verdictOf(db: D1Database, threadId: string): Promise<string | nul
   return sentence ? sentence.slice(0, VERDICT_MAX) : null;
 }
 
-async function lastRunOf(db: D1Database, runs: ActivityRow[]): Promise<TodayView['lastRun']> {
+async function lastRunOf(db: D1Database, runs: ActivityRow[], vdots: Map<string, number>): Promise<TodayView['lastRun']> {
   const r = runs.filter((a) => a.sport === 'run' && a.distance_m).at(-1);
   if (!r) return null;
   const km = r.distance_m! / 1000;
@@ -70,7 +72,7 @@ async function lastRunOf(db: D1Database, runs: ActivityRow[]): Promise<TodayView
     threadId, analyzed, verdict: analyzed && threadId ? await verdictOf(db, threadId) : null,
     id: r.id, date: r.date, name: r.name, km: Math.round(km * 100) / 100, durationSec: r.duration_s ?? 0,
     paceSecPerKm: await runPace(db, r),
-    avgHr: r.avg_hr, load: r.training_load, aerobicTe: r.aerobic_te, vdot: r.effective_vdot,
+    avgHr: r.avg_hr, load: r.training_load, aerobicTe: r.aerobic_te, vdot: vdots.get(r.id) ?? null,
   };
 }
 
@@ -155,7 +157,8 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
     db.prepare('SELECT date, kg FROM weights WHERE date BETWEEN ? AND ? ORDER BY date').bind(addDays(today, -WEIGHT_DAYS), today).all<{ date: string; kg: number }>(),
   ]);
   const day = days.find((d) => d.date === today);
-  const vdot = currentVdot(runs, today, profile, raceDays(goals));
+  const shape = vdotByDay(runs, profile, raceDays(goals))(today);
+  const vdot = shape?.vdot ?? null;
   const loadRatio = loadNow(runs, today).at(-1)?.ratio ?? null;
   const runRow = plan.find((p) => p.date === today);
   const gymName = gymOn(profile, today);
@@ -168,7 +171,7 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
     date: today,
     isSunday,
     sync: { lastAt: syncAt, hasToday: day !== undefined },
-    widgets: widgets(day, days.filter((d) => d.date > addDays(today, -7)), vdot, loadRatio),
+    widgets: widgets(day, days.filter((d) => d.date > addDays(today, -7)), shape, loadRatio),
     run: runRow ? sessionView(runRow, profile, easyPace) : null,
     upcoming,
     gym: gymName ? { name: gymName, done: gym.length > 0 } : null,
@@ -182,7 +185,7 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
     weeklySummary: isSunday ? { weekStart, threadId: await threadIdFor(db, 'week', weekStart) } : null,
     history: days.filter((d) => d.date > addDays(today, -TREND_DAYS)).map(trend),
     week: weekOf(weekStart, weekPlan, runs),
-    lastRun: await lastRunOf(db, runs),
+    lastRun: await lastRunOf(db, runs, runVdots(runs, profile, raceDays(goals))),
     weight: weights.results,
   };
 }

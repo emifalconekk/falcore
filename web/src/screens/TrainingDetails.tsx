@@ -1,8 +1,9 @@
 // Today's training sheets: VDOT, load, the week, the last run, the next race, steps, calories and weight.
 import type { ReactNode } from 'react';
-import { daysUntil, kgChange, loadZone, mean, nextRace, raceTimeForVdot, weekTotals, type DayTrend, type GoalView, type ProgressView, type TodayView, KIND_LABEL } from '@panel/core';
+import { daysUntil, kgChange, loadZone, mean, nextRace, raceTimeForVdot, weekTotals, type DayTrend, type GoalView, type ProgressView, type TodayView, type VdotRange, KIND_LABEL } from '@panel/core';
 import { useApi } from '../lib/api';
 import { clock, km, longDate, num, pace, shortDate, weekdayShort, whole } from '../lib/format';
+import { raceRange } from '../lib/raceRange';
 import { Bars, Gauge, TrendLine } from '../ui/charts';
 import { GOAL_COLORS } from '../ui/colors';
 import { PeriodChart } from '../ui/PeriodChart';
@@ -24,27 +25,27 @@ function useProgress() {
   return useApi<ProgressView>('/progress').data?.running ?? null;
 }
 
-function VdotStaleNotice({ from }: { from: string | null }) {
-  const text = from
-    ? `Dato viejo: viene de tu sesión del ${shortDate(from)}. No hubo calidad, tests ni carreras en la calle en 6 semanas.`
-    : 'Dato viejo: no hay sesiones de calidad, tests ni carreras en la calle, así que sale de todas tus corridas ahí.';
-  return <div className="banner warn" role="status"><span>{text}</span></div>;
+function VdotStaleNotice({ from }: { from: string }) {
+  return <div className="banner warn" role="status"><span>{`Dato viejo: viene de tu corrida del ${shortDate(from)}. Un 5K a fondo lo actualiza.`}</span></div>;
 }
 
-export function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] }) {
+/** `shown` is the range of the card that opens it: the same one, also while Progress loads. */
+export function VdotDetail({ vdot, shown, goals }: { vdot: number; shown?: VdotRange | null; goals: GoalView[] }) {
   const running = useProgress();
   const races = goals.filter((g) => g.vdotNeeded !== null);
   const top = Math.max(60, ...races.map((g) => Math.ceil(g.vdotNeeded! / 5) * 5 + 5));
+  const range = shown ?? running?.vdotRange;
   const series = running?.vdotSeries ?? [];
   return (
     <>
       <div className="row" style={{ justifyContent: 'center' }}>
         <Gauge value={vdot} min={30} max={top} text={num(vdot, 1)} marks={races.map((g, i) => ({ value: g.vdotNeeded!, color: GOAL_COLORS[i % 3]! }))} />
       </div>
-      <p className="mut">Cuentan las sesiones de calidad, los tests y las carreras de las últimas 6 semanas, si fueron en la calle: en la cinta el reloj mide mal la distancia. Si hubo un test o una carrera, manda el último, por su tiempo real. Las suaves no lo mueven.</p>
-      {running?.vdotStale && <VdotStaleNotice from={running.vdotFrom} />}
+      <p className="mut">Manda tu último test o carrera en la calle, hasta 12 semanas después. Solo lo sube un tramo fuerte posterior que demuestre más. Sin test, sale de tus mejores tramos fuertes de las últimas 6 semanas. Las suaves no lo mueven.</p>
+      {running?.vdotStale && running.vdotFrom && <VdotStaleNotice from={running.vdotFrom} />}
       <Section title="Lo que podrías correr hoy">
-        <Stats items={RACES.map((r) => [r.label, clock(raceTimeForVdot(r.m, vdot))])} />
+        {RACES.map((r) => <Kv key={r.label} label={r.label}>{range ? raceRange(r.m, range) : clock(raceTimeForVdot(r.m, vdot))}</Kv>)}
+        {range && <p className="mut3">{range.estimated ? 'Es una estimación de tus sesiones fuertes: un 5K a fondo la confirma o la corrige.' : 'Sale de tu último test o carrera.'} El margen crece con las semanas, hasta otro test o una sesión mejor.</p>}
       </Section>
       {races.length > 0 && (
         <Section title="Tus metas">
@@ -130,7 +131,7 @@ function LastRunDetail({ run }: { run: NonNullable<TodayView['lastRun']> }) {
       <Section title="Esfuerzo">
         <Kv label="Carga de entrenamiento">{run.load === null ? '—' : whole(run.load)}</Kv>
         <Kv label="Efecto aeróbico">{run.aerobicTe === null ? '—' : `${num(run.aerobicTe, 1)} de 5`}</Kv>
-        <Kv label="VDOT de esta corrida">{run.vdot === null ? '—' : num(run.vdot, 1)}</Kv>
+        {run.vdot !== null && <Kv label="VDOT de esta corrida">{num(run.vdot, 1)}</Kv>}
       </Section>
       <Section title="Análisis"><RunAnalysis activityId={run.id} analyzed={run.analyzed} verdict={run.verdict} /></Section>
     </>
@@ -221,7 +222,7 @@ const unavailable = (text: string) => <p className="mut">{text}</p>;
 type Detail = { title: (d: TodayView) => string; render: (d: TodayView) => ReactNode };
 
 export const TRAINING_DETAILS: Record<string, Detail> = {
-  vdot: { title: () => 'Tu VDOT hoy', render: (d) => (d.widgets.vdot === null ? unavailable('Hace falta alguna corrida para calcular tu VDOT.') : <VdotDetail vdot={d.widgets.vdot} goals={d.goals} />) },
+  vdot: { title: () => 'Tu VDOT hoy', render: (d) => (d.widgets.vdot === null ? unavailable('Hace falta una corrida fuerte en la calle para calcular tu VDOT.') : <VdotDetail vdot={d.widgets.vdot} shown={d.widgets.vdotRange} goals={d.goals} />) },
   load: { title: () => 'Tu carga de entrenamiento', render: (d) => <LoadDetail ratio={d.widgets.loadRatio} /> },
   week: { title: () => 'Tu semana', render: (d) => <WeekDetail week={d.week ?? []} /> },
   lastRun: { title: (d) => d.lastRun?.name ?? 'Última corrida', render: (d) => (d.lastRun ? <LastRunDetail run={d.lastRun} /> : unavailable('Todavía no hay corridas.')) },

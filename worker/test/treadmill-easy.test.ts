@@ -5,7 +5,7 @@ import type { ToolCaller } from '../src/sync/mcp-client';
 import { replaceOnWatch } from '../src/sync/watch';
 import { buildToday } from '../src/views/today';
 import { useDb } from './helpers/db';
-import { run, seedActivities, seedPlan, seedProfile } from './helpers/seed';
+import { hardLaps, run, seedActivities, seedPlan, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-03-06';
 
@@ -13,7 +13,7 @@ const ctx = useDb();
 beforeAll(async () => {
   await seedProfile(ctx.db);
   await seedPlan(ctx.db, [{ id: 'e', date: TODAY, kind: 'easy', title: 'Suave', main: [{ kind: 'run', minutes: 35, hr: [125, 145] }] }]);
-  await seedActivities(ctx.db, [run('r1', '2030-03-01'), run('r2', '2030-03-03')]);
+  await seedActivities(ctx.db, [run('r1', '2030-03-01', { laps: hardLaps(42) }), run('r2', '2030-03-03')]);
 });
 
 describe('easy runs on the treadmill', () => {

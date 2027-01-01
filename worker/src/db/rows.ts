@@ -46,7 +46,6 @@ export type ActivityRow = {
   feel: number | null;
   rpe: number | null;
   temp_c: number | null;
-  effective_vdot: number | null;
   analyzed_at: string | null;
   /** JSON: the watch laps (Lap[]) and the heart rate every 5 s (Sample[]); null until fetched. */
   laps?: string | null;

@@ -15,7 +15,7 @@ import {
 import { readProfile, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, gymBetween } from '../db/queries';
 import type { ActivityRow, GymRow } from '../db/rows';
-import { currentVdot, currentVdotDetail, goalView, loadNow, raceDays, SHAPE_DAYS, type RaceDay } from './shared';
+import { goalView, loadNow, raceDays, SHAPE_DAYS, vdotByDay } from './shared';
 import { raceGoalView, sleepGoalDetails } from './goals';
 
 const WEEKS_SHOWN = 12;
@@ -63,9 +63,10 @@ function efficiencySeries(activities: ActivityRow[], profile: Profile): Progress
     .filter((p): p is { date: string; ef: number } => p.ef !== null);
 }
 
-function vdotSeries(runs: ActivityRow[], profile: Profile, today: string, races: RaceDay[]) {
+function vdotSeries(vdotOf: (day: string) => number | null, today: string) {
   return weekStarts(today, WEEKS_SHOWN)
-    .map((week) => ({ date: week, vdot: currentVdot(runs, addDays(week, 6), profile, races) }))
+    .map((week) => ({ week, sunday: addDays(week, 6) }))
+    .map(({ week, sunday }) => ({ date: week, vdot: vdotOf(sunday < today ? sunday : today) }))
     .filter((p): p is { date: string; vdot: number } => p.vdot !== null);
 }
 
@@ -86,20 +87,24 @@ export async function buildProgress(db: D1Database, today: string): Promise<Prog
   const from = addDays(today, -SHAPE_DAYS);
   const [year, gym, goals] = await Promise.all([activitiesBetween(db, addDays(today, -EFFICIENCY_DAYS), today), gymBetween(db, from, today), allGoals(db)]);
   const runs = year.filter((a) => a.sport === 'run' && a.date >= from);
-  const races = raceDays(goals);
-  const now = currentVdotDetail(runs, today, profile, races);
+  const vdotOn = vdotByDay(runs, profile, raceDays(goals));
+  const vdotOf = (day: string) => vdotOn(day)?.vdot ?? null;
+  const now = vdotOn(today);
   const vdot = now?.vdot ?? null;
-  const weekly = vdotSeries(runs, profile, today, races);
+  const weekly = vdotSeries(vdotOf, today);
 
   return {
     running: {
       vdot,
+      vdotRange: now && { low: now.low, high: now.high, estimated: now.estimated },
       vdotStale: now?.stale ?? false,
       vdotFrom: now?.from ?? null,
       vdotSeries: weekly,
       load: loadNow(runs, today).slice(-56),
-      predictions: vdot
-        ? Object.entries(RACE_DISTANCES_M).map(([label, meters]) => ({ label, seconds: raceTimeForVdot(meters, vdot) }))
+      predictions: now
+        ? Object.entries(RACE_DISTANCES_M).map(([label, meters]) => ({
+            label, seconds: raceTimeForVdot(meters, now.vdot), fast: raceTimeForVdot(meters, now.high), slow: raceTimeForVdot(meters, now.low),
+          }))
         : [],
       predictionSeries: weekly.map((p) => ({
         date: p.date,
@@ -117,7 +122,7 @@ export async function buildProgress(db: D1Database, today: string): Promise<Prog
     gym: gymSection(gym, today),
     goals: goals.map((g) => goalView(g, vdot)),
     races: goals.map((g) => {
-      const startVdot = currentVdot(runs, g.created_at.slice(0, 10), profile, races) ?? weekly[0]?.vdot ?? null;
+      const startVdot = vdotOf(g.created_at.slice(0, 10)) ?? weekly[0]?.vdot ?? null;
       return raceGoalView(g, goalView(g, vdot), runs, weekly, today, startVdot);
     }),
     sleepGoals: await sleepGoalDetails(db, today),

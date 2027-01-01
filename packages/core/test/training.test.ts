@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { efficiencyFactor, kmhFromPace, paceAtHeartRate, trainingPaces, zoneOf } from '../src/training';
-import { effectiveVdot, vdotShape } from '../src/vdot-shape';
 import { longRunCapKm } from '../src/long-run';
 import { loadSeries } from '../src/load';
 
@@ -59,35 +58,6 @@ describe('efficiencyFactor', () => {
     'leaves out a run %s', (_name, values) => {
       expect(ef(values)).toBeNull();
     });
-});
-
-describe('effectiveVdot', () => {
-  it('estimates VDOT from pace and heart rate (Swain %HRmax to %VO2max)', () => {
-    const v = effectiveVdot({ distanceM: 8000, durationSec: 8 * 380, avgHr: 150 }, 202);
-    expect(v).toBeGreaterThan(38);
-    expect(v).toBeLessThan(48);
-  });
-
-  it('returns null for very short runs or missing HR', () => {
-    expect(effectiveVdot({ distanceM: 800, durationSec: 240, avgHr: 150 }, 202)).toBeNull();
-    expect(effectiveVdot({ distanceM: 5000, durationSec: 1800, avgHr: null }, 202)).toBeNull();
-  });
-});
-
-describe('vdotShape', () => {
-  it('is the duration-weighted mean of the last 30 days times the calibration factor', () => {
-    const today = '2026-12-11';
-    const shape = vdotShape(
-      [
-        { date: '2026-12-10', vdot: 42, durationSec: 3600 },
-        { date: '2026-12-01', vdot: 40, durationSec: 1800 },
-        { date: '2026-10-01', vdot: 60, durationSec: 3600 },
-      ],
-      today,
-      1,
-    );
-    expect(shape).toBeCloseTo((42 * 2 + 40) / 3, 5);
-  });
 });
 
 describe('longRunCapKm', () => {

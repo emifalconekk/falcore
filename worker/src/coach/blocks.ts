@@ -12,7 +12,7 @@ import type { ActivityRow, PlanRow } from '../db/rows';
 import { readRunDetail } from '../db/run-detail';
 import { buildSeries } from '../views/series';
 import { treadmillSpeed } from '../views/run-pace';
-import { currentVdot, raceDays } from '../views/shared';
+import { raceDays, vdotByDay } from '../views/shared';
 
 const NOT_BUILT = 'No se pudo armar ese bloque.';
 const NO_DETAIL = 'Esta corrida no tiene vueltas ni FC guardadas.';
@@ -133,9 +133,9 @@ const BLOCKS: Record<string, Builder> = {
       const session = plan.find((p) => p.date === date);
       return { date, run: session ? session.status : null, gym: gym.some((g) => g.date === date) };
     });
-    const races = raceDays(goals);
-    const before = currentVdot(runs, addDays(monday, -1), profile, races);
-    const after = currentVdot(runs, sunday < today ? sunday : today, profile, races);
+    const vdotOn = vdotByDay(runs, profile, raceDays(goals));
+    const before = vdotOn(addDays(monday, -1));
+    const after = vdotOn(sunday < today ? sunday : today);
     const slept = days.map((d) => d.sleep_seconds).filter((s): s is number => s !== null);
     return {
       type: 'week',
@@ -143,7 +143,7 @@ const BLOCKS: Record<string, Builder> = {
       days: week,
       runs: { done: fromPlan.filter((p) => p.status === 'done').length, planned: fromPlan.length },
       gym: gym.length,
-      vdot: before !== null && after !== null ? { from: before, to: after } : null,
+      vdot: before && after ? { from: before.vdot, to: after.vdot } : null,
       sleepHours: slept.length ? slept.reduce((a, b) => a + b, 0) / slept.length / 3600 : null,
     };
   },

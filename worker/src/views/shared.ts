@@ -1,6 +1,8 @@
 import {
   addDays,
   allOutVdot,
+  type Effort,
+  effortVdot,
   type Lap,
   formatDuration,
   loadSeries,
@@ -10,7 +12,7 @@ import {
   trainingPaces,
   type EasyPace,
   vdotFromRace,
-  vdotNow as qualityVdot,
+  vdotNow,
   type VdotNow,
   type ActivityView,
   type GoalView,
@@ -38,13 +40,13 @@ export function easyPaceOf(vdot: number | null): EasyPace | undefined {
 /** How far back every screen looks for the VDOT and the load, so they all show the same number. */
 export const SHAPE_DAYS = 180;
 
-export async function vdotOn(db: D1Database, profile: Profile, today: string): Promise<number | null> {
+export async function vdotOn(db: D1Database, profile: Profile, today: string): Promise<VdotNow | null> {
   const [runs, goals] = await Promise.all([activitiesBetween(db, addDays(today, -SHAPE_DAYS), today), allGoals(db)]);
-  return currentVdot(runs, today, profile, raceDays(goals));
+  return vdotByDay(runs, profile, raceDays(goals))(today);
 }
 
 export async function easyPaceNow(db: D1Database, profile: Profile, today: string): Promise<EasyPace | undefined> {
-  return easyPaceOf(await vdotOn(db, profile, today));
+  return easyPaceOf((await vdotOn(db, profile, today))?.vdot ?? null);
 }
 
 export function sessionView(row: PlanRow, profile: Profile, easyPace?: EasyPace): SessionView {
@@ -127,22 +129,33 @@ function raceRuns(runs: ActivityRow[], races: RaceDay[]): Map<string, RaceDay> {
   }));
 }
 
-/**
- * Current running shape: the last test or race of 6 weeks by its real time or, without one, its quality sessions, calibrated.
- * Street only: on a treadmill the watch's distance is wrong.
- */
-export function currentVdotDetail(runs: ActivityRow[], today: string, profile: Profile, races: RaceDay[]): VdotNow | null {
-  const street = runs.filter((r) => r.sport === 'run' && r.surface === 'street' && r.duration_s !== null);
+type RunEffort = Effort & { id: string };
+
+/** What each run proved, hardest parts only. Street only: on a treadmill the watch's distance is wrong. */
+function effortsOf(runs: ActivityRow[], profile: Profile, races: RaceDay[]): RunEffort[] {
+  const street = runs.filter((r) => r.sport === 'run' && r.surface === 'street');
   const raced = raceRuns(street, races);
-  const samples = street.flatMap((r) => {
+  return street.flatMap((r): RunEffort[] => {
+    if (!r.laps) return [];
+    const laps = JSON.parse(r.laps) as Lap[];
     const isAllOut = r.plan_kind === 'test' || raced.has(r.id);
-    const allOut = isAllOut && r.laps ? allOutVdot(JSON.parse(r.laps) as Lap[], raced.get(r.id)?.distanceM) : null;
-    const vdot = r.effective_vdot ?? allOut;
-    return vdot === null ? [] : [{ date: r.date, vdot, durationSec: r.duration_s!, counts: isAllOut || r.plan_kind === 'quality', allOut }];
+    const exact = isAllOut ? allOutVdot(laps, raced.get(r.id)?.distanceM) : null;
+    if (exact !== null) return [{ id: r.id, date: r.date, low: exact, high: exact, allOut: true }];
+    const range = effortVdot(laps, hardHrOf(profile));
+    return range ? [{ id: r.id, date: r.date, ...range, allOut: false }] : [];
   });
-  return qualityVdot(samples, today, profile.vdotCalibration);
 }
 
-export function currentVdot(runs: ActivityRow[], today: string, profile: Profile, races: RaceDay[]): number | null {
-  return currentVdotDetail(runs, today, profile, races)?.vdot ?? null;
+/** From zone 4 on, a run says how fast the athlete can go. */
+const hardHrOf = (profile: Profile) => profile.zoneFloors[2];
+
+/** The VDOT of any day, reading the laps of the runs only once. */
+export function vdotByDay(runs: ActivityRow[], profile: Profile, races: RaceDay[]): (day: string) => VdotNow | null {
+  const efforts = effortsOf(runs, profile, races);
+  return (day) => vdotNow(efforts, day);
+}
+
+/** What each run proved by itself, by id; easy and treadmill runs have none. `runs` holds every run of its days, to tell which one was the race. */
+export function runVdots(runs: ActivityRow[], profile: Profile, races: RaceDay[]): Map<string, number> {
+  return new Map(effortsOf(runs, profile, races).map((e) => [e.id, vdotNow([e], e.date)!.vdot]));
 }

@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildProgress } from '../src/views/progress';
 import { useDb } from './helpers/db';
-import { run, seedActivities, seedProfile } from './helpers/seed';
+import { hardLaps, run, seedActivities, seedProfile } from './helpers/seed';
 
 const ctx = useDb();
 beforeAll(async () => {
   await seedProfile(ctx.db);
-  await seedActivities(ctx.db, [run('t1', '2030-02-01', { effective_vdot: 42 }), run('t2', '2030-03-01', { effective_vdot: 44 })]);
+  await seedActivities(ctx.db, [run('t1', '2030-02-01', { laps: hardLaps(42) }), run('t2', '2030-03-01', { laps: hardLaps(44) })]);
 });
 
 describe('predictions over time', () => {

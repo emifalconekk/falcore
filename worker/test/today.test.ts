@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { writeSetting } from '../src/db/profile';
 import { buildToday } from '../src/views/today';
 import { useDb } from './helpers/db';
-import { day, run, seedActivities, seedDays, seedGoal, seedPlan, seedProfile } from './helpers/seed';
+import { day, hardLaps, run, seedActivities, seedDays, seedGoal, seedPlan, seedProfile } from './helpers/seed';
 
 const ctx = useDb();
 // 2030-03-07 is a Thursday; 2030-03-10 a Sunday.
@@ -16,7 +16,7 @@ beforeAll(async () => {
     return day(date, { calories_total: 2600, resting_hr: 50 });
   });
   await seedDays(db, [...history, day(THURSDAY, { sleep_score: 82, sleep_seconds: 7 * 3600, body_battery_high: 88, resting_hr: 48, hrv_last_night: 70, hrv_weekly: 68, hrv_balanced_low: 60, hrv_balanced_high: 80, calories_total: 2300, steps: 8400 })]);
-  await seedActivities(db, [run('a1', '2030-03-01'), run('a2', '2030-03-05', { effective_vdot: 44 })]);
+  await seedActivities(db, [run('a1', '2030-03-01'), run('a2', '2030-03-05', { laps: hardLaps(44) })]);
   await seedPlan(db, [
     { id: 'p1', date: THURSDAY, kind: 'easy', title: 'Suave 35\'', main: [{ kind: 'run', minutes: 35, hr: [125, 145] }] },
     { id: 'p2', date: '2030-03-08', kind: 'easy', title: 'Suave 30\'', main: [{ kind: 'run', minutes: 30 }] },
@@ -34,8 +34,7 @@ describe('buildToday', () => {
     const view = await buildToday(ctx.db, THURSDAY);
     expect(view.sync.hasToday).toBe(true);
     expect(view.widgets).toMatchObject({ sleepScore: 82, sleepHours: 7, bodyBattery: 88, restingHr: 48, hrv: 70, hrvRange: [60, 80] });
-    expect(view.widgets.vdot).toBeGreaterThan(42);
-    expect(view.widgets.vdot).toBeLessThan(44);
+    expect(view.widgets.vdot).toBeCloseTo(44);
   });
 
   it('shows today\'s run with street and treadmill versions, and the gym day', async () => {

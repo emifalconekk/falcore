@@ -27,10 +27,9 @@ const fakeGarmin: ToolCaller = async <T,>(name: string) => {
 };
 
 describe('activityRow', () => {
-  it('maps sport, surface, pace inputs and an effective VDOT for runs', () => {
-    const row = activityRow((RESPONSES.get_activities_by_date as GarminActivity[])[1]!, 195);
+  it('maps sport, surface, and pace inputs for runs', () => {
+    const row = activityRow((RESPONSES.get_activities_by_date as GarminActivity[])[1]!);
     expect(row).toMatchObject({ id: '102', date: '2030-03-07', sport: 'run', surface: 'treadmill', distance_m: 5000, duration_s: 1800 });
-    expect(row.effective_vdot).toBeGreaterThan(30);
   });
 });
 

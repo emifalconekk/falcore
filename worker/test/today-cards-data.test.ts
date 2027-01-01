@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildToday } from '../src/views/today';
 import { useDb } from './helpers/db';
-import { day, run, seedActivities, seedDays, seedPlan, seedProfile } from './helpers/seed';
+import { day, hardLaps, run, seedActivities, seedDays, seedPlan, seedProfile } from './helpers/seed';
 
 const ctx = useDb();
 const THURSDAY = '2030-03-07'; // week of Monday 2030-03-04
@@ -16,7 +16,7 @@ beforeAll(async () => {
   await seedActivities(db, [
     run('old', '2030-03-01'),
     run('mon', '2030-03-04', { distance_m: 8000 }),
-    run('wed', '2030-03-06', { name: 'Rodaje suave', distance_m: 5000, duration_s: 1800, avg_hr: 138, training_load: 55, aerobic_te: 2.8, effective_vdot: 43 }),
+    run('wed', '2030-03-06', { name: 'Rodaje suave', distance_m: 5000, duration_s: 1800, avg_hr: 138, training_load: 55, aerobic_te: 2.8, laps: hardLaps(43) }),
   ]);
   await seedPlan(db, [
     { id: 'p-mon', date: '2030-03-04', kind: 'easy', title: 'Suave', main: [] },
@@ -40,7 +40,7 @@ describe('buildToday, data for the optional cards', () => {
 
   it('sends the last run with pace and effort', async () => {
     const { lastRun } = await buildToday(ctx.db, THURSDAY);
-    expect(lastRun).toMatchObject({ id: 'wed', date: '2030-03-06', name: 'Rodaje suave', km: 5, durationSec: 1800, paceSecPerKm: 360, avgHr: 138, load: 55, aerobicTe: 2.8, vdot: 43 });
+    expect(lastRun).toMatchObject({ id: 'wed', date: '2030-03-06', name: 'Rodaje suave', km: 5, durationSec: 1800, paceSecPerKm: 360, avgHr: 138, load: 55, aerobicTe: 2.8, vdot: expect.closeTo(43) });
   });
 
   it('sends the weight log, oldest first', async () => {

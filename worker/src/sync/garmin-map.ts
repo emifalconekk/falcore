@@ -1,5 +1,4 @@
 // Maps Garmin Worker responses (python-garminconnect shapes) to D1 rows.
-import { effectiveVdot } from '@panel/core';
 import type { ActivityRow, DayRow } from '../db/rows';
 
 export type GarminActivity = {
@@ -80,13 +79,11 @@ function localIso(ms: number | undefined): string | null {
   return ms === undefined ? null : new Date(ms).toISOString().slice(0, 19);
 }
 
-export function activityRow(a: GarminActivity, maxHr: number): ActivityRow {
+export function activityRow(a: GarminActivity): ActivityRow {
   const sport = SPORTS[a.type] ?? 'other';
   const distanceM = a.distanceKm === undefined ? null : a.distanceKm * 1000;
   const durationS = a.durationMin === undefined ? null : a.durationMin * 60;
   const startLocal = a.startLocal.replace(' ', 'T');
-  const vdot =
-    sport === 'run' && distanceM && durationS ? effectiveVdot({ distanceM, durationSec: durationS, avgHr: a.avgHR ?? null }, maxHr) : null;
   return {
     id: String(a.activityId),
     date: startLocal.slice(0, 10),
@@ -105,7 +102,6 @@ export function activityRow(a: GarminActivity, maxHr: number): ActivityRow {
     feel: null,
     rpe: null,
     temp_c: null,
-    effective_vdot: vdot,
     analyzed_at: null,
   };
 }

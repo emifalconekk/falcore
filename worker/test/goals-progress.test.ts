@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildProgress } from '../src/views/progress';
 import { useDb } from './helpers/db';
-import { day, run, seedActivities, seedDays, seedGoal, seedProfile } from './helpers/seed';
+import { day, hardLaps, run, seedActivities, seedDays, seedGoal, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-03-06';
 const ctx = useDb();
@@ -11,7 +11,7 @@ beforeAll(async () => {
   await seedGoal(ctx.db, { kind: 'race', distance_m: 5000, target_s: 1320, date: '2030-05-01', surface: 'street' });
   await seedGoal(ctx.db, { kind: 'race', distance_m: 10000, target_s: 2700, date: '2030-06-01', surface: 'street' });
   await seedActivities(ctx.db, [
-    run('a1', '2030-02-10', { distance_m: 5000, duration_s: 1315, surface: 'street' }),
+    run('a1', '2030-02-10', { distance_m: 5000, duration_s: 1315, laps: hardLaps(42), surface: 'street' }),
     run('a2', '2030-02-20', { distance_m: 10000, duration_s: 3100, surface: 'street' }),
     run('a3', '2030-03-01', { distance_m: 8000, duration_s: 2700, surface: 'street' }),
   ]);

@@ -58,7 +58,7 @@ function PredictionsDetail({ r }: { r: Running }) {
   const labels = series.at(-1)?.times.map((t) => t.label) ?? [];
   return (
     <>
-      <div className="mut">{r.vdot === null ? 'Hace falta alguna corrida para calcular tu VDOT.' : `Salen de tu VDOT ${num(r.vdot, 1)}, con las tablas de Daniels: es lo que podrías correr hoy descansado y en llano.`}</div>
+      <div className="mut">{r.vdot === null ? 'Hace falta una corrida fuerte en la calle para calcular tu VDOT.' : `Salen de tu VDOT ${num(r.vdot, 1)}, con las tablas de Daniels: es lo que podrías correr hoy descansado y en llano. Cada tiempo es el medio del rango que ves en la tarjeta.`}</div>
       {labels.map((label) => {
         const times = series.map((p) => p.times.find((t) => t.label === label)!.seconds);
         const change = times.at(-1)! - times[0]!;
@@ -109,11 +109,11 @@ function KmDetail({ r }: { r: Running }) {
   );
 }
 
-const noVdot = <p className="mut">Hace falta alguna corrida para calcular tu VDOT.</p>;
+const noVdot = <p className="mut">Hace falta una corrida fuerte en la calle para calcular tu VDOT.</p>;
 
 /** The Progress running cards open the same sheets as Today; keys double as the chat topic. */
 export const PROGRESS_DETAILS: Record<string, Detail> = {
-  vdot: { title: 'Tu VDOT hoy', render: (p) => (p.running.vdot === null ? noVdot : <VdotDetail vdot={p.running.vdot} goals={p.goals} />) },
+  vdot: { title: 'Tu VDOT hoy', render: (p) => (p.running.vdot === null ? noVdot : <VdotDetail vdot={p.running.vdot} shown={p.running.vdotRange} goals={p.goals} />) },
   efficiency: { title: 'Eficiencia en zona 2', render: (p) => <EfficiencyDetail r={p.running} /> },
   paceAtHr: { title: 'Ritmo a FC fija', render: (p) => <PaceAtHrDetail r={p.running} /> },
   predictions: { title: 'Predicciones', render: (p) => <PredictionsDetail r={p.running} /> },

@@ -1,6 +1,7 @@
 import type { PanelBlock } from './chat';
 // Response shapes shared by the Worker and the web app.
 import type { Comparison } from './compare';
+import type { VdotRange } from './effort';
 import type { WeatherAlert } from './weather-alerts';
 import type { RunStep, SessionKind, Surface } from './plan';
 import type { VolumeChange } from './gym';
@@ -75,6 +76,8 @@ export type TodayView = {
     hrvWeekly: number | null;
     hrvRange: [number, number] | null;
     vdot: number | null;
+    /** Missing in a copy the phone saved before it existed. */
+    vdotRange?: VdotRange | null;
     loadRatio: number | null;
     steps: number | null;
   };
@@ -167,13 +170,15 @@ export type GymSessionView = { id: string; date: string; name: string; sets: num
 export type ProgressView = {
   running: {
     vdot: number | null;
-    /** True when no quality session, test or race is left in the last 6 weeks. */
+    /** Missing in a copy the phone saved before it existed, as `fast` and `slow` below. */
+    vdotRange?: VdotRange | null;
+    /** True when the last run it counts is older than 6 weeks. */
     vdotStale: boolean;
-    /** Date of the last session it counts, null when it fell back to every run. */
+    /** Date of the last run it counts; null without a VDOT. */
     vdotFrom: string | null;
     vdotSeries: { date: string; vdot: number }[];
     load: { date: string; acute: number; chronic: number; ratio: number | null }[];
-    predictions: { label: string; seconds: number }[];
+    predictions: { label: string; seconds: number; fast?: number; slow?: number }[];
     /** Week by week, what each classic distance's VDOT predicts. */
     predictionSeries: { date: string; times: { label: string; seconds: number }[] }[];
     paces: { label: string; street: string; treadmill: string; hr: string }[];

@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { GymView, ProgressView } from '@panel/core';
 import { useApi } from '../lib/api';
-import { clock, km, num, pace, shortDate } from '../lib/format';
+import { km, num, pace, shortDate } from '../lib/format';
+import { timeRange } from '../lib/raceRange';
 import { Line } from '../ui/charts';
 import { Chevron, Icon } from '../ui/Icon';
 import { PeriodChart } from '../ui/PeriodChart';
 import { Pending, Screen } from '../ui/Screen';
 import { Segmented } from '../ui/Segmented';
 import { Sheet, useSheetParam } from '../ui/Sheet';
-import { Stats } from '../ui/SheetParts';
 import { goalSheet, GoalsTab } from './GoalsProgress';
 import { GymTab, gymSheet, useGymChat } from './GymProgress';
 import { EfficiencyLine, PROGRESS_DETAILS } from './ProgressDetails';
@@ -66,7 +66,7 @@ function Running({ r, mapOpen, open }: { r: ProgressView['running']; mapOpen: bo
         <div className="card">
           <Opens sheet="predictions" label="Predicciones · VDOT" open={open}>
             <div className="card-title">Predicciones · VDOT<Chevron /></div>
-            <Stats items={r.predictions.map((p) => [p.label, clock(p.seconds)])} />
+            {r.predictions.map((p) => <div className="kv" key={p.label}><span>{p.label}</span><b>{timeRange(p.fast ?? p.seconds, p.slow ?? p.seconds)}</b></div>)}
           </Opens>
         </div>
       )}

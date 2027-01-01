@@ -2,11 +2,11 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { EXTRA_KINDS, forecastByDay, type HourForecast } from '@panel/core';
 import { isDate } from '../dates';
-import { readSetting } from '../db/profile';
+import { readProfile, readSetting } from '../db/profile';
 import { exerciseName, gymForCoach, gymNames } from '../db/gym';
-import { activitiesBetween, daysBetween, gymBetween, planBetween } from '../db/queries';
+import { activitiesBetween, allGoals, daysBetween, gymBetween, planBetween } from '../db/queries';
 import type { ActivityRow, DayRow, GymRow, PlanRow } from '../db/rows';
-import { watchOf } from '../views/shared';
+import { raceDays, runVdots, watchOf } from '../views/shared';
 
 type Tool = Anthropic.Beta.Messages.BetaTool;
 
@@ -19,7 +19,7 @@ const RANGE = {
 
 export const TOOLS: Tool[] = [
   { name: 'get_days', description: 'Sleep, HRV, resting HR, Body Battery, calories and steps per day (max 62 days). A field that is missing has no reading. Ask for a single day to also get the times of each sleep stage.', input_schema: RANGE },
-  { name: 'get_activities', description: 'Runs, walks and strength sessions with distance, time, HR, load and effective VDOT (max 62 days). A field that is missing has no reading.', input_schema: RANGE },
+  { name: 'get_activities', description: 'Runs, walks and strength sessions with distance, time, HR and load (max 62 days); vdot is what a hard street run proves by its times, and easy runs have none. A field that is missing has no reading.', input_schema: RANGE },
   { name: 'get_plan', description: 'Planned runs with their status (planned, done, missed), their steps and what was sent to the watch (on_watch; current false means it changed or moved since), and the gym sessions done (max 62 days).', input_schema: RANGE },
   {
     name: 'get_forecast',
@@ -109,7 +109,11 @@ const dayForCoach = ({ sleep_levels: _levels, synced_at: _synced, ...day }: DayR
 const nightForCoach = (day: DayRow) => ({ ...dayForCoach(day), ...(day.sleep_levels && { sleep_levels: JSON.parse(day.sleep_levels) as unknown }) });
 
 /** A run's laps and 5-second samples would fill the context; the series and hr cards give the coach what they say. */
-const activityForCoach = ({ laps: _laps, hr_samples: _samples, analyzed_at: _analyzed, ...activity }: ActivityRow) => lean(activity);
+function activityForCoach(run: ActivityRow, vdots: Map<string, number>) {
+  // The column of the old estimate by heart rate is still in the table.
+  const { laps: _laps, hr_samples: _samples, analyzed_at: _analyzed, effective_vdot: _old, ...activity } = run as ActivityRow & { effective_vdot?: number };
+  return lean({ ...activity, vdot: vdots.get(run.id) ?? null });
+}
 
 function planForCoach(row: PlanRow) {
   const { detail, watch_sent: _sent, watch_workout_id: _workout, ...session } = row;
@@ -153,7 +157,11 @@ export async function runTool(db: D1Database, name: string, input: Record<string
   }
   if (!validRange(input)) return { content: `from/to must be dates, from <= to, at most ${MAX_DAYS} days apart`, isError: true };
   if (name === 'get_days') return ok((await daysBetween(db, input.from, input.to)).map(input.from === input.to ? nightForCoach : dayForCoach));
-  if (name === 'get_activities') return ok((await activitiesBetween(db, input.from, input.to)).map(activityForCoach));
+  if (name === 'get_activities') {
+    const [runs, profile, goals] = await Promise.all([activitiesBetween(db, input.from, input.to), readProfile(db), allGoals(db)]);
+    const vdots = runVdots(runs, profile, raceDays(goals));
+    return ok(runs.map((r) => activityForCoach(r, vdots)));
+  }
   if (name === 'get_gym') return ok(await gymForCoach(db, input.from, input.to));
   if (name === 'get_plan') return ok({ runs: (await planBetween(db, input.from, input.to)).map(planForCoach), gym: (await gymBetween(db, input.from, input.to)).map(gymDayForCoach) });
   return { content: `unknown tool ${name}`, isError: true };
