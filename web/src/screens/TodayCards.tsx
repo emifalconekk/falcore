@@ -1,8 +1,9 @@
 // What each Today card shows at a glance. Tapping one opens its sheet (TodayDetails).
 import { useId, type ReactNode } from 'react';
-import { daysUntil, kgChange, loadZone, nextRace, raceTimeForVdot, weekTotals, type GoalView, type TodayCard, type TodayView } from '@panel/core';
+import { daysUntil, kgChange, loadZone, nextRace, weekTotals, type GoalView, type TodayCard, type TodayView, type VdotRange } from '@panel/core';
 import { CARDS } from '../lib/todayCards';
-import { clock, hoursMinutes, num, pace, whole } from '../lib/format';
+import { hoursMinutes, num, pace, whole } from '../lib/format';
+import { raceRange } from '../lib/raceRange';
 import { ChangingNumber } from '../ui/ChangingNumber';
 import { Gauge, RangeBar, Ring } from '../ui/charts';
 import { GOAL_COLORS, SCORE_COLOR, SCORE_LABEL } from '../ui/colors';
@@ -42,7 +43,7 @@ function Empty({ card, text }: { card: TodayCard; text: string }) {
   );
 }
 
-function Vdot({ vdot, goals, open }: { vdot: number; goals: GoalView[]; open: Open }) {
+function Vdot({ vdot, range, goals, open }: { vdot: number; range: VdotRange; goals: GoalView[]; open: Open }) {
   const races = goals.filter((g) => g.vdotNeeded !== null);
   const top = Math.max(60, ...races.map((g) => Math.ceil(g.vdotNeeded! / 5) * 5 + 5));
   return (
@@ -51,7 +52,7 @@ function Vdot({ vdot, goals, open }: { vdot: number; goals: GoalView[]; open: Op
         <Gauge value={vdot} min={30} max={top} text={num(vdot, 1)} marks={races.map((g, i) => ({ value: g.vdotNeeded!, color: GOAL_COLORS[i % 3]! }))} />
         <div>
           <div className="mut">5K hoy</div>
-          <div className="sv">{clock(raceTimeForVdot(5000, vdot))}</div>
+          <div className="sv">{raceRange(5000, range)}</div>
         </div>
       </div>
       {races.length > 0 && (
@@ -161,7 +162,7 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
           onMove={data.upcoming.moveOptions.length ? () => open(MOVE_SHEET) : undefined} />
       ) : <Empty card="run" text="No hay corrida hoy ni mañana en el plan." />;
     case 'vdot':
-      return w.vdot === null ? <Empty card="vdot" text="Hace falta alguna corrida para calcularlo." /> : <Vdot vdot={w.vdot} goals={data.goals} open={open} />;
+      return w.vdot === null ? <Empty card="vdot" text="Hace falta una corrida fuerte en la calle para calcularlo." /> : <Vdot vdot={w.vdot} range={w.vdotRange ?? { low: w.vdot, high: w.vdot }} goals={data.goals} open={open} />;
     case 'sueno':
       return (
         <DetailCard card="sueno" onOpen={open}>

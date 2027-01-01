@@ -1,7 +1,7 @@
 import { writeSetting, type Profile } from '../../src/db/profile';
 import type { ActivityRow, DayRow } from '../../src/db/rows';
 import { upsert } from '../../src/db/upsert';
-import type { RunStep } from '@panel/core';
+import { raceTimeForVdot, type RunStep } from '@panel/core';
 
 // Invented athlete for tests.
 export const PROFILE: Profile = {
@@ -11,7 +11,6 @@ export const PROFILE: Profile = {
   paceAtHr: 140,
   warmup: { streetTrotMinutes: 12, easyHr: [125, 145], treadmillWalk: 'caminata a 5 km/h' },
   gymSplit: { mon: 'Pierna', tue: 'Pull', thu: 'Push', fri: 'Pull', sun: 'Push' },
-  vdotCalibration: 1,
 };
 
 export async function seedProfile(db: D1Database, profile: Profile = PROFILE) {
@@ -38,10 +37,13 @@ export function run(id: string, date: string, values: Partial<ActivityRow> = {})
     duration_s: 2400,
     avg_hr: 140,
     training_load: 60,
-    effective_vdot: 42,
     ...values,
   };
 }
+
+/** Laps of a hard 5K without pauses that proves this VDOT. */
+export const hardLaps = (vdot: number) =>
+  JSON.stringify([{ intensityType: 'ACTIVE', wktStepIndex: 0, distance: 5000, duration: raceTimeForVdot(5000, vdot), averageHR: 175 }]);
 
 export async function seedActivities(db: D1Database, rows: Partial<ActivityRow>[]) {
   await db.batch(rows.map((r) => upsert(db, 'activities', 'id', r)));

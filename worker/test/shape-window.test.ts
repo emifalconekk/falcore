@@ -4,15 +4,15 @@ import { buildProgress } from '../src/views/progress';
 import { buildSeries } from '../src/views/series';
 import { buildToday } from '../src/views/today';
 import { useDb } from './helpers/db';
-import { run, seedActivities, seedPlan, seedProfile } from './helpers/seed';
+import { hardLaps, run, seedActivities, seedPlan, seedProfile } from './helpers/seed';
 
 const TODAY = '2030-06-20';
 const ctx = useDb();
 beforeAll(async () => {
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [
-    run('old', addDays(TODAY, -80), { effective_vdot: 50, training_load: 200 }),
-    run('new', addDays(TODAY, -5), { effective_vdot: 42, training_load: 60 }),
+    run('old', addDays(TODAY, -80), { laps: hardLaps(50), training_load: 200 }),
+    run('new', addDays(TODAY, -5), { laps: hardLaps(42), training_load: 60 }),
   ]);
   await seedPlan(ctx.db, [{ id: 'q', date: addDays(TODAY, -80), kind: 'quality', title: 'Series', main: [] }]);
   await ctx.db.prepare("UPDATE plan_sessions SET status = 'done', activity_id = 'old' WHERE id = 'q'").run();

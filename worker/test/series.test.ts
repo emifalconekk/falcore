@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { buildSeries } from '../src/views/series';
 import { useDb } from './helpers/db';
-import { day, run, seedActivities, seedDays, seedProfile } from './helpers/seed';
+import { day, hardLaps, run, seedActivities, seedDays, seedProfile } from './helpers/seed';
 
 const ctx = useDb();
 const TODAY = '2030-03-06'; // a Wednesday
@@ -15,7 +15,7 @@ beforeAll(async () => {
     day(TODAY, { hrv_last_night: 60, hrv_balanced_low: 45, hrv_balanced_high: 65, resting_hr: 50, steps: 10000, sleep_score: 70 }),
   ]);
   await seedActivities(db, [
-    run('a1', '2030-03-04', { distance_m: 8000 }),
+    run('a1', '2030-03-04', { distance_m: 8000, laps: hardLaps(42) }),
     run('a2', TODAY, { distance_m: 5000 }),
     run('w1', TODAY, { sport: 'walk', distance_m: 3000 }),
   ]);

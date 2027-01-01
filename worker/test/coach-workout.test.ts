@@ -16,7 +16,7 @@ import { cardForCoach } from '../src/coach/blocks';
 import { addDays, mondayOf } from '@panel/core';
 import { useDb } from './helpers/db';
 import { scripted } from './helpers/coach';
-import { day, run, seedActivities, seedDays, seedPlan, seedProfile } from './helpers/seed';
+import { day, hardLaps, run, seedActivities, seedDays, seedPlan, seedProfile } from './helpers/seed';
 
 type Message = Anthropic.Beta.Messages.BetaMessage;
 type WorkoutAction = Extract<ChatAction, { type: 'workout' }>;
@@ -196,7 +196,7 @@ describe('an extra and the plan', () => {
 
 describe('what it costs to teach the coach', () => {
   it('gives it the paces of the current VDOT, so it never makes one up', async () => {
-    await seedActivities(ctx.db, [run('r1', addDays(TODAY, -3))]);
+    await seedActivities(ctx.db, [run('r1', addDays(TODAY, -3), { laps: hardLaps(42) })]);
     expect(await contextBlock(ctx.db, TODAY)).toMatch(/easy \d:\d\d-\d:\d\d, threshold \d:\d\d, interval \d:\d\d/);
   });
 

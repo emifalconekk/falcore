@@ -1,5 +1,4 @@
 import { addDays } from '@panel/core';
-import { readProfile } from '../db/profile';
 import { upsert } from '../db/upsert';
 import type { DayRow } from '../db/rows';
 import { activityRow, dayRow, type GarminActivity, type GarminHrv, type GarminSleep, type GarminSummary } from './garmin-map';
@@ -46,10 +45,9 @@ async function readDay(call: ToolCaller, date: string, settle: Settle): Promise<
 
 /** Pulls the last `days` days (today included) of activities, sleep, HRV and daily totals. */
 export async function syncGarmin(db: D1Database, call: ToolCaller, today: string, days: number): Promise<GarminSyncResult> {
-  const profile = await readProfile(db);
   const from = addDays(today, -(days - 1));
   const activities = await call<GarminActivity[]>('get_activities_by_date', { startDate: from, endDate: today });
-  const rows = activities.map((a) => activityRow(a, profile.maxHr));
+  const rows = activities.map(activityRow);
   const known = await knownIds(db, rows.map((r) => r.id));
   // Analysis state belongs to the panel, so a re-sync never resets it.
   const activityStatements = rows.map(({ analyzed_at: _kept, ...row }) => upsert(db, 'activities', 'id', row));

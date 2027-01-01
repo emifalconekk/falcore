@@ -9,7 +9,7 @@ import { coachReply, type CoachClient } from '../src/coach/reply';
 import { addMessage, createThread } from '../src/coach/thread';
 import { writeSetting } from '../src/db/profile';
 import { useDb } from './helpers/db';
-import { day, run, seedActivities, seedDays, seedPlan, seedProfile } from './helpers/seed';
+import { day, hardLaps, run, seedActivities, seedDays, seedPlan, seedProfile } from './helpers/seed';
 
 type Message = Anthropic.Beta.Messages.BetaMessage;
 const TODAY = '2030-03-06'; // Wednesday
@@ -28,7 +28,7 @@ beforeAll(async () => {
   env = { DB: ctx.db, APP_VERSION: 'dev', TIMEZONE: 'America/Montevideo' };
   await seedProfile(ctx.db);
   await seedActivities(ctx.db, [
-    run('r1', '2030-02-20', { distance_m: 10000, duration_s: 3300, avg_hr: 148 }),
+    run('r1', '2030-02-20', { distance_m: 10000, duration_s: 3300, avg_hr: 148, laps: hardLaps(42) }),
     run('r2', '2030-03-01', { distance_m: 11000, duration_s: 3520, avg_hr: 146 }),
     run('r3', '2030-03-05', { distance_m: 10500, duration_s: 3300, avg_hr: 144, temp_c: 21 }),
     run('r4', '2030-03-03', { distance_m: 3000, duration_s: 900 }),

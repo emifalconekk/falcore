@@ -1,13 +1,14 @@
-import { clock, trainingPaces } from '@panel/core';
+import { clock, trainingPaces, type VdotNow } from '@panel/core';
 import { absorbCoachContext } from '../db/memory';
 import { readProfile } from '../db/profile';
 import type { MemoryRow } from '../db/rows';
 import { vdotOn } from '../views/shared';
 
 /** The paces the coach may use in a workout. */
-function pacesLine(vdot: number): string {
+function pacesLine({ vdot, low, high, stale }: VdotNow): string {
   const { easy, threshold, interval } = trainingPaces(vdot);
-  return `Paces (min/km) at the current VDOT ${vdot.toFixed(1)}: easy ${clock(easy.fast)}-${clock(easy.slow)}, threshold ${clock(threshold)}, interval ${clock(interval)}.`;
+  const range = low === high ? 'from one real effort' : `range ${low.toFixed(1)}-${high.toFixed(1)}: proven in one go, and the reps of a session without their pauses`;
+  return `Paces (min/km) at the current VDOT ${vdot.toFixed(1)} (${range}${stale ? '; no hard run in 6 weeks' : ''}): easy ${clock(easy.fast)}-${clock(easy.slow)}, threshold ${clock(threshold)}, interval ${clock(interval)}.`;
 }
 
 // Stable across requests so it stays cached. What the coach knows about the athlete is the memory table.

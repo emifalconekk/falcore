@@ -8,7 +8,6 @@ export type Profile = {
   paceAtHr: number;
   warmup: WarmupRules;
   gymSplit: Partial<Record<'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun', string>>;
-  vdotCalibration: number;
 };
 
 /** Neutral defaults so a fresh database works before the personal import. */
@@ -19,7 +18,6 @@ export const DEFAULT_PROFILE: Profile = {
   paceAtHr: 140,
   warmup: { streetTrotMinutes: 10, easyHr: [120, 140], treadmillWalk: 'caminata suave' },
   gymSplit: {},
-  vdotCalibration: 1,
 };
 
 export async function readSetting<T>(db: D1Database, key: string): Promise<T | null> {

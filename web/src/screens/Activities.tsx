@@ -29,7 +29,7 @@ function ActivitySheetBody({ id }: { id: string }) {
       <Section title="Esfuerzo y clima">
         <Kv label="Carga de entrenamiento">{a.load === null ? '—' : whole(a.load)}</Kv>
         {a.sport === 'run' && <Kv label="Efecto aeróbico">{data.aerobicTe === null ? '—' : `${num(data.aerobicTe, 1)} de 5`}</Kv>}
-        {a.sport === 'run' && <Kv label="VDOT de esta corrida">{data.vdot === null ? '—' : num(data.vdot, 1)}</Kv>}
+        {a.sport === 'run' && data.vdot !== null && <Kv label="VDOT de esta corrida">{num(data.vdot, 1)}</Kv>}
         <Kv label="Temperatura">{data.tempC === null ? '—' : `${Math.round(data.tempC)} °C`}</Kv>
       </Section>
       {blocks.length > 0 && <div className="act-blocks"><ChatParts parts={blocks} actionPath={() => ''} /></div>}

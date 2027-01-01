@@ -4,13 +4,14 @@ import { analyzeRun, runThread } from '../coach/automatic';
 import { coachClient } from '../coach/client';
 import { isDate, localDate, localTime } from '../dates';
 import type { AppEnv } from '../env';
+import { readProfile } from '../db/profile';
 import { recentActivities, threadIdFor } from '../db/queries';
 import { buildCalendar } from '../views/calendar';
 import { buildGym } from '../views/gym';
 import { buildProgress } from '../views/progress';
 import { buildSeries } from '../views/series';
 import { runPace } from '../views/run-pace';
-import { activityView } from '../views/shared';
+import { activityView, runVdot } from '../views/shared';
 import { cardForCoach } from '../coach/blocks';
 import type { ActivityRow } from '../db/rows';
 import type { ActivityDetail } from '@panel/core';
@@ -65,7 +66,7 @@ export const screens = new Hono<AppEnv>()
     const threadId = await threadIdFor(c.env.DB, 'workout', row.id);
     const [series, hr] = row.sport === 'run' ? await Promise.all([card('series'), card('hr')]) : [null, null];
     const detail: ActivityDetail = {
-      activity: activityView(row, threadId, await runPace(c.env.DB, row)), tempC: row.temp_c, aerobicTe: row.aerobic_te, vdot: row.effective_vdot,
+      activity: activityView(row, threadId, await runPace(c.env.DB, row)), tempC: row.temp_c, aerobicTe: row.aerobic_te, vdot: runVdot(row, await readProfile(c.env.DB)),
       series, hr, threadId, analyzed: row.analyzed_at !== null,
     };
     return c.json(detail);

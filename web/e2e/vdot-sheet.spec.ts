@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mockApi, progress } from './fixtures';
+import { mockApi, progress, today } from './fixtures';
 
 async function openVdot(page: import('@playwright/test').Page, running: object) {
   await mockApi(page, { 'GET /progress': () => ({ ...progress, running: { ...progress.running, ...running } }) });
@@ -10,11 +10,29 @@ async function openVdot(page: import('@playwright/test').Page, running: object) 
 
 test('the VDOT sheet says which runs count', async ({ page }) => {
   const sheet = await openVdot(page, { vdotStale: false, vdotFrom: '2030-03-02' });
-  await expect(sheet).toContainText('Cuentan las sesiones de calidad, los tests y las carreras de las últimas 6 semanas');
+  await expect(sheet).toContainText('Sale de tus mejores tramos fuertes en la calle de las últimas 6 semanas');
   await expect(sheet.getByRole('status')).toHaveCount(0);
 });
 
 test('the VDOT sheet warns when the value is old', async ({ page }) => {
   const sheet = await openVdot(page, { vdotStale: true, vdotFrom: '2030-01-05' });
-  await expect(sheet.getByRole('status')).toContainText('Dato viejo: viene de tu sesión del');
+  await expect(sheet.getByRole('status')).toContainText('Dato viejo: viene de tu corrida del');
+});
+
+test('the predictions show from the fastest to the proven time, in the card and in the sheet', async ({ page }) => {
+  const sheet = await openVdot(page, {
+    vdotStale: false, vdotFrom: '2030-03-02', vdotRange: { low: 38.3, high: 41.7 }, predictions: [{ label: '5K', seconds: 1440, fast: 1397, slow: 1500 }],
+  });
+  await expect(sheet).toContainText(/5K23:1\d a 2[45]:\d\d/);
+  await page.goto('/progreso');
+  await expect(page.getByRole('button', { name: 'Predicciones · VDOT', exact: true })).toContainText('23:17 a 25:00');
+});
+
+test('Today shows the 5K as a range, on one line of the phone', async ({ page }) => {
+  await mockApi(page, { 'GET /today': () => ({ ...today, widgets: { ...today.widgets, vdotRange: { low: 38.3, high: 41.7 } } }) });
+  await page.goto('/');
+  const card = page.getByRole('button', { name: 'VDOT', exact: true });
+  await expect(card).toContainText(/23:1\d a 2[45]:\d\d/);
+  expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await card.screenshot({ path: test.info().outputPath('vdot-card.png') });
 });
