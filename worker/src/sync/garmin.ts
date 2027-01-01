@@ -24,17 +24,20 @@ async function knownIds(db: D1Database, ids: string[]): Promise<Set<string>> {
   return new Set(results.map((r) => r.id));
 }
 
+/** What a failed call does: `orNull` leaves its readings empty; `orFail` makes the whole day fail, to ask for it again. */
+type Settle = <T>(promise: Promise<T>) => Promise<T | null>;
+const orFail: Settle = (promise) => promise;
+
 /** The night with its stages. The detail is heavy, so it is only asked for when the short answer left the stages out. */
-async function nightOf(call: ToolCaller, date: string): Promise<GarminSleep> {
+async function nightOf(call: ToolCaller, date: string, settle: Settle): Promise<GarminSleep> {
   const night = await call<GarminSleep>('get_sleep_data', { date });
   if (typeof night.sleepLevels !== 'string') return night;
-  return (await orNull(call<GarminSleep>('get_sleep_data', { date, detailed: true }))) ?? night;
+  return (await settle(call<GarminSleep>('get_sleep_data', { date, detailed: true }))) ?? night;
 }
 
-/** `settle` says what a failed call does: `orNull` leaves its readings empty; passing it through makes the day fail. */
-async function readDay(call: ToolCaller, date: string, settle: <T>(promise: Promise<T>) => Promise<T | null>): Promise<DayRow> {
+async function readDay(call: ToolCaller, date: string, settle: Settle): Promise<DayRow> {
   const [sleep, hrv, summary] = await Promise.all([
-    settle(nightOf(call, date)),
+    settle(nightOf(call, date, settle)),
     settle(call<GarminHrv>('get_hrv_data', { date })),
     settle(call<GarminSummary>('get_daily_summary', { date })),
   ]);
@@ -69,7 +72,7 @@ export async function syncOlderDays(db: D1Database, call: ToolCaller, count: num
   const { oldest, start } = stored;
   const dates = Array.from({ length: count }, (_, i) => addDays(oldest, -1 - i)).filter((date) => date >= start);
   if (!dates.length) return 0;
-  const rows = await Promise.all(dates.map((date) => readDay(call, date, (answer) => answer)));
+  const rows = await Promise.all(dates.map((date) => readDay(call, date, orFail)));
   await db.batch(rows.map((d) => upsert(db, 'days', 'date', d, { keepKnown: true })));
   return rows.length;
 }

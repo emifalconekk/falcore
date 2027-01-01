@@ -46,6 +46,15 @@ describe('the days before the first sync', () => {
     expect([...again.asked].sort()).toEqual(['2030-03-07', '2030-03-08', '2030-03-09']);
   });
 
+  it('a night whose stages could not be read is asked again too', async () => {
+    const call: ToolCaller = async <T,>(name: string, args?: Record<string, unknown>) => {
+      if (args?.detailed) throw new Error('too slow');
+      return (name === 'get_sleep_data' ? { dailySleepDTO: { sleepTimeSeconds: 27000 }, sleepLevels: '[44 items omitted]' } : {}) as T;
+    };
+    await expect(syncOlderDays(ctx.db, call, 3)).rejects.toThrow('too slow');
+    expect(await dates()).toEqual(['2030-03-10']);
+  });
+
   it('waits for the first sync and for a first activity', async () => {
     await ctx.db.prepare('DELETE FROM activities').run();
     expect(await syncOlderDays(ctx.db, garmin().call, 3)).toBe(0);
