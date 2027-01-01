@@ -5,7 +5,7 @@ import { mockFullApi } from './full-fixtures';
 
 const WIDTHS = [375, 390, 430];
 const TEXT_PX = 15;
-/** The tab bar and the numbers on a chart's axis. */
+/** The tab bar, the numbers on a chart's axis and the calendar's labels, seven to a row. */
 const LABEL_PX = 13;
 const GUTTER_PX = 16;
 
@@ -59,7 +59,7 @@ function brokenRules({ text: minText, label: minLabel, gutter }: Rules): string[
     const bar = el.closest('.tabbar') !== null;
     const scale = svg?.viewBox.baseVal?.width ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 1;
     const size = parseFloat(css.fontSize) * scale;
-    if (size < (svg || bar ? minLabel : minText) - 0.05) found.add(`chico: ${name} ${size.toFixed(1)} px`);
+    if (size < (svg || bar || el.closest('.callabel') ? minLabel : minText) - 0.05) found.add(`chico: ${name} ${size.toFixed(1)} px`);
     const boxed = el.closest('.card');
     const card = boxed && getComputedStyle(boxed).borderTopWidth !== '0px' ? boxed.getBoundingClientRect() : null; // inside a sheet the card has no edge
     const slides = el.closest('.widget-themes') !== null;
