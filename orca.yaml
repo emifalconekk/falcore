@@ -1,5 +1,11 @@
 # Orca runs setup in every new worktree (as .cmd on Windows).
 # Tabs do not wait for setup, so none here may need node_modules.
 scripts:
-  setup: npm ci
+  # The worker needs the built web and a migrated local database to start.
+  # CI=true skips wrangler's confirmation prompt.
+  setup: |
+    npm ci
+    npm run build -w web
+    set CI=true
+    npm exec -w worker -- wrangler d1 migrations apply falcone-panel --local
 setupAgentStartupPolicy: wait-for-setup
