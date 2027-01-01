@@ -21,10 +21,14 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screens/today.png" width="200" alt="Today screen"><br><sub><b>Today</b> · the run, street or treadmill</sub></td>
-    <td align="center"><img src="docs/screens/calendar.png" width="200" alt="Calendar screen"><br><sub><b>Calendar</b> · the plan, week by week</sub></td>
-    <td align="center"><img src="docs/screens/progress.png" width="200" alt="Progress screen"><br><sub><b>Progress</b> · VDOT, pace at a fixed HR and where you ran</sub></td>
-    <td align="center"><img src="docs/screens/sleep.png" width="200" alt="Sleep screen"><br><sub><b>Sleep</b> · last night and the schedule</sub></td>
+    <td align="center"><img src="docs/screens/today.png" width="240" alt="Today screen"><br><sub><b>Today</b> · the run, street or treadmill</sub></td>
+    <td align="center"><img src="docs/screens/calendar.png" width="240" alt="Calendar screen"><br><sub><b>Calendar</b> · each activity as a coloured label</sub></td>
+    <td align="center"><img src="docs/screens/coach.png" width="240" alt="Coach screen"><br><sub><b>Coach</b> · explains a run with its real numbers</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screens/progress.png" width="240" alt="Progress screen"><br><sub><b>Progress</b> · VDOT, aerobic efficiency and goals</sub></td>
+    <td align="center"><img src="docs/screens/sleep.png" width="240" alt="Sleep screen"><br><sub><b>Sleep</b> · last night and your sleep goals</sub></td>
+    <td align="center"><img src="docs/screens/widgets.png" width="240" alt="Widgets screen"><br><sub><b>Widgets</b> · the day on the home and lock screens</sub></td>
   </tr>
 </table>
 
@@ -35,7 +39,7 @@
 Garmin Connect shows everything and decides nothing. Falcore takes the same data and answers three questions every morning:
 
 1. **What do I run today?** Street and treadmill versions, sent to the watch in one tap, at the best hour of the forecast.
-2. **Am I getting fitter?** VDOT against each race goal, and pace at a fixed heart rate: if it drops month after month, the aerobic base is growing.
+2. **Am I getting fitter?** VDOT measured from hard efforts, with its margin of error, against each race goal. Easy runs count another way: pace at a fixed heart rate and efficiency in zone 2.
 3. **Did I recover?** Sleep, HRV, resting HR and Body Battery, each read against your own normal range, not a population average.
 
 ## The rule that shapes everything
@@ -55,19 +59,19 @@ flowchart LR
     M -->|explains and proposes| A
 ```
 
-VDOT, Daniels paces, training load and the plan's rules live in `packages/core`, with unit tests. The coach reads them through typed tools (`get_days`, `get_plan`, `get_activities`) and cannot change the plan by itself.
+VDOT, Daniels paces, training load and the plan's rules live in `packages/core`, with unit tests. The coach reads them through typed tools (`get_days`, `get_plan`, `get_activities`, `get_forecast`, `get_gym`). To touch the plan, the watch or the gym it shows a card, and nothing changes until you tap it.
 
 ## What's inside
 
 | Screen | What it does |
 |---|---|
 | **Today** | The run in street and treadmill versions, best hour by forecast, one tap to the Garmin watch, VDOT gauge per goal |
-| **Calendar** | The plan week by week; move a run and get the reason when a day breaks a rule |
-| **Coach** | Free chat, a talk per run, and a summary every Sunday |
-| **Progress** | VDOT trend, race predictions, Daniels paces, pace at a fixed HR, weekly km, load, and a heat map of every street run over the streets of the city (OpenFreeMap) |
-| **Sleep** | Score, stages, HRV and resting HR, plus a bedtime plan that moves 20 minutes every 3 days |
+| **Calendar** | The month with a coloured label per activity (easy, long, quality, test, gym); move a run and get the reason when a day breaks a rule |
+| **Coach** | Free chat, a talk per run and a summary every Sunday, with the app's own charts inside the answer. It can build an extra run and send it to the watch, or leave a note on a gym exercise, always after your tap |
+| **Progress** | VDOT trend, race and sleep goals, race predictions, Daniels paces, zone 2 efficiency, pace at a fixed HR, weekly km, load, and a heat map of every street run over the streets of the city (OpenFreeMap) |
+| **Sleep** | Score, stages, HRV and resting HR, plus your own goals (hours, score, bedtime, waking, regularity) with their streaks |
 | **Gym** | Sessions from openGym; progression stays in openGym, never prescribed here |
-| **Widgets** | A small SwiftUI app puts the day on the home and lock screens ([how to install it](docs/ios.md)) |
+| **Widgets** | The day on the home and lock screens through [Scriptable](https://scriptable.app), in several styles: pick one in the app, paste it once, and later design changes arrive by themselves ([how they work](docs/ios.md)) |
 | **Notices** | Analysis ready, a reading out of your range, time to sleep, rain or storm: at most one per sync |
 
 ## Built to cost almost nothing
@@ -81,7 +85,7 @@ VDOT, Daniels paces, training load and the plan's rules live in `packages/core`,
 | Piece | Choice |
 |---|---|
 | App | React 19 + Vite + TypeScript, installable PWA |
-| Widgets | SwiftUI + WidgetKit, built and tested on GitHub's Macs |
+| Widgets | Scriptable scripts drawn from `packages/core`; a SwiftUI version is stored in `ios/` |
 | API | Cloudflare Workers + Hono |
 | Data | Cloudflare D1 (SQLite) + daily KV backups |
 | Calculations | `packages/core`, pure TypeScript with tests |
