@@ -72,7 +72,21 @@ describe('vdotNow: the last test, raised only by a better effort, always with a 
 
   it('without a test, it is the middle of the best efforts of 6 weeks, and a weaker session does not lower it', () => {
     const now = vdotNow([session('2030-02-20', 42, 44), session('2030-03-06', 38, 39)], TODAY)!;
-    expect(now).toMatchObject({ vdot: 43, low: 41.5, high: 44.5, estimated: true, stale: false, from: '2030-03-06' });
+    expect(now).toMatchObject({ vdot: 43, estimated: true, stale: false, from: '2030-02-20' });
+    expect(now.high).toBeCloseTo(44.9, 5);
+  });
+
+  it('when two sessions set the two ends, the older one sets the margin', () => {
+    expect(vdotNow([session('2030-02-20', 42, 43), session('2030-03-06', 41, 45)], TODAY)).toMatchObject({ vdot: 43.5, from: '2030-02-20' });
+  });
+
+  it('an old test with nothing after it is still a test, not an estimate', () => {
+    expect(vdotNow([test('2029-10-01', 44)], TODAY)).toMatchObject({ vdot: 44, estimated: false, stale: true });
+  });
+
+  it('the margin never leaves the table', () => {
+    expect(vdotNow([test('2030-01-06', 20.5)], TODAY)!.low).toBe(20);
+    expect(vdotNow([test('2030-01-06', 84.5)], TODAY)!.high).toBe(85);
   });
 
   it('short reps never raise what is proven in one go; alone, they are the only value there is', () => {
@@ -85,7 +99,7 @@ describe('vdotNow: the last test, raised only by a better effort, always with a 
   });
 
   it('with no effort in 6 weeks it keeps the last value, marked old', () => {
-    expect(vdotNow([session('2029-12-20', 42, 44), session('2030-01-10', 40, 41)], TODAY)).toMatchObject({ vdot: 43, stale: true, from: '2030-01-10' });
+    expect(vdotNow([session('2029-12-20', 42, 44), session('2030-01-10', 40, 41)], TODAY)).toMatchObject({ vdot: 43, stale: true, from: '2029-12-20' });
   });
 
   it('with no effort at all there is no VDOT', () => {

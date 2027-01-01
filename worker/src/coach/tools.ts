@@ -2,11 +2,11 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { EXTRA_KINDS, forecastByDay, type HourForecast } from '@panel/core';
 import { isDate } from '../dates';
-import { readProfile, readSetting, type Profile } from '../db/profile';
+import { readProfile, readSetting } from '../db/profile';
 import { exerciseName, gymForCoach, gymNames } from '../db/gym';
-import { activitiesBetween, daysBetween, gymBetween, planBetween } from '../db/queries';
+import { activitiesBetween, allGoals, daysBetween, gymBetween, planBetween } from '../db/queries';
 import type { ActivityRow, DayRow, GymRow, PlanRow } from '../db/rows';
-import { runVdot, watchOf } from '../views/shared';
+import { raceDays, runVdots, watchOf } from '../views/shared';
 
 type Tool = Anthropic.Beta.Messages.BetaTool;
 
@@ -109,10 +109,10 @@ const dayForCoach = ({ sleep_levels: _levels, synced_at: _synced, ...day }: DayR
 const nightForCoach = (day: DayRow) => ({ ...dayForCoach(day), ...(day.sleep_levels && { sleep_levels: JSON.parse(day.sleep_levels) as unknown }) });
 
 /** A run's laps and 5-second samples would fill the context; the series and hr cards give the coach what they say. */
-function activityForCoach(run: ActivityRow, profile: Profile) {
+function activityForCoach(run: ActivityRow, vdots: Map<string, number>) {
   // The column of the old estimate by heart rate is still in the table.
   const { laps: _laps, hr_samples: _samples, analyzed_at: _analyzed, effective_vdot: _old, ...activity } = run as ActivityRow & { effective_vdot?: number };
-  return lean({ ...activity, vdot: runVdot(run, profile) });
+  return lean({ ...activity, vdot: vdots.get(run.id) ?? null });
 }
 
 function planForCoach(row: PlanRow) {
@@ -158,8 +158,9 @@ export async function runTool(db: D1Database, name: string, input: Record<string
   if (!validRange(input)) return { content: `from/to must be dates, from <= to, at most ${MAX_DAYS} days apart`, isError: true };
   if (name === 'get_days') return ok((await daysBetween(db, input.from, input.to)).map(input.from === input.to ? nightForCoach : dayForCoach));
   if (name === 'get_activities') {
-    const [runs, profile] = await Promise.all([activitiesBetween(db, input.from, input.to), readProfile(db)]);
-    return ok(runs.map((r) => activityForCoach(r, profile)));
+    const [runs, profile, goals] = await Promise.all([activitiesBetween(db, input.from, input.to), readProfile(db), allGoals(db)]);
+    const vdots = runVdots(runs, profile, raceDays(goals));
+    return ok(runs.map((r) => activityForCoach(r, vdots)));
   }
   if (name === 'get_gym') return ok(await gymForCoach(db, input.from, input.to));
   if (name === 'get_plan') return ok({ runs: (await planBetween(db, input.from, input.to)).map(planForCoach), gym: (await gymBetween(db, input.from, input.to)).map(gymDayForCoach) });

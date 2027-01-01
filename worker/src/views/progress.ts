@@ -65,7 +65,8 @@ function efficiencySeries(activities: ActivityRow[], profile: Profile): Progress
 
 function vdotSeries(vdotOf: (day: string) => number | null, today: string) {
   return weekStarts(today, WEEKS_SHOWN)
-    .map((week) => ({ date: week, vdot: vdotOf(addDays(week, 6)) }))
+    .map((week) => ({ week, sunday: addDays(week, 6) }))
+    .map(({ week, sunday }) => ({ date: week, vdot: vdotOf(sunday < today ? sunday : today) }))
     .filter((p): p is { date: string; vdot: number } => p.vdot !== null);
 }
 

@@ -38,3 +38,21 @@ test('Today shows the 5K as a range, on one line of the phone', async ({ page })
   expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await card.screenshot({ path: test.info().outputPath('vdot-card.png') });
 });
+
+test('opened from Today, the sheet says the same as the card even if Progress does not answer', async ({ page }) => {
+  await mockApi(page, {
+    'GET /today': () => ({ ...today, widgets: { ...today.widgets, vdotRange: { low: 38.3, high: 41.7, estimated: true } } }),
+    'GET /progress': () => new Promise(() => undefined),
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'VDOT', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toContainText(/5K23:1\d a 2[45]:\d\d/);
+  await expect(sheet).toContainText('Es una estimación');
+});
+
+test('a copy saved without the range does not say where the number comes from', async ({ page }) => {
+  const sheet = await openVdot(page, { vdotRange: undefined });
+  await expect(sheet).toContainText('Lo que podrías correr hoy');
+  await expect(sheet).not.toContainText('Sale de tu último test');
+});

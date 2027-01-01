@@ -93,30 +93,36 @@ export function effortVdot(laps: Lap[], hardHr: number): EffortRange | null {
 
 /** What one run proved. `allOut`: a test or a race, one exact value. */
 export type Effort = EffortRange & { date: string; allOut: boolean };
-/** `from` is the last run it counts; `stale` when that run is older than 6 weeks. */
+/** `from` is the run that sets the value, the older one when two do; `stale` when it is older than 6 weeks. */
 export type VdotNow = VdotRange & { vdot: number; stale: boolean; from: string };
 
-/** The value with its margin on `today`, when its last run is from `from`. */
-function withMargin(low: number, high: number, from: string, today: string, estimated: boolean): VdotNow {
+/** The value with its margin on `today`: `slow` and `fast` are the runs that set each end. */
+function withMargin(slow: Effort, fast: Effort, today: string): VdotNow {
+  const from = slow.date < fast.date ? slow.date : fast.date;
   const days = daysUntil(from, today);
   const margin = TEST_MARGIN + (MARGIN_PER_WEEK * days) / 7;
-  return { vdot: (low + high) / 2, low: low - margin, high: high + margin, estimated, stale: days > WINDOW_DAYS, from };
+  const [low, high] = [slow.low ?? slow.high, fast.high];
+  return {
+    vdot: (low + high) / 2, low: Math.max(MIN_VDOT, low - margin), high: Math.min(MAX_VDOT, high + margin),
+    estimated: !(slow.allOut && fast.allOut), stale: days > WINDOW_DAYS, from,
+  };
 }
 
 /** The last test or race, raised by a later session only when one of its stretches proves more. */
 function fromTest(test: Effort, later: Effort[], today: string): VdotNow {
   const top = later.reduce((best, e) => ((e.low ?? 0) > best.low! ? e : best), test);
-  return withMargin(top.low!, top.low!, top.date, today, top !== test);
+  return withMargin(top, { ...top, high: top.low! }, today);
 }
 
-/** The best sessions of 6 weeks; an easier one never lowers it. */
+/** The best efforts of 6 weeks; an easier one never lowers it. */
 function fromSessions(past: Effort[], today: string): VdotNow {
   const last = past.at(-1)!.date;
   const end = daysUntil(last, today) > WINDOW_DAYS ? last : today;
   const counted = past.filter((e) => daysUntil(e.date, end) <= WINDOW_DAYS);
-  const high = Math.max(...counted.map((e) => e.high));
-  const proven = counted.map((e) => e.low).filter((low) => low !== null);
-  return withMargin(proven.length ? Math.max(...proven) : high, high, last, today, true);
+  const fast = counted.reduce((best, e) => (e.high >= best.high ? e : best));
+  const proven = counted.filter((e) => e.low !== null);
+  const slow = proven.length ? proven.reduce((best, e) => (e.low! >= best.low! ? e : best)) : fast;
+  return withMargin(slow, fast, today);
 }
 
 /** Current VDOT: from the last test or race of 12 weeks or, without one, from the best sessions. */

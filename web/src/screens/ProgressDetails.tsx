@@ -113,7 +113,7 @@ const noVdot = <p className="mut">Hace falta una corrida fuerte en la calle para
 
 /** The Progress running cards open the same sheets as Today; keys double as the chat topic. */
 export const PROGRESS_DETAILS: Record<string, Detail> = {
-  vdot: { title: 'Tu VDOT hoy', render: (p) => (p.running.vdot === null ? noVdot : <VdotDetail vdot={p.running.vdot} goals={p.goals} />) },
+  vdot: { title: 'Tu VDOT hoy', render: (p) => (p.running.vdot === null ? noVdot : <VdotDetail vdot={p.running.vdot} shown={p.running.vdotRange} goals={p.goals} />) },
   efficiency: { title: 'Eficiencia en zona 2', render: (p) => <EfficiencyDetail r={p.running} /> },
   paceAtHr: { title: 'Ritmo a FC fija', render: (p) => <PaceAtHrDetail r={p.running} /> },
   predictions: { title: 'Predicciones', render: (p) => <PredictionsDetail r={p.running} /> },

@@ -19,7 +19,7 @@ import { gymOn, readProfile, readSetting, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, daysBetween, gymBetween, lastSyncAt, planBetween, threadIdFor } from '../db/queries';
 import type { ActivityRow, DayRow, PlanRow } from '../db/rows';
 import { runPace } from './run-pace';
-import { easyPaceOf, goalView, loadNow, raceDays, runVdot, sessionView, SHAPE_DAYS, vdotByDay } from './shared';
+import { easyPaceOf, goalView, loadNow, raceDays, runVdots, sessionView, SHAPE_DAYS, vdotByDay } from './shared';
 
 function widgets(day: DayRow | undefined, lastWeek: DayRow[], shape: VdotNow | null, loadRatio: number | null): TodayView['widgets'] {
   return {
@@ -62,7 +62,7 @@ async function verdictOf(db: D1Database, threadId: string): Promise<string | nul
   return sentence ? sentence.slice(0, VERDICT_MAX) : null;
 }
 
-async function lastRunOf(db: D1Database, runs: ActivityRow[], profile: Profile): Promise<TodayView['lastRun']> {
+async function lastRunOf(db: D1Database, runs: ActivityRow[], vdots: Map<string, number>): Promise<TodayView['lastRun']> {
   const r = runs.filter((a) => a.sport === 'run' && a.distance_m).at(-1);
   if (!r) return null;
   const km = r.distance_m! / 1000;
@@ -72,7 +72,7 @@ async function lastRunOf(db: D1Database, runs: ActivityRow[], profile: Profile):
     threadId, analyzed, verdict: analyzed && threadId ? await verdictOf(db, threadId) : null,
     id: r.id, date: r.date, name: r.name, km: Math.round(km * 100) / 100, durationSec: r.duration_s ?? 0,
     paceSecPerKm: await runPace(db, r),
-    avgHr: r.avg_hr, load: r.training_load, aerobicTe: r.aerobic_te, vdot: runVdot(r, profile),
+    avgHr: r.avg_hr, load: r.training_load, aerobicTe: r.aerobic_te, vdot: vdots.get(r.id) ?? null,
   };
 }
 
@@ -185,7 +185,7 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
     weeklySummary: isSunday ? { weekStart, threadId: await threadIdFor(db, 'week', weekStart) } : null,
     history: days.filter((d) => d.date > addDays(today, -TREND_DAYS)).map(trend),
     week: weekOf(weekStart, weekPlan, runs),
-    lastRun: await lastRunOf(db, runs, profile),
+    lastRun: await lastRunOf(db, runs, runVdots(runs, profile, raceDays(goals))),
     weight: weights.results,
   };
 }

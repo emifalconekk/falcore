@@ -129,18 +129,20 @@ function raceRuns(runs: ActivityRow[], races: RaceDay[]): Map<string, RaceDay> {
   }));
 }
 
+type RunEffort = Effort & { id: string };
+
 /** What each run proved, hardest parts only. Street only: on a treadmill the watch's distance is wrong. */
-function effortsOf(runs: ActivityRow[], profile: Profile, races: RaceDay[]): Effort[] {
+function effortsOf(runs: ActivityRow[], profile: Profile, races: RaceDay[]): RunEffort[] {
   const street = runs.filter((r) => r.sport === 'run' && r.surface === 'street');
   const raced = raceRuns(street, races);
-  return street.flatMap((r): Effort[] => {
+  return street.flatMap((r): RunEffort[] => {
     if (!r.laps) return [];
     const laps = JSON.parse(r.laps) as Lap[];
     const isAllOut = r.plan_kind === 'test' || raced.has(r.id);
     const exact = isAllOut ? allOutVdot(laps, raced.get(r.id)?.distanceM) : null;
-    if (exact !== null) return [{ date: r.date, low: exact, high: exact, allOut: true }];
+    if (exact !== null) return [{ id: r.id, date: r.date, low: exact, high: exact, allOut: true }];
     const range = effortVdot(laps, hardHrOf(profile));
-    return range ? [{ date: r.date, ...range, allOut: false }] : [];
+    return range ? [{ id: r.id, date: r.date, ...range, allOut: false }] : [];
   });
 }
 
@@ -153,7 +155,7 @@ export function vdotByDay(runs: ActivityRow[], profile: Profile, races: RaceDay[
   return (day) => vdotNow(efforts, day);
 }
 
-/** What one run proved by itself; null for an easy one or one on the treadmill. */
-export function runVdot(run: ActivityRow, profile: Profile): number | null {
-  return vdotNow(effortsOf([run], profile, []), run.date)?.vdot ?? null;
+/** What each run proved by itself, by id; easy and treadmill runs have none. `runs` holds every run of its days, to tell which one was the race. */
+export function runVdots(runs: ActivityRow[], profile: Profile, races: RaceDay[]): Map<string, number> {
+  return new Map(effortsOf(runs, profile, races).map((e) => [e.id, vdotNow([e], e.date)!.vdot]));
 }
