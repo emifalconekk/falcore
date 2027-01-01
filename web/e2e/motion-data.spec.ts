@@ -84,7 +84,7 @@ test('the check is drawn when the session reaches the watch, not when it was the
 
 test('a copied widget shows a check for a moment', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await mockApi(page);
+  await mockApi(page, { 'POST /native/token': () => ({ token: 'invented' }) });
   await page.goto('/ajustes/widgets');
   const widget = page.getByRole('button', { name: 'Copiar Corrida', exact: true });
   await expect(widget.locator('.widget-copied')).toHaveCSS('opacity', '0');
