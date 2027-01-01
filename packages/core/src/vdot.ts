@@ -3,8 +3,8 @@ import { isWork, type Lap } from './run-detail';
 
 const MIN_DISTANCE_M = 1500;
 const MAX_DISTANCE_M = 42195;
-// The watch measures a marathon a little long.
-const GPS_EXCESS = 1.02;
+// How far the watch's distance can be from the official one.
+const GPS_ERROR = 0.03;
 const MIN_VDOT = 20;
 const MAX_VDOT = 85;
 
@@ -28,26 +28,38 @@ export function vdotFromRace(distanceM: number, timeSec: number): number {
   return oxygenCost(distanceM / minutes) / fractionSustainable(minutes);
 }
 
-/**
- * VDOT of a test or a race from its watch laps: the best stretch of consecutive hard laps, so an easy trot before it
- * never counts, whether or not the watch had it as a warm-up. Null when no stretch fits the table.
- */
-export function allOutVdot(laps: Lap[]): number | null {
-  let best: number | null = null;
-  laps.forEach((_, first) => {
-    let meters = 0;
-    let seconds = 0;
-    for (const lap of laps.slice(first)) {
-      if (!isWork(lap)) break;
-      meters += lap.distance;
-      seconds += lap.duration;
-      if (seconds <= 0 || meters < MIN_DISTANCE_M || meters > MAX_DISTANCE_M * GPS_EXCESS) continue;
-      const vdot = vdotFromRace(Math.min(meters, MAX_DISTANCE_M), seconds);
-      if (vdot >= MIN_VDOT && vdot <= MAX_VDOT && (best === null || vdot > best)) best = vdot;
-    }
-  });
-  return best;
+/** The runs of consecutive hard laps. When the watch guided a workout, the laps after its last step are not part of it. */
+function hardBlocks(laps: Lap[]): Lap[][] {
+  const guided = laps.some((lap) => lap.wktStepIndex !== undefined);
+  const blocks: Lap[][] = [[]];
+  for (const lap of laps) {
+    if (isWork(lap) && (!guided || lap.wktStepIndex !== undefined)) blocks.at(-1)!.push(lap);
+    else blocks.push([]);
+  }
+  return blocks;
 }
+
+/**
+ * VDOT of a test or a race by its real distance and time. A race of known distance is the stretch of hard laps that covers
+ * it; any other effort goes up to the last hard lap, so slowing down at the end counts. An easy trot before it is left out.
+ * Null when no stretch fits the table.
+ */
+export function allOutVdot(laps: Lap[], raceDistanceM?: number | null): number | null {
+  const efforts = hardBlocks(laps).flatMap((block) =>
+    block.flatMap((_, first) => {
+      const ends = raceDistanceM ? block.map((_, i) => i + 1).slice(first) : [block.length];
+      return ends.map((end) => stretch(block.slice(first, end)));
+    }),
+  );
+  const vdots = efforts
+    .filter((e) => e.seconds > 0 && e.meters >= MIN_DISTANCE_M && e.meters <= MAX_DISTANCE_M * (1 + GPS_ERROR))
+    .filter((e) => !raceDistanceM || Math.abs(e.meters - raceDistanceM) <= raceDistanceM * GPS_ERROR)
+    .map((e) => vdotFromRace(Math.min(e.meters, MAX_DISTANCE_M), e.seconds))
+    .filter((vdot) => vdot >= MIN_VDOT && vdot <= MAX_VDOT);
+  return vdots.length ? Math.max(...vdots) : null;
+}
+
+const stretch = (laps: Lap[]) => ({ meters: laps.reduce((sum, l) => sum + l.distance, 0), seconds: laps.reduce((sum, l) => sum + l.duration, 0) });
 
 /** Race time in seconds that a given VDOT predicts; solved by bisection. */
 export function raceTimeForVdot(distanceM: number, vdot: number): number {

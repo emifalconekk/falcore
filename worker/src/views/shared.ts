@@ -40,7 +40,7 @@ export const SHAPE_DAYS = 180;
 
 export async function vdotOn(db: D1Database, profile: Profile, today: string): Promise<number | null> {
   const [runs, goals] = await Promise.all([activitiesBetween(db, addDays(today, -SHAPE_DAYS), today), allGoals(db)]);
-  return currentVdot(runs, today, profile, raceDates(goals));
+  return currentVdot(runs, today, profile, raceDays(goals));
 }
 
 export async function easyPaceNow(db: D1Database, profile: Profile, today: string): Promise<EasyPace | undefined> {
@@ -103,9 +103,11 @@ export function goalView(row: GoalRow, vdotNow: number | null): GoalView {
   };
 }
 
-/** Days of the race goals: a run that day is a race. */
-export function raceDates(goals: GoalRow[]): string[] {
-  return goals.filter((g) => g.kind === 'race' && g.date).map((g) => g.date!);
+export type RaceDay = { date: string; distanceM: number | null };
+
+/** The race goals with a day: the longest run that day is the race. */
+export function raceDays(goals: GoalRow[]): RaceDay[] {
+  return goals.filter((g) => g.kind === 'race' && g.date).map((g) => ({ date: g.date!, distanceM: g.distance_m }));
 }
 
 /** Training load per day of the window, rest days as zero, up to today. */
@@ -117,28 +119,30 @@ export function loadNow(runs: ActivityRow[], today: string): LoadPoint[] {
   return loadSeries(days);
 }
 
-/** The race of each race day: its longest run, as the warm-up may be recorded apart. */
-function raceRuns(runs: ActivityRow[], raceDates: string[]): Set<string> {
-  const longest = raceDates.map((date) => runs.filter((r) => r.date === date).sort((a, b) => (b.distance_m ?? 0) - (a.distance_m ?? 0))[0]);
-  return new Set(longest.flatMap((r) => (r ? [r.id] : [])));
+/** The run of each race, by id: the longest one of the day, as the warm-up may be recorded apart. */
+function raceRuns(runs: ActivityRow[], races: RaceDay[]): Map<string, RaceDay> {
+  return new Map(races.flatMap((race) => {
+    const [longest] = runs.filter((r) => r.date === race.date).sort((a, b) => (b.distance_m ?? 0) - (a.distance_m ?? 0));
+    return longest ? [[longest.id, race] as const] : [];
+  }));
 }
 
 /**
  * Current running shape: the last test or race of 6 weeks by its real time or, without one, its quality sessions, calibrated.
  * Street only: on a treadmill the watch's distance is wrong.
  */
-export function currentVdotDetail(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[]): VdotNow | null {
+export function currentVdotDetail(runs: ActivityRow[], today: string, profile: Profile, races: RaceDay[]): VdotNow | null {
   const street = runs.filter((r) => r.sport === 'run' && r.surface === 'street' && r.duration_s !== null);
-  const races = raceRuns(street, raceDates);
+  const raced = raceRuns(street, races);
   const samples = street.flatMap((r) => {
-    const isAllOut = r.plan_kind === 'test' || races.has(r.id);
-    const allOut = isAllOut && r.laps ? allOutVdot(JSON.parse(r.laps) as Lap[]) : null;
+    const isAllOut = r.plan_kind === 'test' || raced.has(r.id);
+    const allOut = isAllOut && r.laps ? allOutVdot(JSON.parse(r.laps) as Lap[], raced.get(r.id)?.distanceM) : null;
     const vdot = r.effective_vdot ?? allOut;
     return vdot === null ? [] : [{ date: r.date, vdot, durationSec: r.duration_s!, counts: isAllOut || r.plan_kind === 'quality', allOut }];
   });
   return qualityVdot(samples, today, profile.vdotCalibration);
 }
 
-export function currentVdot(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[]): number | null {
-  return currentVdotDetail(runs, today, profile, raceDates)?.vdot ?? null;
+export function currentVdot(runs: ActivityRow[], today: string, profile: Profile, races: RaceDay[]): number | null {
+  return currentVdotDetail(runs, today, profile, races)?.vdot ?? null;
 }

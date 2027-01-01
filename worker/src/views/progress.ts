@@ -15,7 +15,7 @@ import {
 import { readProfile, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, gymBetween } from '../db/queries';
 import type { ActivityRow, GymRow } from '../db/rows';
-import { currentVdot, currentVdotDetail, goalView, loadNow, raceDates, SHAPE_DAYS } from './shared';
+import { currentVdot, currentVdotDetail, goalView, loadNow, raceDays, SHAPE_DAYS, type RaceDay } from './shared';
 import { raceGoalView, sleepGoalDetails } from './goals';
 
 const WEEKS_SHOWN = 12;
@@ -63,7 +63,7 @@ function efficiencySeries(activities: ActivityRow[], profile: Profile): Progress
     .filter((p): p is { date: string; ef: number } => p.ef !== null);
 }
 
-function vdotSeries(runs: ActivityRow[], profile: Profile, today: string, races: string[]) {
+function vdotSeries(runs: ActivityRow[], profile: Profile, today: string, races: RaceDay[]) {
   return weekStarts(today, WEEKS_SHOWN)
     .map((week) => ({ date: week, vdot: currentVdot(runs, addDays(week, 6), profile, races) }))
     .filter((p): p is { date: string; vdot: number } => p.vdot !== null);
@@ -86,7 +86,7 @@ export async function buildProgress(db: D1Database, today: string): Promise<Prog
   const from = addDays(today, -SHAPE_DAYS);
   const [year, gym, goals] = await Promise.all([activitiesBetween(db, addDays(today, -EFFICIENCY_DAYS), today), gymBetween(db, from, today), allGoals(db)]);
   const runs = year.filter((a) => a.sport === 'run' && a.date >= from);
-  const races = raceDates(goals);
+  const races = raceDays(goals);
   const now = currentVdotDetail(runs, today, profile, races);
   const vdot = now?.vdot ?? null;
   const weekly = vdotSeries(runs, profile, today, races);

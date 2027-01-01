@@ -2,7 +2,7 @@ import { addDays, mondayOf, periodSeries, periodStart, type Combine, type Period
 import { readProfile } from '../db/profile';
 import { activitiesBetween, allGoals, daysBetween } from '../db/queries';
 import type { DayRow } from '../db/rows';
-import { currentVdot, raceDates } from './shared';
+import { currentVdot, raceDays } from './shared';
 
 const COMBINE: Record<SeriesMetric, Combine> = { hrv: 'mean', restingHr: 'mean', sleepScore: 'mean', steps: 'mean', weight: 'mean', vdot: 'mean', km: 'sum' };
 
@@ -30,7 +30,7 @@ const READERS: Record<SeriesMetric, Reader> = {
   // Each day's VDOT looks back at the runs before it, so read them all.
   vdot: async (db, from, today) => {
     const [profile, runs, goals] = await Promise.all([readProfile(db), activitiesBetween(db, BEFORE_ANY_DATA, today), allGoals(db)]);
-    const races = raceDates(goals);
+    const races = raceDays(goals);
     const firstRun = runs[0]?.date ?? today;
     const samples = [];
     for (let d = from > firstRun ? from : firstRun; d <= today; d = addDays(d, 1)) samples.push({ date: d, value: currentVdot(runs, d, profile, races) });
