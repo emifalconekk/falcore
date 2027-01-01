@@ -172,7 +172,7 @@ export type ProgressView = {
     vdot: number | null;
     /** Missing in a copy the phone saved before it existed, as `fast` and `slow` below. */
     vdotRange?: VdotRange | null;
-    /** True when no hard street run is left in the last 6 weeks. */
+    /** True when the last run it counts is older than 6 weeks. */
     vdotStale: boolean;
     /** Date of the last run it counts; null without a VDOT. */
     vdotFrom: string | null;

@@ -26,25 +26,25 @@ function useProgress() {
 }
 
 function VdotStaleNotice({ from }: { from: string }) {
-  return <div className="banner warn" role="status"><span>{`Dato viejo: viene de tu corrida del ${shortDate(from)}. No hubo corridas fuertes en la calle en 6 semanas.`}</span></div>;
+  return <div className="banner warn" role="status"><span>{`Dato viejo: viene de tu corrida del ${shortDate(from)}. Un 5K a fondo lo actualiza.`}</span></div>;
 }
 
 export function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] }) {
   const running = useProgress();
   const races = goals.filter((g) => g.vdotNeeded !== null);
   const top = Math.max(60, ...races.map((g) => Math.ceil(g.vdotNeeded! / 5) * 5 + 5));
-  const range = running?.vdotRange ?? { low: vdot, high: vdot };
+  const range = running?.vdotRange ?? { low: vdot, high: vdot, estimated: false };
   const series = running?.vdotSeries ?? [];
   return (
     <>
       <div className="row" style={{ justifyContent: 'center' }}>
         <Gauge value={vdot} min={30} max={top} text={num(vdot, 1)} marks={races.map((g, i) => ({ value: g.vdotNeeded!, color: GOAL_COLORS[i % 3]! }))} />
       </div>
-      <p className="mut">Sale de tus mejores tramos fuertes en la calle de las últimas 6 semanas, por distancia y tiempo. La entrada en calor y las suaves no lo bajan. Si hubo un test o una carrera, manda el último.</p>
+      <p className="mut">Manda tu último test o carrera en la calle, hasta 12 semanas después. Solo lo sube un tramo fuerte posterior que demuestre más. Sin test, sale de tus mejores tramos fuertes de las últimas 6 semanas. Las suaves no lo mueven.</p>
       {running?.vdotStale && running.vdotFrom && <VdotStaleNotice from={running.vdotFrom} />}
       <Section title="Lo que podrías correr hoy">
         {RACES.map((r) => <Kv key={r.label} label={r.label}>{raceRange(r.m, range)}</Kv>)}
-        {range.low !== range.high && <p className="mut3">El tiempo más lento ya lo demostraste en un tramo seguido. El más rápido suma tus repeticiones sin las pausas.</p>}
+        <p className="mut3">{range.estimated ? 'Es una estimación de tus sesiones fuertes: un 5K a fondo la confirma o la corrige.' : 'Sale de tu último test o carrera.'} El margen crece cada semana sin un test.</p>
       </Section>
       {races.length > 0 && (
         <Section title="Tus metas">

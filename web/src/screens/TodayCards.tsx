@@ -51,7 +51,7 @@ function Vdot({ vdot, range, goals, open }: { vdot: number; range: VdotRange; go
       <div className="row" style={{ gap: 16 }}>
         <Gauge value={vdot} min={30} max={top} text={num(vdot, 1)} marks={races.map((g, i) => ({ value: g.vdotNeeded!, color: GOAL_COLORS[i % 3]! }))} />
         <div>
-          <div className="mut">5K hoy</div>
+          <div className="mut">{range.estimated ? '5K hoy, estimado' : '5K hoy'}</div>
           <div className="sv">{raceRange(5000, range)}</div>
         </div>
       </div>
@@ -162,7 +162,7 @@ export function TodayCardView({ card, data, open }: { card: TodayCard; data: Tod
           onMove={data.upcoming.moveOptions.length ? () => open(MOVE_SHEET) : undefined} />
       ) : <Empty card="run" text="No hay corrida hoy ni mañana en el plan." />;
     case 'vdot':
-      return w.vdot === null ? <Empty card="vdot" text="Hace falta una corrida fuerte en la calle para calcularlo." /> : <Vdot vdot={w.vdot} range={w.vdotRange ?? { low: w.vdot, high: w.vdot }} goals={data.goals} open={open} />;
+      return w.vdot === null ? <Empty card="vdot" text="Hace falta una corrida fuerte en la calle para calcularlo." /> : <Vdot vdot={w.vdot} range={w.vdotRange ?? { low: w.vdot, high: w.vdot, estimated: false }} goals={data.goals} open={open} />;
     case 'sueno':
       return (
         <DetailCard card="sueno" onOpen={open}>

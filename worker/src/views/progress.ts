@@ -95,7 +95,7 @@ export async function buildProgress(db: D1Database, today: string): Promise<Prog
   return {
     running: {
       vdot,
-      vdotRange: now && { low: now.low, high: now.high },
+      vdotRange: now && { low: now.low, high: now.high, estimated: now.estimated },
       vdotStale: now?.stale ?? false,
       vdotFrom: now?.from ?? null,
       vdotSeries: weekly,

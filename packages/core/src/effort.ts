@@ -9,6 +9,11 @@ const GPS_ERROR = 0.03;
 const MIN_REP_S = 120;
 // Daniels: fitness changes in about 6 weeks.
 const WINDOW_DAYS = 42;
+// A test outlives a session: dropping it at 6 weeks would lower the number with no loss of fitness.
+const TEST_DAYS = 84;
+// A rule of thumb, in VDOT points: about 1 % of the time for the watch and the day, then about 0.4 % more per week.
+const TEST_MARGIN = 0.5;
+const MARGIN_PER_WEEK = 0.2;
 
 type Stretch = { meters: number; seconds: number; hr: number | null };
 
@@ -59,8 +64,9 @@ export function allOutVdot(laps: Lap[], raceDistanceM?: number | null): number |
   return best(blocks.flatMap(everyStretch).map(stretchOf).filter((s) => Math.abs(s.meters - raceDistanceM) <= raceDistanceM * GPS_ERROR));
 }
 
+/** Where the real value may be. `estimated`: it comes from sessions, not from a test or a race. */
+export type VdotRange = { low: number; high: number; estimated: boolean };
 /** `low` is proven in one go; `high` is what the reps of a session would give without their pauses. */
-export type VdotRange = { low: number; high: number };
 export type EffortRange = { low: number | null; high: number };
 
 /** The reps of each workout step joined, without the pauses between them. */
@@ -87,21 +93,36 @@ export function effortVdot(laps: Lap[], hardHr: number): EffortRange | null {
 
 /** What one run proved. `allOut`: a test or a race, one exact value. */
 export type Effort = EffortRange & { date: string; allOut: boolean };
-/** `vdot` is the middle of the range. `from` is the last run it counts; `stale` when that run is older than 6 weeks. */
+/** `from` is the last run it counts; `stale` when that run is older than 6 weeks. */
 export type VdotNow = VdotRange & { vdot: number; stale: boolean; from: string };
 
-/** Current VDOT: the last test or race of 6 weeks or, without one, the best efforts. An easier session never lowers it. */
-export function vdotNow(efforts: Effort[], today: string): VdotNow | null {
-  const past = efforts.filter((e) => e.date <= today).sort((a, b) => a.date.localeCompare(b.date));
-  const last = past.at(-1);
-  if (!last) return null;
-  const stale = daysUntil(last.date, today) > WINDOW_DAYS;
-  const end = stale ? last.date : today;
-  const recent = past.filter((e) => daysUntil(e.date, end) <= WINDOW_DAYS);
-  const measured = recent.filter((e) => e.allOut).at(-1);
-  const counted = measured ? [measured] : recent;
+/** The value with its margin on `today`, when its last run is from `from`. */
+function withMargin(low: number, high: number, from: string, today: string, estimated: boolean): VdotNow {
+  const days = daysUntil(from, today);
+  const margin = TEST_MARGIN + (MARGIN_PER_WEEK * days) / 7;
+  return { vdot: (low + high) / 2, low: low - margin, high: high + margin, estimated, stale: days > WINDOW_DAYS, from };
+}
+
+/** The last test or race, raised by a later session only when one of its stretches proves more. */
+function fromTest(test: Effort, later: Effort[], today: string): VdotNow {
+  const top = later.reduce((best, e) => ((e.low ?? 0) > best.low! ? e : best), test);
+  return withMargin(top.low!, top.low!, top.date, today, top !== test);
+}
+
+/** The best sessions of 6 weeks; an easier one never lowers it. */
+function fromSessions(past: Effort[], today: string): VdotNow {
+  const last = past.at(-1)!.date;
+  const end = daysUntil(last, today) > WINDOW_DAYS ? last : today;
+  const counted = past.filter((e) => daysUntil(e.date, end) <= WINDOW_DAYS);
   const high = Math.max(...counted.map((e) => e.high));
   const proven = counted.map((e) => e.low).filter((low) => low !== null);
-  const low = proven.length ? Math.max(...proven) : high;
-  return { vdot: (low + high) / 2, low, high, stale, from: counted.at(-1)!.date };
+  return withMargin(proven.length ? Math.max(...proven) : high, high, last, today, true);
+}
+
+/** Current VDOT: from the last test or race of 12 weeks or, without one, from the best sessions. */
+export function vdotNow(efforts: Effort[], today: string): VdotNow | null {
+  const past = efforts.filter((e) => e.date <= today).sort((a, b) => a.date.localeCompare(b.date));
+  if (!past.length) return null;
+  const test = past.filter((e) => e.allOut && daysUntil(e.date, today) <= TEST_DAYS).at(-1);
+  return test ? fromTest(test, past.filter((e) => e.date > test.date), today) : fromSessions(past, today);
 }

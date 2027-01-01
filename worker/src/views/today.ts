@@ -32,7 +32,7 @@ function widgets(day: DayRow | undefined, lastWeek: DayRow[], shape: VdotNow | n
     hrvWeekly: day?.hrv_weekly ?? null,
     hrvRange: day?.hrv_balanced_low && day.hrv_balanced_high ? [day.hrv_balanced_low, day.hrv_balanced_high] : null,
     vdot: shape?.vdot ?? null,
-    vdotRange: shape && { low: shape.low, high: shape.high },
+    vdotRange: shape && { low: shape.low, high: shape.high, estimated: shape.estimated },
     loadRatio,
     steps: day?.steps ?? null,
   };

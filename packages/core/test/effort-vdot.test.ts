@@ -39,31 +39,53 @@ describe('effortVdot: what a run proves by its distances and times', () => {
   });
 });
 
-describe('vdotNow: the best efforts of the last 6 weeks', () => {
+describe('vdotNow: the last test, raised only by a better effort, always with a margin', () => {
   const TODAY = '2030-03-06';
-  const session = (date: string, low: number, high: number) => ({ date, low, high, allOut: false });
+  const session = (date: string, low: number | null, high: number) => ({ date, low, high, allOut: false });
+  const test = (date: string, vdot: number) => ({ date, low: vdot, high: vdot, allOut: true });
+  const width = (efforts: Parameters<typeof vdotNow>[0], today: string) => { const now = vdotNow(efforts, today)!; return now.high - now.low; };
 
-  it('a weaker session does not lower it, and the value is the middle of the range', () => {
-    expect(vdotNow([session('2030-02-20', 42, 44), session('2030-03-04', 38, 39)], TODAY)).toEqual({ vdot: 43, low: 42, high: 44, stale: false, from: '2030-03-04' });
+  it('the last test or race sets the value, and a weaker session does not move it', () => {
+    const now = vdotNow([test('2030-03-06', 44), test('2030-02-10', 46), session('2030-03-06', 40, 43)], TODAY)!;
+    expect(now).toMatchObject({ vdot: 44, low: 43.5, high: 44.5, estimated: false, stale: false, from: '2030-03-06' });
+  });
+
+  it('a later session raises it only by what it proves in one go', () => {
+    expect(vdotNow([test('2030-02-20', 44), session('2030-03-04', 45, 48)], TODAY)).toMatchObject({ vdot: 45, estimated: true, from: '2030-03-04' });
+    expect(vdotNow([test('2030-02-20', 44), session('2030-03-04', null, 48)], TODAY)).toMatchObject({ vdot: 44, estimated: false, from: '2030-02-20' });
+    expect(vdotNow([session('2030-02-10', 45, 48), test('2030-02-20', 44)], TODAY)).toMatchObject({ vdot: 44, estimated: false });
+  });
+
+  it('the margin grows every week without a new test', () => {
+    const efforts = [test('2030-01-09', 44)];
+    expect(width(efforts, '2030-01-09')).toBeCloseTo(1, 5);
+    expect(width(efforts, '2030-02-06')).toBeCloseTo(2.6, 5);
+  });
+
+  it('a test keeps its value for 12 weeks, marked old after 6', () => {
+    const efforts = [test('2030-01-09', 44), session('2030-03-30', 40, 41)];
+    expect(vdotNow(efforts, '2030-02-20')).toMatchObject({ vdot: 44, stale: false });
+    expect(vdotNow(efforts, '2030-02-21')).toMatchObject({ vdot: 44, stale: true });
+    expect(vdotNow(efforts, '2030-04-03')).toMatchObject({ vdot: 44, stale: true });
+    expect(vdotNow(efforts, '2030-04-04')).toMatchObject({ vdot: 40.5, estimated: true });
+  });
+
+  it('without a test, it is the middle of the best efforts of 6 weeks, and a weaker session does not lower it', () => {
+    const now = vdotNow([session('2030-02-20', 42, 44), session('2030-03-06', 38, 39)], TODAY)!;
+    expect(now).toMatchObject({ vdot: 43, low: 41.5, high: 44.5, estimated: true, stale: false, from: '2030-03-06' });
   });
 
   it('short reps never raise what is proven in one go; alone, they are the only value there is', () => {
-    const shortReps = { date: '2030-03-02', low: null, high: 45, allOut: false };
-    expect(vdotNow([session('2030-02-20', 42, 42), shortReps], TODAY)).toMatchObject({ low: 42, high: 45 });
-    expect(vdotNow([shortReps], TODAY)).toMatchObject({ vdot: 45, low: 45, high: 45 });
+    expect(vdotNow([session('2030-02-20', 42, 42), session('2030-03-06', null, 45)], TODAY)).toMatchObject({ vdot: 43.5 });
+    expect(vdotNow([session('2030-03-06', null, 45)], TODAY)).toMatchObject({ vdot: 45 });
   });
 
-  it('forgets what is older than 6 weeks and ignores what comes after the day', () => {
-    expect(vdotNow([session('2030-01-01', 50, 52), session('2030-03-01', 40, 40), session('2030-03-07', 60, 60)], TODAY)).toMatchObject({ low: 40, high: 40 });
+  it('forgets sessions older than 6 weeks and ignores what comes after the day', () => {
+    expect(vdotNow([session('2030-01-01', 50, 52), session('2030-03-01', 40, 40), test('2030-03-07', 60)], TODAY)).toMatchObject({ vdot: 40 });
   });
 
   it('with no effort in 6 weeks it keeps the last value, marked old', () => {
-    expect(vdotNow([session('2029-12-20', 42, 44), session('2030-01-10', 40, 41)], TODAY)).toEqual({ vdot: 43, low: 42, high: 44, stale: true, from: '2030-01-10' });
-  });
-
-  it('the last test or race leaves one value, and a later session does not move it', () => {
-    const test = (date: string, vdot: number) => ({ date, low: vdot, high: vdot, allOut: true });
-    expect(vdotNow([test('2030-03-02', 44), test('2030-02-10', 46), session('2030-03-04', 45, 48)], TODAY)).toEqual({ vdot: 44, low: 44, high: 44, stale: false, from: '2030-03-02' });
+    expect(vdotNow([session('2029-12-20', 42, 44), session('2030-01-10', 40, 41)], TODAY)).toMatchObject({ vdot: 43, stale: true, from: '2030-01-10' });
   });
 
   it('with no effort at all there is no VDOT', () => {
