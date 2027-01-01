@@ -1,4 +1,5 @@
 // What a run proves by its real distances and times, read from the watch laps.
+import { addDays } from './plan';
 import { daysUntil } from './today-insights';
 import { isWork, type Lap } from './run-detail';
 import { MAX_DISTANCE_M, MAX_VDOT, MIN_DISTANCE_M, MIN_VDOT, vdotFromRace } from './vdot';
@@ -117,7 +118,9 @@ function fromTest(test: Effort, later: Effort[], today: string): VdotNow {
 /** The best efforts of 6 weeks; an easier one never lowers it. */
 function fromSessions(past: Effort[], today: string): VdotNow {
   const last = past.at(-1)!.date;
-  const end = daysUntil(last, today) > WINDOW_DAYS ? last : today;
+  // With nothing new, the window stops on the last day that session counted, so older ones never come back.
+  const lastValid = addDays(last, WINDOW_DAYS);
+  const end = lastValid < today ? lastValid : today;
   const counted = past.filter((e) => daysUntil(e.date, end) <= WINDOW_DAYS);
   const fast = counted.reduce((best, e) => (e.high >= best.high ? e : best));
   const proven = counted.filter((e) => e.low !== null);

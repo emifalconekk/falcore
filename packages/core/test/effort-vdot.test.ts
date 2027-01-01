@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { effortVdot, vdotFromRace, vdotNow, type Lap } from '../src';
+import { addDays, effortVdot, vdotFromRace, vdotNow, type Lap } from '../src';
 
 const HARD_HR = 165;
 const lap = (intensityType: string, wktStepIndex: number | undefined, distance: number, duration: number, averageHR: number): Lap => ({ intensityType, wktStepIndex, distance, duration, averageHR });
@@ -99,7 +99,14 @@ describe('vdotNow: the last test, raised only by a better effort, always with a 
   });
 
   it('with no effort in 6 weeks it keeps the last value, marked old', () => {
-    expect(vdotNow([session('2029-12-20', 42, 44), session('2030-01-10', 40, 41)], TODAY)).toMatchObject({ vdot: 43, stale: true, from: '2029-12-20' });
+    expect(vdotNow([session('2029-12-20', 42, 44), session('2030-01-10', 40, 41)], TODAY)).toMatchObject({ vdot: 40.5, stale: true, from: '2030-01-10' });
+  });
+
+  it('never goes up without a new run', () => {
+    const efforts = [session('2030-01-01', 44, 44), session('2030-01-31', 40, 40)];
+    const days = Array.from({ length: 90 }, (_, i) => addDays('2030-01-31', i));
+    const values = days.map((day) => vdotNow(efforts, day)!.vdot);
+    expect(values.every((v, i) => i === 0 || v <= values[i - 1]!)).toBe(true);
   });
 
   it('with no effort at all there is no VDOT', () => {
