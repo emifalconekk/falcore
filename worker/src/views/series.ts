@@ -6,6 +6,8 @@ import { currentVdot, raceDates } from './shared';
 
 const COMBINE: Record<SeriesMetric, Combine> = { hrv: 'mean', restingHr: 'mean', sleepScore: 'mean', steps: 'mean', weight: 'mean', vdot: 'mean', km: 'sum' };
 
+const BEFORE_ANY_DATA = '0000-01-01';
+
 type Reader = (db: D1Database, from: string, today: string) => Promise<Sample[]>;
 
 const withValue = (s: { date: string; value: number | null }): s is Sample => s.value !== null;
@@ -27,21 +29,19 @@ const READERS: Record<SeriesMetric, Reader> = {
     (await activitiesBetween(db, from, today)).filter((a) => a.sport === 'run').map((a) => ({ date: a.date, value: (a.distance_m ?? 0) / 1000 })),
   // Each day's VDOT looks back at the runs before it, so read them all.
   vdot: async (db, from, today) => {
-    const [profile, runs, goals] = await Promise.all([readProfile(db), activitiesBetween(db, '0000-01-01', today), allGoals(db)]);
+    const [profile, runs, goals] = await Promise.all([readProfile(db), activitiesBetween(db, BEFORE_ANY_DATA, today), allGoals(db)]);
     const races = raceDates(goals);
+    const firstRun = runs[0]?.date ?? today;
     const samples = [];
-    for (let d = from; d <= today; d = addDays(d, 1)) samples.push({ date: d, value: currentVdot(runs, d, profile, races) });
+    for (let d = from > firstRun ? from : firstRun; d <= today; d = addDays(d, 1)) samples.push({ date: d, value: currentVdot(runs, d, profile, races) });
     return samples.filter(withValue);
   },
 };
 
-async function firstSyncedDate(db: D1Database): Promise<string | null> {
-  return (await db.prepare('SELECT MIN(date) AS date FROM days').first<{ date: string | null }>())?.date ?? null;
-}
-
 export async function buildSeries(db: D1Database, metric: SeriesMetric, period: Period, today: string): Promise<SeriesView> {
-  const firstDate = await firstSyncedDate(db);
   // From the period's first Monday, so a weekly chart's first week is whole.
-  const samples = await READERS[metric](db, mondayOf(periodStart(period, today, firstDate)), today);
+  const from = period === 'all' ? BEFORE_ANY_DATA : mondayOf(periodStart(period, today, null));
+  const samples = await READERS[metric](db, from, today);
+  const firstDate = samples[0]?.date ?? null;
   return { metric, period, points: periodSeries(samples, { period, today, firstDate, combine: COMBINE[metric] }) };
 }
