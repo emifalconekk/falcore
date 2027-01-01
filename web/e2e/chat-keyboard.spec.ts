@@ -65,3 +65,19 @@ test('leaving the chat with the keyboard open does not take the tab bar away', a
   await page.getByRole('button', { name: 'Atrás' }).click();
   await expect(page.getByRole('navigation', { name: 'Secciones' })).toBeVisible();
 });
+
+test('follows the page when iOS pushes it after the keyboard opened, without saying so', async ({ page }) => {
+  const pushed = 340;
+  await openChat(page, 24);
+  await keyboard(page, KEYBOARD);
+  await expect(page.getByRole('navigation', { name: 'Secciones' })).toBeHidden();
+  await page.evaluate((top) => { (window.visualViewport as unknown as FakeView).offsetTop = top; }, pushed);
+  const visibleEnd = pushed + page.viewportSize()!.height - KEYBOARD;
+  const gap = async () => {
+    const composer = (await page.locator('.composer').boundingBox())!;
+    return visibleEnd - (composer.y + composer.height);
+  };
+  await expect.poll(gap).toBeLessThanOrEqual(16);
+  expect(await gap()).toBeGreaterThanOrEqual(4);
+  expect((await page.getByRole('heading', { name: 'Umbral' }).boundingBox())!.y).toBeGreaterThanOrEqual(pushed);
+});
