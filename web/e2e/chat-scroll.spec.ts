@@ -29,3 +29,26 @@ test('a long chat scrolls its messages, never the page', async ({ page }) => {
   expect(last.y + last.height).toBeLessThanOrEqual(composer.y);
   expect(await at()).toEqual(before);
 });
+
+test('a chat slides in from the list whole, with its box on the tab bar', async ({ page }) => {
+  await mockApi(page, {
+    'GET /threads': () => [{ id: 't7', title: 'Umbral', kind: 'free', updatedAt: '2030-03-05T12:00:00Z', pinned: false, preview: null }],
+    'GET /threads/t7': () => chat(40),
+  });
+  await page.goto('/chat');
+  // Stops the slide where it starts.
+  await page.addStyleTag({ content: '*{animation-play-state:paused !important}' });
+  await page.getByRole('link', { name: /Umbral/ }).click();
+  await expect(page.locator('.composer')).toBeAttached();
+  const composer = (await page.locator('.composer').boundingBox())!;
+  const tabs = (await page.getByRole('navigation', { name: 'Secciones' }).boundingBox())!;
+  expect(composer.y + composer.height).toBeCloseTo(tabs.y, 0);
+});
+
+test('a chat that could not load leaves air under its title', async ({ page }) => {
+  await mockApi(page, { 'GET /threads/t7': (route) => route.fulfill({ status: 500, body: '{}' }) });
+  await page.goto('/chat/t7');
+  const notice = (await page.locator('.pinned-screen').getByRole('alert').boundingBox())!;
+  const bar = (await page.locator('.pinned-bar').boundingBox())!;
+  expect(notice.y - (bar.y + bar.height)).toBeGreaterThanOrEqual(16);
+});

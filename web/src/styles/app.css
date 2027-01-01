@@ -369,8 +369,9 @@ html:not([data-sliding]) .tabbar a:active .ic{transform:scale(.88);transition-de
 @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
 
 /* ---- Screens: deeper slides in from the right, back from the left, a tab rises in place ---- */
-.m-forward{animation:m-forward var(--duration-fast) var(--ease-smooth-out)}
-.m-back{animation:m-back var(--duration-fast) var(--ease-smooth-out)}
+/* The screen itself moves, not its wrapper: a chat is `fixed` and would shrink to nothing inside a moving one. */
+.m-forward>*{animation:m-forward var(--duration-fast) var(--ease-smooth-out)}
+.m-back>*{animation:m-back var(--duration-fast) var(--ease-smooth-out)}
 @keyframes m-forward{from{opacity:0;transform:translateX(16px)}}
 @keyframes m-back{from{opacity:0;transform:translateX(-16px)}}
 .m-tab section>*{animation:rise var(--duration-medium) var(--ease-smooth-out) both}

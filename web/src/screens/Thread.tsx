@@ -150,8 +150,8 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   const placeholder = offline ? 'Sin conexión' : pending ? 'Esperá la respuesta' : coach.state === 'capped' && coach.resetsOn ? `El coach vuelve el ${Number(coach.resetsOn.slice(8))}/${Number(coach.resetsOn.slice(5, 7))}` : 'Escribí';
   return (
     <Screen title={data?.title ?? 'Charla'} back="/chat" pinned>
-      {!data && <Pending error={error} onRetry={reload} />}
       <div ref={log} className="chatlog">
+        {!data && <Pending error={error} onRetry={reload} />}
         {data && <CoachBanner coach={coach} />}
         {data?.messages.map((m, i) => (m.role === 'user' ? (
           <div key={m.id} className="bub me" style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
