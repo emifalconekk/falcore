@@ -3,7 +3,7 @@ import { coachClient } from '../coach/client';
 import { localDate, localTime } from '../dates';
 import { dailyBackup } from './backup';
 import type { Env } from '../env';
-import { syncGarmin, type GarminSyncResult } from './garmin';
+import { syncGarmin, syncOlderDays, type GarminSyncResult } from './garmin';
 import { mcpCaller } from './mcp-client';
 import { syncOpenGym } from './opengym';
 import { reconcilePlan } from './plan-status';
@@ -18,6 +18,7 @@ export type SyncReport = { garmin: GarminSyncResult | string; openGym: number | 
 const GARMIN_DAYS = 3;
 // First sync fills more history; 10 days keeps one run under the Workers subrequest limit.
 const GARMIN_FIRST_DAYS = 10;
+const OLDER_DAYS = 3;
 
 export async function logged<T>(db: D1Database, source: string, task: () => Promise<T>): Promise<T | string> {
   try {
@@ -53,8 +54,12 @@ export async function syncAll(env: Env, fetcher: typeof fetch = fetch): Promise<
   await coachOnItsOwn(env, today);
   await phoneNotice(env, fetcher);
   await logged(env.DB, 'backup', () => dailyBackup(env.DB, env.BACKUPS, today));
-  // Last: the map can wait for the next sync, the notices and the copy cannot.
-  if (env.GARMIN_URL && env.GARMIN_KEY) await logged(env.DB, 'run_tracks', () => syncRunTracks(env.DB, mcpCaller(env.GARMIN_URL!, env.GARMIN_KEY!, fetcher)));
+  // Last: the map and the old days can wait for the next sync, the notices and the copy cannot.
+  if (env.GARMIN_URL && env.GARMIN_KEY) {
+    const call = mcpCaller(env.GARMIN_URL, env.GARMIN_KEY, fetcher);
+    await logged(env.DB, 'run_tracks', () => syncRunTracks(env.DB, call));
+    await logged(env.DB, 'older_days', () => syncOlderDays(env.DB, call, OLDER_DAYS));
+  }
   return { garmin, openGym, weather };
 }
 
