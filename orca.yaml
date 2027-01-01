@@ -1,0 +1,5 @@
+# Orca runs setup in every new worktree (as .cmd on Windows).
+# Tabs do not wait for setup, so none here may need node_modules.
+scripts:
+  setup: npm ci
+setupAgentStartupPolicy: wait-for-setup

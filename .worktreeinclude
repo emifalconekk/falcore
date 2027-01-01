@@ -1,0 +1,2 @@
+# Git-ignored files Orca copies from the main checkout into every new worktree.
+worker/.dev.vars
