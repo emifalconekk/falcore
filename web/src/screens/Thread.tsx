@@ -137,6 +137,8 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
   useEffect(() => {
     if (unsaved || !first || sentFirst.current) return;
     sentFirst.current = true;
+    // The browser keeps it with the page: loading the page again would send it again.
+    window.history.replaceState({ ...window.history.state, usr: null }, '');
     void send(first);
   });
 
