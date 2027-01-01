@@ -29,8 +29,11 @@ export function vdotShape(samples: VdotSample[], today: string, calibration: num
 // Daniels: current fitness comes from quality sessions, tests and races of the last 6 weeks.
 const QUALITY_WINDOW_DAYS = 42;
 
-/** `counts`: a quality session, a test or a race; easy runs never move the current VDOT. */
-export type QualitySample = VdotSample & { counts: boolean };
+/**
+ * `counts`: a quality session, a test or a race; easy runs never move the current VDOT.
+ * `allOut`: the VDOT of a test or a race by its real time. It is a measure, not an estimate, so it takes no calibration.
+ */
+export type QualitySample = VdotSample & { counts: boolean; allOut?: number | null };
 /** `from` is the date of the session it comes from when only an old one is left; null when it had to fall back to every run. */
 export type VdotNow = { vdot: number; stale: boolean; from: string | null };
 
@@ -38,13 +41,15 @@ export function vdotNow(samples: QualitySample[], today: string, calibration: nu
   const past = samples.filter((s) => daysUntil(s.date, today) >= 0);
   const quality = past.filter((s) => s.counts).sort((a, b) => a.date.localeCompare(b.date));
   const recent = quality.filter((s) => daysUntil(s.date, today) <= QUALITY_WINDOW_DAYS);
+  const measured = recent.filter((s) => typeof s.allOut === 'number').at(-1);
+  if (measured) return { vdot: measured.allOut!, stale: false, from: measured.date };
   if (recent.length) {
     const weight = recent.reduce((sum, s) => sum + s.durationSec, 0);
     const vdot = (recent.reduce((sum, s) => sum + s.vdot * s.durationSec, 0) / weight) * calibration;
     return { vdot, stale: false, from: recent.at(-1)!.date };
   }
   const last = quality.at(-1);
-  if (last) return { vdot: last.vdot * calibration, stale: true, from: last.date };
+  if (last) return { vdot: last.allOut ?? last.vdot * calibration, stale: true, from: last.date };
   const shape = vdotShape(past, today, calibration);
   return shape === null ? null : { vdot: shape, stale: true, from: null };
 }

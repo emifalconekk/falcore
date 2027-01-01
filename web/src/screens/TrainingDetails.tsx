@@ -41,7 +41,7 @@ export function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] })
       <div className="row" style={{ justifyContent: 'center' }}>
         <Gauge value={vdot} min={30} max={top} text={num(vdot, 1)} marks={races.map((g, i) => ({ value: g.vdotNeeded!, color: GOAL_COLORS[i % 3]! }))} />
       </div>
-      <p className="mut">Cuentan las sesiones de calidad, los tests y las carreras de las últimas 6 semanas, si fueron en la calle: en la cinta el reloj mide mal la distancia. Las suaves no lo mueven.</p>
+      <p className="mut">Cuentan las sesiones de calidad, los tests y las carreras de las últimas 6 semanas, si fueron en la calle: en la cinta el reloj mide mal la distancia. Si hubo un test o una carrera, manda el último, por su tiempo real. Las suaves no lo mueven.</p>
       {running?.vdotStale && <VdotStaleNotice from={running.vdotFrom} />}
       <Section title="Lo que podrías correr hoy">
         <Stats items={RACES.map((r) => [r.label, clock(raceTimeForVdot(r.m, vdot))])} />

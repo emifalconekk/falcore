@@ -18,7 +18,7 @@ import { gymOn, readProfile, readSetting, type Profile } from '../db/profile';
 import { activitiesBetween, allGoals, daysBetween, gymBetween, lastSyncAt, planBetween, threadIdFor } from '../db/queries';
 import type { ActivityRow, DayRow, PlanRow } from '../db/rows';
 import { runPace } from './run-pace';
-import { currentVdot, easyPaceOf, goalView, loadNow, raceDates, sessionView, SHAPE_DAYS } from './shared';
+import { currentVdot, easyPaceOf, goalView, loadNow, raceDays, sessionView, SHAPE_DAYS } from './shared';
 
 function widgets(day: DayRow | undefined, lastWeek: DayRow[], vdot: number | null, loadRatio: number | null): TodayView['widgets'] {
   return {
@@ -155,7 +155,7 @@ export async function buildToday(db: D1Database, today: string, now?: string): P
     db.prepare('SELECT date, kg FROM weights WHERE date BETWEEN ? AND ? ORDER BY date').bind(addDays(today, -WEIGHT_DAYS), today).all<{ date: string; kg: number }>(),
   ]);
   const day = days.find((d) => d.date === today);
-  const vdot = currentVdot(runs, today, profile, raceDates(goals));
+  const vdot = currentVdot(runs, today, profile, raceDays(goals));
   const loadRatio = loadNow(runs, today).at(-1)?.ratio ?? null;
   const runRow = plan.find((p) => p.date === today);
   const gymName = gymOn(profile, today);

@@ -12,7 +12,7 @@ import type { ActivityRow, PlanRow } from '../db/rows';
 import { readRunDetail } from '../db/run-detail';
 import { buildSeries } from '../views/series';
 import { treadmillSpeed } from '../views/run-pace';
-import { currentVdot, raceDates } from '../views/shared';
+import { currentVdot, raceDays } from '../views/shared';
 
 const NOT_BUILT = 'No se pudo armar ese bloque.';
 const NO_DETAIL = 'Esta corrida no tiene vueltas ni FC guardadas.';
@@ -133,7 +133,7 @@ const BLOCKS: Record<string, Builder> = {
       const session = plan.find((p) => p.date === date);
       return { date, run: session ? session.status : null, gym: gym.some((g) => g.date === date) };
     });
-    const races = raceDates(goals);
+    const races = raceDays(goals);
     const before = currentVdot(runs, addDays(monday, -1), profile, races);
     const after = currentVdot(runs, sunday < today ? sunday : today, profile, races);
     const slept = days.map((d) => d.sleep_seconds).filter((s): s is number => s !== null);
