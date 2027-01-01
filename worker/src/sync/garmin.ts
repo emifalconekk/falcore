@@ -1,6 +1,7 @@
 import { addDays } from '@panel/core';
 import { readProfile } from '../db/profile';
 import { upsert } from '../db/upsert';
+import type { DayRow } from '../db/rows';
 import { activityRow, dayRow, type GarminActivity, type GarminHrv, type GarminSleep, type GarminSummary } from './garmin-map';
 import type { ToolCaller } from './mcp-client';
 
@@ -23,11 +24,24 @@ async function knownIds(db: D1Database, ids: string[]): Promise<Set<string>> {
   return new Set(results.map((r) => r.id));
 }
 
+/** What a failed call does: `orNull` leaves its readings empty; `orFail` makes the whole day fail, to ask for it again. */
+type Settle = <T>(promise: Promise<T>) => Promise<T | null>;
+const orFail: Settle = (promise) => promise;
+
 /** The night with its stages. The detail is heavy, so it is only asked for when the short answer left the stages out. */
-async function nightOf(call: ToolCaller, date: string): Promise<GarminSleep | null> {
-  const night = await orNull(call<GarminSleep>('get_sleep_data', { date }));
-  if (typeof night?.sleepLevels !== 'string') return night;
-  return (await orNull(call<GarminSleep>('get_sleep_data', { date, detailed: true }))) ?? night;
+async function nightOf(call: ToolCaller, date: string, settle: Settle): Promise<GarminSleep> {
+  const night = await call<GarminSleep>('get_sleep_data', { date });
+  if (typeof night.sleepLevels !== 'string') return night;
+  return (await settle(call<GarminSleep>('get_sleep_data', { date, detailed: true }))) ?? night;
+}
+
+async function readDay(call: ToolCaller, date: string, settle: Settle): Promise<DayRow> {
+  const [sleep, hrv, summary] = await Promise.all([
+    settle(nightOf(call, date, settle)),
+    settle(call<GarminHrv>('get_hrv_data', { date })),
+    settle(call<GarminSummary>('get_daily_summary', { date })),
+  ]);
+  return dayRow(date, sleep, hrv, summary, new Date().toISOString());
 }
 
 /** Pulls the last `days` days (today included) of activities, sleep, HRV and daily totals. */
@@ -42,19 +56,23 @@ export async function syncGarmin(db: D1Database, call: ToolCaller, today: string
   // Saved before reading the days: a problem with one night must not hold back a run.
   if (activityStatements.length > 0) await db.batch(activityStatements);
 
-  const now = new Date().toISOString();
-  const dates = Array.from({ length: days }, (_, i) => addDays(from, i));
-  const dayRows = await Promise.all(
-    dates.map(async (date) => {
-      const [sleep, hrv, summary] = await Promise.all([
-        nightOf(call, date),
-        orNull(call<GarminHrv>('get_hrv_data', { date })),
-        orNull(call<GarminSummary>('get_daily_summary', { date })),
-      ]);
-      return dayRow(date, sleep, hrv, summary, now);
-    }),
-  );
+  const dayRows = await Promise.all(Array.from({ length: days }, (_, i) => readDay(call, addDays(from, i), orNull)));
   // A Garmin call that failed leaves its columns null: the readings the day already had stay.
   await db.batch(dayRows.map((d) => upsert(db, 'days', 'date', d, { keepKnown: true })));
   return { days: dayRows.length, activities: rows.length, newRunIds: rows.filter((r) => r.sport === 'run' && !known.has(r.id)).map((r) => r.id) };
+}
+
+/**
+ * Fills the days before the first sync, `count` at a time and going back to the first stored activity. Returns how many came.
+ * All of them or none: the oldest stored day says where to go on, so a day that failed cannot be skipped.
+ */
+export async function syncOlderDays(db: D1Database, call: ToolCaller, count: number): Promise<number> {
+  const stored = await db.prepare('SELECT (SELECT MIN(date) FROM days) AS oldest, (SELECT MIN(date) FROM activities) AS start').first<{ oldest: string | null; start: string | null }>();
+  if (!stored?.oldest || !stored.start) return 0;
+  const { oldest, start } = stored;
+  const dates = Array.from({ length: count }, (_, i) => addDays(oldest, -1 - i)).filter((date) => date >= start);
+  if (!dates.length) return 0;
+  const rows = await Promise.all(dates.map((date) => readDay(call, date, orFail)));
+  await db.batch(rows.map((d) => upsert(db, 'days', 'date', d, { keepKnown: true })));
+  return rows.length;
 }
