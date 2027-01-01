@@ -5,7 +5,7 @@ import { isDate } from '../dates';
 import { readSetting } from '../db/profile';
 import { exerciseName, gymForCoach, gymNames } from '../db/gym';
 import { activitiesBetween, daysBetween, gymBetween, planBetween } from '../db/queries';
-import type { ActivityRow } from '../db/rows';
+import type { ActivityRow, DayRow, GymRow, PlanRow } from '../db/rows';
 
 type Tool = Anthropic.Beta.Messages.BetaTool;
 
@@ -17,9 +17,9 @@ const RANGE = {
 } as const;
 
 export const TOOLS: Tool[] = [
-  { name: 'get_days', description: 'Sleep, HRV, resting HR, Body Battery, calories and steps per day (max 62 days).', input_schema: RANGE },
-  { name: 'get_activities', description: 'Runs, walks and strength sessions with distance, time, HR, load and effective VDOT (max 62 days).', input_schema: RANGE },
-  { name: 'get_plan', description: 'Planned runs with their status (planned, done, missed) and gym days (max 62 days).', input_schema: RANGE },
+  { name: 'get_days', description: 'Sleep, HRV, resting HR, Body Battery, calories and steps per day (max 62 days). A field that is missing has no reading. The times of each sleep stage are in the night card.', input_schema: RANGE },
+  { name: 'get_activities', description: 'Runs, walks and strength sessions with distance, time, HR, load and effective VDOT (max 62 days). A field that is missing has no reading.', input_schema: RANGE },
+  { name: 'get_plan', description: 'Planned runs with their status (planned, done, missed), their steps and the surface of the version sent to the watch (on_watch), and the gym sessions done (max 62 days).', input_schema: RANGE },
   {
     name: 'get_forecast',
     description:
@@ -95,10 +95,25 @@ export const TOOLS: Tool[] = [
 
 const MAX_DAYS = 62;
 
-/** A run's laps and 5-second samples would fill the context; the series and hr cards give the coach what they say. */
-function forCoach({ laps: _laps, hr_samples: _samples, analyzed_at: _analyzed, ...activity }: ActivityRow): Partial<ActivityRow> {
-  return activity;
+/** Every token of a lookup is paid again with the chat: only what has a value, with one decimal at most. */
+function lean(row: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(row).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => [key, typeof value === 'number' ? Math.round(value * 10) / 10 : value]),
+  );
 }
+
+/** The stages piece by piece reach the coach through the night card. */
+const dayForCoach = ({ sleep_levels: _levels, synced_at: _synced, ...day }: DayRow) => lean(day);
+
+/** A run's laps and 5-second samples would fill the context; the series and hr cards give the coach what they say. */
+const activityForCoach = ({ laps: _laps, hr_samples: _samples, analyzed_at: _analyzed, ...activity }: ActivityRow) => lean(activity);
+
+function planForCoach({ detail, watch_sent, watch_workout_id: _workout, ...session }: PlanRow) {
+  const sent = watch_sent ? (JSON.parse(watch_sent) as { surface: string }).surface : null;
+  return lean({ ...session, steps: JSON.parse(detail) as unknown, on_watch: sent });
+}
+
+const gymDayForCoach = ({ date, name, sets, duration_s }: GymRow) => lean({ date, name, sets, duration_s });
 
 function validRange(input: { from?: unknown; to?: unknown }): input is { from: string; to: string } {
   if (!isDate(input.from) || !isDate(input.to) || input.from > input.to) return false;
@@ -134,9 +149,9 @@ export async function runTool(db: D1Database, name: string, input: Record<string
     return days.length ? ok(days) : { content: 'no forecast stored for that day; it covers today and the next 6 days', isError: false };
   }
   if (!validRange(input)) return { content: `from/to must be dates, from <= to, at most ${MAX_DAYS} days apart`, isError: true };
-  if (name === 'get_days') return ok(await daysBetween(db, input.from, input.to));
-  if (name === 'get_activities') return ok((await activitiesBetween(db, input.from, input.to)).map(forCoach));
+  if (name === 'get_days') return ok((await daysBetween(db, input.from, input.to)).map(dayForCoach));
+  if (name === 'get_activities') return ok((await activitiesBetween(db, input.from, input.to)).map(activityForCoach));
   if (name === 'get_gym') return ok(await gymForCoach(db, input.from, input.to));
-  if (name === 'get_plan') return ok({ runs: await planBetween(db, input.from, input.to), gym: await gymBetween(db, input.from, input.to) });
+  if (name === 'get_plan') return ok({ runs: (await planBetween(db, input.from, input.to)).map(planForCoach), gym: (await gymBetween(db, input.from, input.to)).map(gymDayForCoach) });
   return { content: `unknown tool ${name}`, isError: true };
 }
