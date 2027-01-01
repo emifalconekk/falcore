@@ -37,6 +37,7 @@ function Steps({ connected, onDisconnected }: { connected: boolean; onDisconnect
         <li>Tocá un widget de acá abajo: se copia su script.</li>
         <li>Abrí Scriptable, pegalo en un script nuevo y ponele un nombre.</li>
         <li>En el iPhone agregá un widget de Scriptable del mismo tamaño, mantenelo apretado, tocá Editar widget y elegí ese script.</li>
+        <li>En Atajos creá uno llamado Falcore con la acción Abrir URL y esta dirección: <span style={{ overflowWrap: 'anywhere' }}>{`webapp://${location.host}/`}</span>. Así, al tocar el widget se abre la app.</li>
       </ol>
       <div className="btns">
         {/* A link, not a redirect: iOS only opens another app from a tap. */}

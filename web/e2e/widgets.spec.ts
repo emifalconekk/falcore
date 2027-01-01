@@ -14,6 +14,13 @@ test('Settings opens the gallery', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Abrir Scriptable' })).toHaveAttribute('href', 'scriptable:///add');
 });
 
+test('the steps give the shortcut that opens the app from a widget', async ({ page }) => {
+  await openGallery(page);
+  const step = page.getByRole('listitem').filter({ hasText: 'Atajos' });
+  await expect(step).toContainText('Falcore');
+  await expect(step).toContainText('webapp://localhost:4173/');
+});
+
 /** A panel that hands out a key and remembers whether there is one. */
 async function openGallery(page: import('@playwright/test').Page, connected = false) {
   await mockApi(page, {
