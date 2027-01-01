@@ -11,9 +11,14 @@ export class ApiError extends Error {
 // Past this, a read counts as no signal. Changes have no limit: the coach can take long to answer.
 const READ_TIMEOUT_MS = 10_000;
 
+let changing = 0;
+/** True while a change is on its way to the server. */
+export const changeOnItsWay = () => changing > 0;
+
 /** A read that gets no answer means there is no signal; any answer, even an error, means there is. */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const reading = !init.method;
+  if (!reading) changing++;
   try {
     const response = await fetch(`/api${path}`, {
       ...init,
@@ -33,6 +38,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   } catch (e) {
     if (reading && !(e instanceof ApiError)) setOffline(true);
     throw e;
+  } finally {
+    if (!reading) changing--;
   }
 }
 
