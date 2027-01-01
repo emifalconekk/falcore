@@ -13,7 +13,7 @@ const FAMILY = { small: 'small', medium: 'medium', large: 'large', wide: 'access
 it.each(WIDGETS.map((w) => [w.id, FAMILY[w.size]] as const))('%s draws in its size and opens the panel', async (id, family) => {
   const phone = fakePhone({ answers: online(), parameter: id, family });
   await run(ORIGIN, 'key');
-  expect(phone.widget!.url).toBe(`${ORIGIN.replace('https:', 'webapp:')}/`);
+  expect(phone.widget!.url).toBe('shortcuts://run-shortcut?name=Falcore');
   expect(phone.widget!.images + phone.widget!.texts.length).toBe(1);
   expect(phone.requests).toEqual([{ url: TODAY, headers: { Authorization: 'Bearer key' } }]);
   expect(phone.widget!.refreshAfterDate!.getTime()).toBeGreaterThan(Date.now() + 25 * 60_000);

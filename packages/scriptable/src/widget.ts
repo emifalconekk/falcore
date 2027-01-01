@@ -54,8 +54,8 @@ async function readToday(origin: string, key: string): Promise<{ view: TodayView
   return { view, staleDate: shortDate(view.date) };
 }
 
-/** Apple does not document this link: it opens the web app added from Safari, where https opens a Safari tab. */
-const installedApp = (origin: string) => `${origin.replace(/^https?:/, 'webapp:')}/`;
+/** Emilio's own shortcut opens the installed web app: iOS lets only Shortcuts do it, and https opens a Safari tab. */
+const OPEN_APP = 'shortcuts://run-shortcut?name=Falcore';
 
 /** `copied` is the widget the script was copied for; a name typed in Parameter wins. */
 export async function run(origin: string, key: string, copied = ''): Promise<void> {
@@ -70,7 +70,7 @@ export async function run(origin: string, key: string, copied = ''): Promise<voi
     if (!(error instanceof Notice)) throw error;
     widget.addText(error.message).minimumScaleFactor = 0.6;
   }
-  widget.url = installedApp(origin);
+  widget.url = OPEN_APP;
   widget.refreshAfterDate = new Date(Date.now() + REFRESH_MS);
   Script.setWidget(widget);
   if (config.runsInApp) await widget[present]();

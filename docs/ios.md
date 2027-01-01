@@ -6,7 +6,7 @@ The widgets Emilio uses run in [Scriptable](https://apps.apple.com/uy/app/script
 - A name in Scriptable's Parameter (`sueno`, or `sueno claro` with a style) wins over the script's own widget.
 - `packages/core/src/widgets/` draws every widget as plain shapes. The panel shows them as SVG and `packages/scriptable/` paints them on the iPhone, so a widget is written once.
 - The pasted code downloads `/widgets.js` from the panel and keeps a copy, so design changes arrive without pasting again.
-- A tap opens the web app through `webapp://`, which Apple does not document and the simulator rejects. It needs Falcore added to the home screen from Safari; if iOS drops it, use the plain `https` address in `packages/scriptable/src/widget.ts`.
+- A tap runs the iPhone shortcut named `Falcore`, whose only action is Abrir URL with `webapp://<panel host>/`. That opens the web app added to the home screen. Apple does not document the link and only Shortcuts can open it: Safari says the address is invalid. If iOS drops it, set `widget.url` to the panel's `https` address in `packages/scriptable/src/widget.ts`.
 - Each script's key can only read `GET /api/native/today`. It renews itself while in use; Desconectar stops them all.
 
 To add a widget, add one entry to `home.ts` or `lock.ts` and run the tests: they check that it fits its frame with full and empty data.
