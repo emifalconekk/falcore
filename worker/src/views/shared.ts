@@ -117,10 +117,10 @@ export function loadNow(runs: ActivityRow[], today: string): LoadPoint[] {
 
 const COUNTING_KINDS = new Set(['quality', 'test']);
 
-/** Current running shape: quality sessions, tests and races of the last 6 weeks, calibrated. */
+/** Current running shape: quality sessions, tests and races of the last 6 weeks, calibrated. Street only: on a treadmill the watch's distance is wrong. */
 export function currentVdotDetail(runs: ActivityRow[], today: string, profile: Profile, raceDates: string[]): VdotNow | null {
   const samples = runs
-    .filter((r) => r.sport === 'run' && r.effective_vdot !== null && r.duration_s !== null)
+    .filter((r) => r.sport === 'run' && r.surface === 'street' && r.effective_vdot !== null && r.duration_s !== null)
     .map((r) => ({
       date: r.date,
       vdot: r.effective_vdot!,
