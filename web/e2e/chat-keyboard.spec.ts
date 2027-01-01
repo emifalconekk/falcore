@@ -81,3 +81,45 @@ test('follows the page when iOS pushes it after the keyboard opened, without say
   expect(await gap()).toBeGreaterThanOrEqual(4);
   expect((await page.getByRole('heading', { name: 'Umbral' }).boundingBox())!.y).toBeGreaterThanOrEqual(pushed);
 });
+
+/** Writes on the page how the chat box was last focused from the app. */
+const watchFocus = (page: Page) => page.addInitScript(() => {
+  const focus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (options) {
+    if (this.tagName === 'TEXTAREA') document.documentElement.dataset.focused = JSON.stringify(options ?? {});
+    focus.call(this, options);
+  };
+});
+
+// When iOS focuses the box itself, it first moves the whole page up to show it, and on a real iPhone it can stay there (#290).
+test('tapping the box puts the cursor in it and asks the browser not to move the page', async ({ page }) => {
+  await watchFocus(page);
+  await openChat(page, 24);
+  const box = page.getByRole('textbox', { name: 'Mensaje' });
+  await box.tap();
+  await expect(box).toBeFocused();
+  await expect(page.locator('html')).toHaveAttribute('data-focused', '{"preventScroll":true}');
+  await page.keyboard.type('hola');
+  await expect(box).toHaveValue('hola');
+});
+
+test('with the cursor in the box, a tap still places it inside the text', async ({ page }) => {
+  await openChat(page, 24);
+  const box = page.getByRole('textbox', { name: 'Mensaje' });
+  await box.tap();
+  await page.keyboard.type('hola');
+  await box.tap({ position: { x: 14, y: 22 } });
+  await page.keyboard.type('X');
+  await expect(box).toHaveValue('Xhola');
+});
+
+test('in an empty chat, whose box starts with the cursor in it, a tap does not let the page move either', async ({ page }) => {
+  await watchFocus(page);
+  await mockApi(page);
+  await page.goto('/chat/nueva');
+  const box = page.getByRole('textbox', { name: 'Mensaje' });
+  await expect(box).toBeFocused();
+  await page.evaluate(() => { delete document.documentElement.dataset.focused; });
+  await box.tap();
+  await expect(page.locator('html')).toHaveAttribute('data-focused', '{"preventScroll":true}');
+});

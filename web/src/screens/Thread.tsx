@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import type { ChatPart, CoachStatus } from '@panel/core';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiError, useApi } from '../lib/api';
@@ -99,12 +99,20 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
 
   // An empty chat is waiting for the question.
   useEffect(() => {
-    if (empty) box.current?.focus();
+    if (empty) box.current?.focus({ preventScroll: true });
   }, [empty]);
 
   useEffect(() => {
     log.current!.scrollTop = log.current!.scrollHeight;
   }, [data, pending, keyboard]);
+
+  /** When iOS focuses the box itself, it moves the whole page to show it and can leave it there; focused from here, it stays put. */
+  function focusInPlace(event: MouseEvent<HTMLTextAreaElement>) {
+    // With the cursor already in the text, the tap is to move it.
+    if (document.activeElement === event.currentTarget && (keyboard || draft)) return;
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
+  }
 
   /** A message that did not arrive stays in its place, ready to resend. */
   async function send(text: string) {
@@ -186,7 +194,7 @@ export function Thread({ unsaved = false }: { unsaved?: boolean }) {
       </div>
       <form className="composer" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="composer-pill">
-        <textarea ref={box} rows={1} value={draft} disabled={Boolean(pending) || silent} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} aria-label="Mensaje" />
+        <textarea ref={box} rows={1} onMouseDown={focusInPlace} value={draft} disabled={Boolean(pending) || silent} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} aria-label="Mensaje" />
         <button type="submit" className="btn icon pri" aria-label="Enviar" disabled={!draft.trim() || Boolean(pending) || silent}><Icon name="send" /></button>
         </div>
       </form>
