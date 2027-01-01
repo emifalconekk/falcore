@@ -26,8 +26,8 @@ function useProgress() {
 
 function VdotStaleNotice({ from }: { from: string | null }) {
   const text = from
-    ? `Dato viejo: viene de tu sesión del ${shortDate(from)}. No hubo calidad, tests ni carreras en 6 semanas.`
-    : 'Dato viejo: no hay sesiones de calidad, tests ni carreras, así que sale de todas tus corridas.';
+    ? `Dato viejo: viene de tu sesión del ${shortDate(from)}. No hubo calidad, tests ni carreras en la calle en 6 semanas.`
+    : 'Dato viejo: no hay sesiones de calidad, tests ni carreras en la calle, así que sale de todas tus corridas ahí.';
   return <div className="banner warn" role="status"><span>{text}</span></div>;
 }
 
@@ -41,7 +41,7 @@ export function VdotDetail({ vdot, goals }: { vdot: number; goals: GoalView[] })
       <div className="row" style={{ justifyContent: 'center' }}>
         <Gauge value={vdot} min={30} max={top} text={num(vdot, 1)} marks={races.map((g, i) => ({ value: g.vdotNeeded!, color: GOAL_COLORS[i % 3]! }))} />
       </div>
-      <p className="mut">Cuentan las sesiones de calidad, los tests y las carreras de las últimas 6 semanas; las suaves no lo mueven.</p>
+      <p className="mut">Cuentan las sesiones de calidad, los tests y las carreras de las últimas 6 semanas, si fueron en la calle: en la cinta el reloj mide mal la distancia. Las suaves no lo mueven.</p>
       {running?.vdotStale && <VdotStaleNotice from={running.vdotFrom} />}
       <Section title="Lo que podrías correr hoy">
         <Stats items={RACES.map((r) => [r.label, clock(raceTimeForVdot(r.m, vdot))])} />
