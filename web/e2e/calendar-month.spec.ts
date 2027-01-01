@@ -54,6 +54,18 @@ test('each run is a circle with its km: full when done, an outline to do, dashed
   await expect(missed.locator('svg')).toHaveCount(1);
 });
 
+test('a test has its own mark, a double ring, and its own words', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(`${TODAY}T15:00:00Z`));
+  const run = calendar.find((d) => d.run)!.run!;
+  const day = (date: string, kind: string, status: string) => ({ ...calendar[0]!, date, run: { ...run, id: date, date, kind, status }, gym: null, done: { runs: [], gym: false } });
+  await mockApi(page, { 'GET /calendar': () => [day('2030-03-02', 'test', 'missed'), day('2030-03-04', 'test', 'done'), day('2030-03-20', 'test', 'planned'), day('2030-03-21', 'quality', 'planned')] });
+  await page.goto('/calendario');
+  const mark = (name: RegExp) => page.getByRole('button', { name }).locator('.calrun');
+  for (const name of [/^Sábado 2 mar, test salteado/, /^Lunes 4 mar, test hecho/, /^Miércoles 20 mar, test planificado/]) await expect(mark(name)).not.toHaveCSS('outline-style', 'none');
+  await expect(mark(/^Jueves 21 mar, corrida planificada/)).toHaveCSS('outline-style', 'none');
+  await expect(page.getByRole('list', { name: 'Referencias del calendario' })).toContainText('Test');
+});
+
 test('the gym is a dot under the run: full when done, an outline to do', async ({ page }) => {
   await openCalendar(page);
   const dot = (name: RegExp) => page.getByRole('button', { name }).locator('.calgym');

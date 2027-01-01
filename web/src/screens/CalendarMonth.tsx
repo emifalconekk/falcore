@@ -29,11 +29,16 @@ const runState = (day: CalendarDay, today: string): State =>
 const gymState = (day: CalendarDay, today: string): State | null =>
   day.done.gym ? 'done' : !day.gym ? null : day.date < today ? 'missed' : 'todo';
 
+const RUN_WORDS: Record<'run' | 'test', Record<State, string>> = {
+  run: { done: 'corrida hecha', missed: 'corrida salteada', todo: 'corrida planificada' },
+  test: { done: 'test hecho', missed: 'test salteado', todo: 'test planificado' },
+};
+
 /** The same status the marks show, in words, for screen readers (never color alone). */
 export function statusWords(day: CalendarDay | undefined, today: string): string {
   if (!day) return '';
   const words: string[] = [];
-  if (day.run) words.push({ done: 'corrida hecha', missed: 'corrida salteada', todo: 'corrida planificada' }[runState(day, today)]);
+  if (day.run) words.push(RUN_WORDS[day.run.kind === 'test' ? 'test' : 'run'][runState(day, today)]);
   else if (day.done.runs.length) words.push('corrida extra');
   const gym = gymState(day, today);
   if (gym) words.push({ done: 'gimnasio hecho', missed: 'gimnasio salteado', todo: 'gimnasio planificado' }[gym]);
@@ -42,7 +47,7 @@ export function statusWords(day: CalendarDay | undefined, today: string): string
 
 const dayKm = (day: CalendarDay | undefined) => (day?.done.runs ?? []).reduce((sum, r) => sum + (r.distanceKm ?? 0), 0);
 
-/** The day's run as a circle: bigger for the long one, full once done, with its km inside (about how many, until it is run). */
+/** The day's run as a circle: bigger for the long one, with a second ring for a test, full once done, with its km inside (about how many, until it is run). */
 function RunMark({ day, today }: { day: CalendarDay; today: string }) {
   if (!day.run && day.done.runs.length === 0) return null;
   const state = day.run ? runState(day, today) : 'done';
@@ -116,6 +121,7 @@ export function MonthLegend() {
       <li><span className="calrun done" />Hecha</li>
       <li><span className="calrun" />Falta</li>
       <li><span className="calrun quality done" />Calidad</li>
+      <li><span className="calrun test done" />Test</li>
       <li><span className="calgym done" />Gimnasio</li>
     </ul>
   );
