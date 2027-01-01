@@ -13,8 +13,8 @@ Board columns: **Todo** → **In Progress** (a chat is on it) → **Ready** (PR 
 
 ## Steps
 
-1. **Tidy the board:** `board.sh sweep` moves to Done every Ready or In Progress card whose issue is already closed.
-2. **Pick the issue:** `board.sh next` prints the open Todo issue with the lowest Orden that nothing open blocks. If it prints nothing, tell Emilio there is no issue ready to start (say which ones are blocked and by what) and stop. If Emilio named an issue, use that one instead, but check its blockers first.
+1. **Tidy the board:** `board.sh sweep` moves to Done every Ready or In Progress card whose issue is already closed. Then look at the open issues labeled `needs: emilio`: if he already answered in the comments, remove the label so `next` offers the issue again.
+2. **Pick the issue:** `board.sh next` prints the open Todo issue with the lowest Orden that nothing open blocks and that does not wait for Emilio (`needs: emilio`). If it prints nothing, tell Emilio there is no issue ready to start (say which ones are blocked and by what, and which wait for his answer) and stop. If Emilio named an issue, use that one instead, but check its blockers first.
 3. **Claim it:** `board.sh move N "In Progress"`, so a parallel chat skips it.
 4. **Start from fresh main:** `git fetch origin`, then a new branch from `origin/main` named `issue-N-short-slug`. Use a worktree if the main checkout has someone else's work in progress.
 5. **Read before writing:** the issue, every issue it links, and its mock if it has one (the claude.ai artifact links open with the claude-artifacts `read_artifact` tool). Read the code it touches. Only if a technical question is still open after reading, ask the `investigador` subagent.
