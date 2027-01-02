@@ -43,8 +43,10 @@ export type ActivityRow = {
   elevation_gain: number | null;
   training_load: number | null;
   aerobic_te: number | null;
+  /** What the athlete logged on the watch: the face from 1 to 5 and the effort from 1 to 10. */
   feel: number | null;
   rpe: number | null;
+  feel_read?: number | null;
   temp_c: number | null;
   analyzed_at: string | null;
   /** JSON: the watch laps (Lap[]) and the heart rate every 5 s (Sample[]); null until fetched. */

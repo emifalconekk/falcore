@@ -162,6 +162,24 @@ tr.current td{font-weight:600;color:var(--tx)}
 .an{font-size:var(--fs-body);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .an .tag{margin-left:8px;font-weight:400}
 .am{font-size:var(--fs-label);line-height:1.4;color:var(--tx2);margin-top:2px;overflow-wrap:anywhere}
+/* How a run felt: small in the list, the five faces in its sheet. */
+.face{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;color:#5e5e64}
+.face.on{stroke-width:2}
+.an-row{display:flex;align-items:center;gap:10px}
+.an-row .an{flex:1;min-width:0}
+.an-row>.ic{color:var(--mid)}
+.feel-mark{flex:none;display:flex;align-items:center;gap:4px;font-size:var(--fs-label);color:var(--soft)}
+.feel-mark .face{width:26px;height:26px}
+/* As wide as a 10, so the faces line up. */
+.feel-mark>span{min-width:2ch}
+.faces{display:flex;justify-content:space-between}
+.feel-row{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.feel-row>span{color:var(--soft)}
+.feel-row b{font-weight:600}
+.faces+.feel-row{margin-top:8px}
+.effort-bar{display:flex;gap:4px}
+.effort-bar i{flex:1;height:10px;border-radius:3px;background:var(--fill2)}
+.effort-bar .on{background:var(--soft)}
 .goal{padding:12px 0}
 .goal>div:first-child:not(.row){min-width:0}
 .mem-section{margin:16px 0 2px;font-size:var(--fs-title);font-weight:600}

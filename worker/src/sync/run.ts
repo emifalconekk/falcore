@@ -10,6 +10,7 @@ import { reconcilePlan } from './plan-status';
 import { sendDueNotice } from './notices';
 import { vapidKeys } from './vapid';
 import { syncRunDetail } from './run-detail';
+import { syncRunFeel } from './run-feel';
 import { syncRunTracks } from './run-tracks';
 import { syncWeather } from './weather';
 
@@ -54,9 +55,10 @@ export async function syncAll(env: Env, fetcher: typeof fetch = fetch): Promise<
   await coachOnItsOwn(env, today);
   await phoneNotice(env, fetcher);
   await logged(env.DB, 'backup', () => dailyBackup(env.DB, env.BACKUPS, today));
-  // Last: the map and the old days can wait for the next sync, the notices and the copy cannot.
+  // Last: how a run felt, the map and the old days can wait for the next sync, the notices and the copy cannot.
   if (env.GARMIN_URL && env.GARMIN_KEY) {
     const call = mcpCaller(env.GARMIN_URL, env.GARMIN_KEY, fetcher);
+    await logged(env.DB, 'run_feel', () => syncRunFeel(env.DB, call, today));
     await logged(env.DB, 'run_tracks', () => syncRunTracks(env.DB, call));
     await logged(env.DB, 'older_days', () => syncOlderDays(env.DB, call, OLDER_DAYS));
   }

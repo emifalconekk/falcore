@@ -99,7 +99,7 @@ export type TodayView = {
   history: DayTrend[];
   /** Monday to Sunday of this week. */
   week: { date: string; kind: 'quality' | 'long' | 'easy' | 'test' | null; status: 'planned' | 'done' | 'missed' | null; km: number }[];
-  lastRun: {
+  lastRun: RunFeel & {
     id: string; date: string; name: string; km: number; durationSec: number; paceSecPerKm: number | null;
     avgHr: number | null; load: number | null; aerobicTe: number | null; vdot: number | null;
     /** The run's one chat, once any button opened it; the verdict is the analysis's first sentence. */
@@ -151,7 +151,10 @@ export type ActivityDetail = {
   threadId: string | null; analyzed: boolean;
 };
 
-export type ActivityView = {
+/** The face (1 to 5) and the effort (1 to 10) logged on the watch. Missing in a copy the phone saved before they existed. */
+export type RunFeel = { feel?: number | null; rpe?: number | null };
+
+export type ActivityView = RunFeel & {
   id: string;
   date: string;
   sport: 'run' | 'walk' | 'strength' | 'other';

@@ -1,5 +1,5 @@
 // Messages the coach writes on its own: one per new run, and the Sunday summary.
-import { addDays, mondayOf, runTemplate, weekTemplate, type ReplyTemplate } from '@panel/core';
+import { addDays, FEEL_NAMES, mondayOf, runTemplate, weekTemplate, type ReplyTemplate } from '@panel/core';
 import { threadIdFor } from '../db/queries';
 import type { ActivityRow, PlanRow } from '../db/rows';
 import { coachReply, type CoachClient } from './reply';
@@ -23,13 +23,20 @@ export async function runThread(db: D1Database, activityId: string): Promise<str
   return (await threadIdFor(db, 'workout', activityId)) ?? (await createThread(db, 'workout', run.name, activityId));
 }
 
+/** What the athlete logged on the watch, and what to do with it; empty when nothing was logged. */
+function feltLine({ feel, rpe }: Pick<ActivityRow, 'feel' | 'rpe'>): string {
+  const logged = [rpe && `esfuerzo ${rpe} de 10`, feel && `sensación ${FEEL_NAMES[feel - 1]}`].filter(Boolean);
+  if (!logged.length) return '';
+  return ` El atleta cargó en el reloj: ${logged.join(' y ')}. Decí si eso va con el pulso, el ritmo y lo que pedía el plan.`;
+}
+
 /** Writes the analysis in the run's chat, once. `note` is what Emilio added (e.g. the treadmill speed). Null if already analyzed. */
 export async function analyzeRun(db: D1Database, client: CoachClient, activityId: string, today: string, note?: string): Promise<string | null> {
   const run = await db.prepare('SELECT * FROM activities WHERE id = ?').bind(activityId).first<ActivityRow>();
   if (!run || run.analyzed_at) return null;
   const threadId = (await runThread(db, activityId))!;
   const clarified = note?.trim() ? ` Aclaración del atleta: "${note.trim()}".` : '';
-  const prompt = `Analizá la corrida ${activityId} del ${run.date} ("${run.name}").${clarified} Mirá el plan de esa semana y corridas parecidas de las últimas semanas antes de opinar.`;
+  const prompt = `Analizá la corrida ${activityId} del ${run.date} ("${run.name}").${clarified}${feltLine(run)} Mirá el plan de esa semana y corridas parecidas de las últimas semanas antes de opinar.`;
   const session = await db.prepare('SELECT kind FROM plan_sessions WHERE activity_id = ?').bind(activityId).first<Pick<PlanRow, 'kind'>>();
   await kickoff(db, client, threadId, prompt, runTemplate(session?.kind ?? null, activityId, await runDetailFacts(db, activityId)), today, 'run_analysis');
   await db.prepare('UPDATE activities SET analyzed_at = ? WHERE id = ?').bind(new Date().toISOString(), activityId).run();

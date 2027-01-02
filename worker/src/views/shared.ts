@@ -81,6 +81,8 @@ export function activityView(row: ActivityRow, threadId: string | null, paceSecP
     paceSecPerKm,
     avgHr: row.avg_hr,
     load: row.training_load,
+    feel: row.feel,
+    rpe: row.rpe,
     threadId,
   };
 }

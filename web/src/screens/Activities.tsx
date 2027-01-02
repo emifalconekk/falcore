@@ -4,6 +4,7 @@ import { useRunChat } from '../lib/runChat';
 import { clock, longDate, num, pace, shortDate, whole } from '../lib/format';
 import { ChatParts } from '../ui/ChatParts';
 import { Icon } from '../ui/Icon';
+import { FeelMark, FeelSection } from '../ui/RunFeel';
 import { Pending, Screen } from '../ui/Screen';
 import { Sheet, useSheetParam } from '../ui/Sheet';
 import { Kv, Section, Stats } from '../ui/SheetParts';
@@ -26,7 +27,8 @@ function ActivitySheetBody({ id }: { id: string }) {
         ['Ritmo', a.paceSecPerKm === null ? '—' : pace(a.paceSecPerKm)],
         ['FC media', a.avgHr === null ? '—' : `${whole(a.avgHr)} lpm`],
       ]} />
-      <Section title="Esfuerzo y clima">
+      <FeelSection feel={a.feel} rpe={a.rpe} />
+      <Section title="Carga y clima">
         <Kv label="Carga de entrenamiento">{a.load === null ? '—' : whole(a.load)}</Kv>
         {a.sport === 'run' && <Kv label="Efecto aeróbico">{data.aerobicTe === null ? '—' : `${num(data.aerobicTe, 1)} de 5`}</Kv>}
         {a.sport === 'run' && data.vdot !== null && <Kv label="VDOT de esta corrida">{num(data.vdot, 1)}</Kv>}
@@ -45,8 +47,10 @@ function Row({ a, onOpen }: { a: ActivityView; onOpen: () => void }) {
   const body = (
     <>
       <div className={a.sport === 'strength' ? 'aico gym' : a.surface === 'street' ? 'aico road' : 'aico'}><Icon name={a.sport === 'strength' ? 'gym' : a.surface === 'treadmill' ? 'tread' : 'run'} /></div>
-      <div className="ab"><div className="an">{a.name}</div><div className="am">{shortDate(a.date)}{detail && ` · ${detail}`}</div></div>
-      {a.threadId && <Icon name="chat" small />}
+      <div className="ab">
+        <div className="an-row"><div className="an">{a.name}</div>{a.threadId && <Icon name="chat" small />}<FeelMark feel={a.feel} rpe={a.rpe} /></div>
+        <div className="am">{shortDate(a.date)}{detail && ` · ${detail}`}</div>
+      </div>
     </>
   );
   return <button type="button" className="act linkcard rowbtn" aria-haspopup="dialog" onClick={onOpen}>{body}</button>;
