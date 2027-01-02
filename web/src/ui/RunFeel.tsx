@@ -14,13 +14,13 @@ function Face({ feel, on }: { feel: number; on: boolean }) {
   );
 }
 
-/** The face with the effort next to it, for a row of the list. */
+/** The face with the effort next to it, for a row of the list. Without the face the number says nothing, so neither shows. */
 export function FeelMark({ feel, rpe }: RunFeel) {
-  if (!feel && !rpe) return null;
-  const words = [feel && `sensación ${FEEL_NAMES[feel - 1]!.toLowerCase()}`, rpe && `esfuerzo ${rpe} de 10`].filter(Boolean).join(', ');
+  if (!feel) return null;
+  const words = `Sensación ${FEEL_NAMES[feel - 1]!.toLowerCase()}${rpe ? `, esfuerzo ${rpe} de 10` : ''}`;
   return (
-    <span className="feel-mark" role="img" aria-label={words.charAt(0).toUpperCase() + words.slice(1)}>
-      {feel ? <Face feel={feel} on /> : null}
+    <span className="feel-mark" role="img" aria-label={words}>
+      <Face feel={feel} on />
       <span>{rpe}</span>
     </span>
   );

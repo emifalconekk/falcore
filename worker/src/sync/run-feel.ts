@@ -18,8 +18,9 @@ export async function syncRunFeel(db: D1Database, call: ToolCaller, today: strin
   for (const { id } of pending.results) {
     try {
       const { summaryDTO } = await call<GarminFeel>('get_activity', { activityId: Number(id) });
+      if (!summaryDTO) throw new Error(`get_activity: no summary for ${id}`);
       await db.prepare('UPDATE activities SET feel = ?, rpe = ?, feel_read = 1 WHERE id = ?')
-        .bind(feelFromGarmin(summaryDTO?.directWorkoutFeel), rpeFromGarmin(summaryDTO?.directWorkoutRpe), id).run();
+        .bind(feelFromGarmin(summaryDTO.directWorkoutFeel), rpeFromGarmin(summaryDTO.directWorkoutRpe), id).run();
       done += 1;
     } catch (error) {
       failure ??= error;

@@ -12,7 +12,8 @@ test('the list shows the face and the effort of each run, and nothing where ther
   const rows = page.locator('.card.list').first().getByRole('button');
   await expect(rows.nth(0).getByRole('img', { name: 'Sensación buena, esfuerzo 8 de 10' })).toBeVisible();
   await expect(rows.nth(1).getByRole('img', { name: 'Sensación mala, esfuerzo 10 de 10' })).toBeVisible();
-  await expect(rows.nth(2).getByRole('img', { name: 'Esfuerzo 3 de 10' })).toBeVisible();
+  // A number alone would read as a count of messages.
+  await expect(rows.nth(2).getByRole('img')).toHaveCount(0);
   await expect(rows.nth(3).getByRole('img')).toHaveCount(0);
   const color = (row: number) => rows.nth(row).locator('.face').evaluate((e) => getComputedStyle(e).color);
   expect(await color(0)).not.toBe(await color(1));

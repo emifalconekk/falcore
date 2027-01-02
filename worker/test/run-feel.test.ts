@@ -70,6 +70,12 @@ describe('the sync reads how each run felt', () => {
     expect(await stored('3')).toEqual({ feel: 4, rpe: 8 });
   });
 
+  it('an answer without the run is a failure, not a run with nothing logged', async () => {
+    const empty = (async () => ({ error: 'busy' })) as unknown as ToolCaller;
+    await expect(syncRunFeel(ctx.db, empty, TODAY)).rejects.toThrow('get_activity');
+    expect(await stored('3')).toEqual({ feel: 4, rpe: 8 });
+  });
+
   it('bringing the activities again does not erase it', async () => {
     const list = (async (name: string) => (name === 'get_activities_by_date'
       ? [{ activityId: 4, name: 'Suave', type: 'running', startLocal: '2030-03-10 20:00:00', distanceKm: 6, durationMin: 40, avgHR: 140 }] : {})) as unknown as ToolCaller;
