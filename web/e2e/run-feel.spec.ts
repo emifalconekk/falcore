@@ -28,7 +28,8 @@ test('the faces line up with and without a chat, and the detail of a long run ta
   await expect(details).toHaveCount(2);
   expect(await lines(1)).toBe(1);
   const left = (row: number) => page.locator('.act .face').nth(row).evaluate((e) => e.getBoundingClientRect().left);
-  expect(await left(0)).toBe(await left(1));
+  // Within half a pixel: the width of a digit is not a whole number.
+  expect(await left(0)).toBeCloseTo(await left(1), 0);
 });
 
 test('the run shows the face that was chosen, its word and the effort bar', async ({ page }) => {
