@@ -1,6 +1,6 @@
 // What the coach can look up or keep. Numbers come from code; the coach only explains them.
 import type Anthropic from '@anthropic-ai/sdk';
-import { EXTRA_KINDS, forecastByDay, type HourForecast } from '@panel/core';
+import { EXTRA_KINDS, FEEL_NAMES, forecastByDay, type HourForecast } from '@panel/core';
 import { isDate } from '../dates';
 import { readProfile, readSetting } from '../db/profile';
 import { exerciseName, gymForCoach, gymNames } from '../db/gym';
@@ -19,7 +19,7 @@ const RANGE = {
 
 export const TOOLS: Tool[] = [
   { name: 'get_days', description: 'Sleep, HRV, resting HR, Body Battery, calories and steps per day (max 62 days). A field that is missing has no reading. Ask for a single day to also get the times of each sleep stage.', input_schema: RANGE },
-  { name: 'get_activities', description: 'Runs, walks and strength sessions with distance, time, HR and load (max 62 days); vdot is what a hard street run proves by its times, and easy runs have none. A field that is missing has no reading.', input_schema: RANGE },
+  { name: 'get_activities', description: 'Runs, walks and strength sessions with distance, time, HR and load (max 62 days); vdot is what a hard street run proves by its times, and easy runs have none. feel (Muy mala, Mala, Normal, Buena, Muy buena) and rpe (effort, 1 to 10) are what the athlete logged on the watch after the run. A field that is missing has no reading.', input_schema: RANGE },
   { name: 'get_plan', description: 'Planned runs with their status (planned, done, missed), their steps and what was sent to the watch (on_watch; current false means it changed or moved since), and the gym sessions done (max 62 days).', input_schema: RANGE },
   {
     name: 'get_forecast',
@@ -111,8 +111,8 @@ const nightForCoach = (day: DayRow) => ({ ...dayForCoach(day), ...(day.sleep_lev
 /** A run's laps and 5-second samples would fill the context; the series and hr cards give the coach what they say. */
 function activityForCoach(run: ActivityRow, vdots: Map<string, number>) {
   // The column of the old estimate by heart rate is still in the table.
-  const { laps: _laps, hr_samples: _samples, analyzed_at: _analyzed, effective_vdot: _old, ...activity } = run as ActivityRow & { effective_vdot?: number };
-  return lean({ ...activity, vdot: vdots.get(run.id) ?? null });
+  const { laps: _laps, hr_samples: _samples, analyzed_at: _analyzed, feel_read: _read, effective_vdot: _old, ...activity } = run as ActivityRow & { effective_vdot?: number };
+  return lean({ ...activity, feel: run.feel && FEEL_NAMES[run.feel - 1], vdot: vdots.get(run.id) ?? null });
 }
 
 function planForCoach(row: PlanRow) {

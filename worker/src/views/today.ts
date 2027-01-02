@@ -72,7 +72,7 @@ async function lastRunOf(db: D1Database, runs: ActivityRow[], vdots: Map<string,
     threadId, analyzed, verdict: analyzed && threadId ? await verdictOf(db, threadId) : null,
     id: r.id, date: r.date, name: r.name, km: Math.round(km * 100) / 100, durationSec: r.duration_s ?? 0,
     paceSecPerKm: await runPace(db, r),
-    avgHr: r.avg_hr, load: r.training_load, aerobicTe: r.aerobic_te, vdot: vdots.get(r.id) ?? null,
+    avgHr: r.avg_hr, load: r.training_load, aerobicTe: r.aerobic_te, vdot: vdots.get(r.id) ?? null, feel: r.feel, rpe: r.rpe,
   };
 }
 

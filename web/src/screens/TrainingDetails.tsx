@@ -8,6 +8,7 @@ import { Bars, Gauge, TrendLine } from '../ui/charts';
 import { GOAL_COLORS } from '../ui/colors';
 import { PeriodChart } from '../ui/PeriodChart';
 import { RunAnalysis } from '../ui/RunAnalysis';
+import { FeelSection } from '../ui/RunFeel';
 import { historyOf, Kv, present, Reading, Section, signed, Stats } from '../ui/SheetParts';
 
 /** Name, color and meaning of each load zone (acute:chronic ratio). */
@@ -128,7 +129,8 @@ function LastRunDetail({ run }: { run: NonNullable<TodayView['lastRun']> }) {
       <div className="mut">{longDate(run.date)}</div>
       <div className="big">{num(run.km, 2)}<small>km</small></div>
       <Stats items={[['Tiempo', clock(run.durationSec)], ['Ritmo', run.paceSecPerKm ? pace(run.paceSecPerKm) : '—'], ['FC media', run.avgHr ? `${whole(run.avgHr)} lpm` : '—']]} />
-      <Section title="Esfuerzo">
+      <FeelSection feel={run.feel} rpe={run.rpe} />
+      <Section title="Carga">
         <Kv label="Carga de entrenamiento">{run.load === null ? '—' : whole(run.load)}</Kv>
         <Kv label="Efecto aeróbico">{run.aerobicTe === null ? '—' : `${num(run.aerobicTe, 1)} de 5`}</Kv>
         {run.vdot !== null && <Kv label="VDOT de esta corrida">{num(run.vdot, 1)}</Kv>}

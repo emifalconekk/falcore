@@ -79,7 +79,8 @@ function localIso(ms: number | undefined): string | null {
   return ms === undefined ? null : new Date(ms).toISOString().slice(0, 19);
 }
 
-export function activityRow(a: GarminActivity): ActivityRow {
+/** Without how the run felt: the list does not bring it, and a null here would erase what run-feel.ts stored. */
+export function activityRow(a: GarminActivity): Omit<ActivityRow, 'feel' | 'rpe'> {
   const sport = SPORTS[a.type] ?? 'other';
   const distanceM = a.distanceKm === undefined ? null : a.distanceKm * 1000;
   const durationS = a.durationMin === undefined ? null : a.durationMin * 60;
@@ -99,8 +100,6 @@ export function activityRow(a: GarminActivity): ActivityRow {
     elevation_gain: a.elevationGain ?? null,
     training_load: a.trainingLoad ?? null,
     aerobic_te: a.aerobicTE ?? null,
-    feel: null,
-    rpe: null,
     temp_c: null,
     analyzed_at: null,
   };

@@ -1,12 +1,12 @@
 // The app with everything in it: every card, chart and block at once, with the longest real-world texts. Invented data.
 import type { Page } from '@playwright/test';
 import { runMap, runTracks } from './map-fixtures';
-import { mockApi, progress, session, sleep, TODAY, today } from './fixtures';
+import { activities, mockApi, progress, session, sleep, TODAY, today } from './fixtures';
 
 const day = (offset: number) => new Date(Date.UTC(2030, 2, 6 + offset)).toISOString().slice(0, 10);
 
 const fullToday = {
-  ...today, bestHour: { time: '20:00', tempC: 21, dewC: 16 },
+  ...today, lastRun: { ...today.lastRun, feel: 2, rpe: 10 }, bestHour: { time: '20:00', tempC: 21, dewC: 16 },
   weeklySummary: { weekStart: '2030-02-25', threadId: null },
   calories: { burned: 2310 }, caloriesByActivity: [{ name: 'Rodaje suave por la rambla', sport: 'run', kcal: 612 }],
   gym: { name: 'Push', done: true },
@@ -103,8 +103,9 @@ export async function mockFullApi(page: Page) {
     'GET /sleep-goals': () => [{ kind: 'hours', target: 7 }, { kind: 'bedtime', target: '00:30' }],
     'GET /threads': () => ['Series 6 × 800 en la pista de atletismo', 'Semana del 25 feb'].map((title, i) => ({ id: `t${7 + i}`, title, kind: i ? 'week' : 'run', pinned: i === 1, updatedAt: `${TODAY}T10:00:00Z`, preview: 'Buena sesión. Las seis salieron parejas y la FC se estabilizó.' })),
     'GET /threads/t7': () => FULL_CHAT,
+    'GET /activities': () => activities.map((a, i) => ({ ...a, distanceKm: 10.4, feel: (i % 5) + 1, rpe: 10 - (i % 10), threadId: `t${i}` })),
     'GET /activities/a0': () => ({
-      activity: { id: 'a0', date: '2030-03-05', sport: 'run', surface: 'street', name: 'Rodaje 1', distanceKm: 8.24, durationMin: 48, paceSecPerKm: 352, avgHr: 140, load: 80, threadId: null },
+      activity: { id: 'a0', date: '2030-03-05', sport: 'run', surface: 'street', name: 'Rodaje 1', distanceKm: 8.24, durationMin: 48, paceSecPerKm: 352, avgHr: 140, load: 80, feel: 4, rpe: 8, threadId: null },
       aerobicTe: 3.1, vdot: 40.5, tempC: 21, series: seriesBlock, hr: hrBlock,
     }),
     'GET /settings/ai': () => ({ spentUsd: 1.42, capUsd: 5, cheapFromUsd: 4, projectedUsd: 3.1, byDay: Array.from({ length: 6 }, (_, i) => ({ date: day(i - 5), usd: 0.2 + i * 0.02 })), byKind: { chats: 1, analyses: 0.42 }, topChats: [{ threadId: 't7', title: 'Series 6 × 800 en la pista de atletismo', usd: 0.4 }] }),
